@@ -73,20 +73,24 @@ function display(state) {
   byId('reset').disabled = plan.emptyMark;
   byId('message').textContent = '';
   byId('pickLabel').textContent = key === 'custom' ? '更换图片' : '打开图片，或拖到这里';
-  byId('bundle').disabled = false;
+  byId('bundle').disabled = byId('check-this').disabled = false;
   renderLauncher();
   renderStatus();
 }
 
-async function preset(key) {
-  const id = ++revision;
+async function loadPreset(key) {
   const urls = images[key];
   const [source, round, launcher, mark, masks] = await Promise.all([
     Studio.load(urls.source), Studio.load(urls.round), Studio.load(urls.launcher), Studio.load(urls.glyph), apertures,
   ]);
-  if (id !== revision) return;
-  const [, title, description] = samples[key];
-  display({ key, source, plan: Studio.arrange(source), mark, masks, android: { round, launcher }, title, description });
+  const [label, title, description] = samples[key];
+  return { key, source, plan: Studio.arrange(source), mark, masks, android: { round, launcher }, title, label, description };
+}
+
+async function preset(key) {
+  const id = ++revision;
+  const entry = await loadPreset(key);
+  if (id === revision) display(entry);
 }
 
 const fillText = {
@@ -100,19 +104,24 @@ const modeText = {
   MONOCHROME: '底色变化较大，状态栏根据明暗对比生成单色图形。',
 };
 
+async function importIcon(file) {
+  const [{ source, dimensions }, masks] = await Promise.all([Studio.read(file), apertures]);
+  const plan = Studio.arrange(source);
+  const { mode, mark } = Studio.glyph(source, plan);
+  const title = file.name || '本机图片';
+  const detail = plan.emptyMark ? '整张图是同一种底色。试试带有图案或透明留白的图标。'
+    : fillText[plan.fill] + modeText[mode];
+  return {key:'custom', source, plan, mark, masks, title, label:title, dimensions,
+    description:dimensions + ' 像素。' + detail};
+}
+
 async function openFile(file) {
   if (!file) return;
   const id = ++revision;
   byId('message').textContent = '正在打开图片…';
   try {
-    const [{ source, dimensions }, masks] = await Promise.all([Studio.read(file), apertures]);
-    if (id !== revision) return;
-    const plan = Studio.arrange(source);
-    const { mode, mark } = Studio.glyph(source, plan);
-    const title = file.name || '本机图片';
-    const detail = plan.emptyMark ? '整张图是同一种底色。试试带有图案或透明留白的图标。'
-      : fillText[plan.fill] + modeText[mode];
-    display({ key: 'custom', source, plan, mark, masks, title, description: dimensions + ' 像素。' + detail });
+    const entry = await importIcon(file);
+    if (id === revision) display(entry);
   } catch (error) {
     if (id === revision) byId('message').textContent = error.message;
   }
@@ -126,11 +135,17 @@ function toggleLayers() {
   byId('layers').hidden = byId('adjustments').hidden = !show;
 }
 
+function openFiles(files) {
+  if (!files.length) return;
+  if (files.length>1 || !byId('batch').hidden) Batch.add(Array.from(files));
+  else openFile(files[0]);
+}
+
 byId('choose').onclick = () => byId('file').click();
 byId('file').onchange = event => {
-  const file = event.target.files[0];
+  const files = Array.from(event.target.files);
   event.target.value = '';
-  openFile(file);
+  openFiles(files);
 };
 for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
   document.addEventListener(type, event => {
@@ -138,14 +153,14 @@ for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
     event.preventDefault();
     if (type === 'dragleave' && event.relatedTarget) return;
     document.body.classList.toggle('dropping', type === 'dragenter' || type === 'dragover');
-    if (type === 'drop') openFile(event.dataTransfer.files[0]);
+    if (type === 'drop') openFiles(event.dataTransfer.files);
   });
 }
 document.addEventListener('paste', event => {
-  const file = event.clipboardData?.files[0];
-  if (!file) return;
+  const files = event.clipboardData?.files;
+  if (!files?.length) return;
   event.preventDefault();
-  openFile(file);
+  openFiles(files);
 });
 byId('stack').onclick = toggleLayers;
 byId('ratio').oninput = renderLauncher;
@@ -183,10 +198,11 @@ for(const button of byId('tones').querySelectorAll('button'))button.onclick=()=>
 };
 byId('colour').oninput=()=>renderStatus();
 byId('size').onchange=e=>byId('status').classList.toggle('small',e.target.checked);
-document.querySelectorAll('[role=group]').forEach(group=>group.onkeydown=e=>{
+document.querySelectorAll('#samples, .switch[role=group]').forEach(group=>group.onkeydown=e=>{
   if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
   e.preventDefault();
-  const controls=[...group.querySelectorAll('button')];
+  const controls=[...group.querySelectorAll('button:not(:disabled)')];
+  if (!controls.length) return;
   const index=(controls.indexOf(e.target)+(e.key==='ArrowLeft'?-1:1)+controls.length)%controls.length;
   controls[index].focus();controls[index].click();
 });

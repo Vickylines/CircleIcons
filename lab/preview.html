@@ -8,18 +8,24 @@
 <title>图标实验室 | CircleIcons</title>
 <style>
 /* LAB_CSS */
+/* BATCH_CSS */
 </style>
 </head>
 <body>
 <header><div class="brand"><svg aria-hidden="true" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#105f51"/><path d="M11 29a13 13 0 1 1 18 0" fill="none" stroke="#adf3cc" stroke-width="3.6" stroke-linecap="round"/><path d="M20 10l2.8 7.2L30 20l-7.2 2.8L20 30l-2.8-7.2L10 20l7.2-2.8Z" fill="#fff"/><path stroke="#fff" stroke-width="3" stroke-linecap="round" d="M18 33h4"/></svg>CircleIcons<span id="origin">Android 渲染样本</span></div>
+  <div class="switch" id="views" role="group" aria-label="工作方式">
+    <button data-key="one" aria-pressed="true" aria-controls="single">单图预览</button>
+    <button data-key="many" aria-pressed="false" aria-controls="batch">批量检查</button>
+  </div>
+  <button hidden id="bundle-all" class="primary-action" aria-describedby="archive-note">导出整组</button>
   <button id="bundle" disabled aria-describedby="bundleInfo">
     <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>导出资源包
   </button></header>
-<main>
+<main id="single">
 <aside>
   <div><h1>图标实验室</h1><p class="intro">比较同一张图在桌面和状态栏的效果。</p></div>
   <div class="picker">
-    <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+    <input type="file" id="file" multiple accept="image/png,image/jpeg,image/webp" hidden>
     <button id="choose" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M16 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10M3 17l5-5 4 4 3-3 6 6v-7M20 3v6m-3-3h6"/><circle cx="10" cy="8" r="1.1"/></svg>
       <span><span id="pickLabel">打开图片，或拖到这里</span><small>PNG、JPEG、WebP，仅在本机处理</small></span>
@@ -33,6 +39,9 @@
   <div class="actions">
     <div class="download"><a id="desktop">导出桌面图标</a><a id="glyph">导出通知图标</a></div>
     <p class="muted">PNG 格式，桌面 432 px，通知 256 px</p>
+    <button class="soft-action" id="check-this" disabled>检查裁切和 24 px 细节
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+    </button>
     <details id="resourceInfo"><summary id="bundleInfo">Android 资源包包含哪些文件？</summary>
       <p>桌面和通知图标各提供五种密度。Android 8.0 起使用自适应前景和底板，Android 13 起还可使用主题图标。</p>
       <p>把压缩包中的 <code>res</code> 合并到 <code>app/src/main/res</code>，按说明配置 <code>@mipmap/ic_ci_launcher</code> 和 <code>R.drawable.ic_ci_notification</code>。</p>
@@ -78,6 +87,7 @@
 </section>
 </div>
 </main>
+<!-- BATCH -->
 <footer>
   <span>六组样本来自 Android <!-- ANDROID_VERSION -->。本机图片使用相同的 Java 分析代码，由浏览器绘制。</span>
   <details><summary>开源许可</summary><pre><!-- NOTICE --></pre></details>
@@ -88,8 +98,12 @@
 <script>
 const images=/* ANDROID_RENDERS */;
 /* STUDIO */
+/* PROOF */
 /* RESOURCES */
 /* CONTROLS */
+/* PROOF_VIEW */
+/* PIXEL_EDITOR */
+/* BATCH_JS */
 </script>
 </body>
 </html>

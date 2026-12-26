@@ -1,0 +1,112 @@
+<main id="batch" hidden>
+  <section class="shelf" aria-labelledby="batch-title">
+    <h1 id="batch-title">批量检查</h1>
+    <p class="intro">检查前景裁切和通知图标的小尺寸细节。</p>
+    <button id="collect" class="pick-many">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <span>添加图片 <small>可多选、粘贴或拖入，最多 24 张</small></span>
+    </button>
+    <p role="status" id="batch-message" aria-live="polite"></p>
+    <div class="shelf-row"><strong id="summary"></strong><label><input id="attention" type="checkbox">只看有提示的</label></div>
+    <div id="items" role="group" aria-label="图标列表"></div>
+    <div class="shelf-row">
+      <button class="soft-action" id="fix-all">整组修正</button>
+      <button class="text-action" id="table">导出 CSV</button>
+      <button class="text-action" id="samples-back">恢复样例</button>
+    </div>
+    <p class="batch-caption" id="archive-note">整组 ZIP 按序号分目录保存 Android 资源，并附检查表。图片只在本机处理。</p>
+  </section>
+
+  <section id="batch-zero">
+    <h2>选择一组图标</h2>
+    <p>可以拖入 PNG、JPEG 或 WebP，也可以从六组内置样例开始。</p>
+    <button class="soft-action" id="try-samples">检查样例</button>
+  </section>
+  <section id="focus" hidden aria-labelledby="asset-name">
+    <div class="asset-title">
+      <div><h2 id="asset-name" tabindex="-1"></h2><p id="asset-status"></p></div>
+      <button class="text-action" id="reset-item">还原</button>
+      <button class="soft-action" id="one-pack">导出此图</button>
+      <button id="remove-item" hidden aria-label="从列表移除" title="从列表移除">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 14h10l1-14M10 10v6m4-6v6"/></svg>
+      </button>
+    </div>
+
+    <section class="sheet" aria-labelledby="mask-head">
+      <div class="sheet-top">
+        <h3 id="mask-head">桌面裁切</h3>
+        <div class="switch" role="group" aria-label="检查蒙版" id="check-masks">
+          <button data-key="round" aria-pressed="true">圆形</button>
+          <button data-key="launcher" aria-pressed="false">系统</button>
+        </div>
+      </div>
+      <div class="proof-body">
+        <div class="twins masks">
+          <figure><canvas id="risk-preview" width="432" height="432" role="img" aria-label="前景与安全圆叠加图"></canvas><figcaption>安全区与裁切</figcaption></figure>
+          <figure><canvas id="masked-preview" width="432" height="432" role="img" aria-label="当前桌面图标"></canvas><figcaption>实际预览</figcaption></figure>
+        </div>
+        <div class="details">
+          <div><span class="key exposed">超出安全区</span><output id="exposed"></output></div>
+          <div><span class="key cropped">被蒙版裁切</span><output id="cropped"></output></div>
+          <label for="proportion">前景大小<output for="proportion" id="amount"></output></label>
+          <input type="range" id="proportion" min="60" max="110" value="100">
+          <button class="primary-action" id="fit-mark">适配安全区</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="sheet" aria-labelledby="detail-head">
+      <div class="sheet-top">
+        <h3 id="detail-head">通知图标 <span>24 px</span></h3>
+        <label><input type="checkbox" id="highlight" checked>标记差异</label>
+      </div>
+      <div class="proof-body">
+        <div class="twins pixels">
+          <figure><canvas width="24" height="24" id="base-pixel" role="img" aria-label="通知图标的原始缩图"></canvas>
+            <figcaption><canvas width="24" height="24" id="base-mini" aria-hidden="true"></canvas>原始缩图</figcaption></figure>
+          <figure><canvas width="24" height="24" id="tuned-pixel" role="img" aria-label="调整后的通知图标"></canvas>
+            <figcaption><canvas width="24" height="24" id="tuned-mini" aria-hidden="true"></canvas><span id="tuned-title">修正预览</span></figcaption></figure>
+        </div>
+        <div class="details pixel-counts">
+          <div class="values-head"><span>轮廓</span><span>原图</span><span>缩图</span><span id="output-label">预览</span></div>
+          <div id="parts"><span>笔画</span><output></output><output></output><output></output></div>
+          <div id="holes"><span>孔洞</span><output></output><output></output><output></output></div>
+          <p id="detail-message"></p>
+          <button class="primary-action" id="apply-glyph">应用修正</button>
+        </div>
+      </div>
+      <div class="sheet-foot">
+        <span>橙色标出差异。下方是原尺寸效果。</span>
+        <button class="text-action" id="retouch">逐格编辑</button>
+      </div>
+    </section>
+    <details id="how">
+      <summary>如何判断这些差异？</summary>
+      <p>虚线是 108 dp 图层中央直径 66 dp 的参考圆。橙色标出圆外的前景，红色标出当前蒙版遮住的部分。两个百分比按前景像素的透明度加权计算。系统外形取自生成样例的设备。</p>
+      <p>笔画指相连的前景，孔洞指封闭的透明区域。以一半不透明度为界，在 256 px 原图与 24 px 缩图之间按位置配对。面积小于四分之一个目标像素的原图碎点略去。细线按附近三行三列都失去笔画的格数统计。</p>
+      <p>整组修正会缩小伸出参考圆或蒙版的前景，并采用能减少差异的 24 px 修正。逐格编辑的图标保持你的选择。按「还原」可撤回当前图标的调整。</p>
+    </details>
+  </section>
+</main>
+<dialog id="editor" aria-labelledby="edit-title">
+  <div class="sheet-top">
+    <h2 id="edit-title">逐格编辑</h2><button class="text-action" id="cancel-pixels">取消</button>
+  </div>
+  <div class="edit-body">
+    <canvas id="cells" width="480" height="480" tabindex="0" role="application"
+      aria-label="编辑二十四乘二十四像素。方向键移动，空格落笔。" aria-describedby="cursor-hint"></canvas>
+    <div class="edit-tools">
+      <div id="brush" role="group" aria-label="像素工具" class="switch">
+        <button data-key="ink" aria-pressed="true">补笔</button>
+        <button data-key="clear" aria-pressed="false">擦除</button>
+        <button data-key="reset" aria-pressed="false">原值</button>
+      </div>
+      <div class="edit-preview"><canvas id="edit-small" width="24" height="24" aria-label="实际尺寸"></canvas>
+        <canvas id="edit-large" width="24" height="24" aria-label="放大预览"></canvas></div>
+      <p id="pixel-stats" aria-live="polite"></p>
+      <p id="cursor-hint">拖动或用方向键选格，空格落笔。</p>
+      <div class="history-tools"><button id="pixel-undo">撤销</button><button id="pixel-redo">重做</button></div>
+      <button class="primary-action" id="use-pixels">保存调整</button>
+    </div>
+  </div>
+</dialog>
