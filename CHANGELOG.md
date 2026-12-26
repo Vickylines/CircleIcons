@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Share plate fitting, connected background removal, silhouette extraction and contrast adjustment between Android and an offline browser lab.
+- Import local images, inspect adaptive layers and export transparent PNG or Android resources for five density buckets.
+- Exercise the generated XML and PNG files in an independent Android application.
+- Cross-check JVM and browser pixels on flat, transparent, textured and gradient artwork.
+
 ## 3.0.0-beta.1
 
 - Replace Android-17-specific method assumptions with independent capability detection.

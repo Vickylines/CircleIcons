@@ -31,14 +31,12 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
-
-
 import android.graphics.drawable.InsetDrawable;
 
 import java.nio.ByteBuffer;
 
 /**
- * AOSP / LineageOS monochrome generator. Local changes: package, annotations, and
+ * AOSP / LineageOS monochrome generator. Local changes: package, annotations, shared contrast adjustment, and
  * the unmasked inset wrapper used for notification glyphs instead of themed launcher tiles.
  */
 public class MonochromeIconFactory extends Drawable {
@@ -108,39 +106,11 @@ public class MonochromeIconFactory extends Drawable {
     private void generateMono() {
         mAlphaCanvas.drawBitmap(mFlatBitmap, 0, 0, mCopyPaint);
 
-        // Scale the end points:
         ByteBuffer buffer = ByteBuffer.wrap(mPixels);
         buffer.rewind();
         mAlphaBitmap.copyPixelsToBuffer(buffer);
 
-        int min = 0xFF;
-        int max = 0;
-        for (byte b : mPixels) {
-            min = Math.min(min, b & 0xFF);
-            max = Math.max(max, b & 0xFF);
-        }
-
-        if (min < max) {
-            // rescale pixels to increase contrast
-            float range = max - min;
-
-            // In order to check if the colors should be flipped, we just take the average color
-            // of top and bottom edge which should correspond to be background color. If the edge
-            // colors have more opacity, we flip the colors;
-            int sum = 0;
-            for (int i = 0; i < mEdgePixelLength; i++) {
-                sum += (mPixels[i] & 0xFF);
-                sum += (mPixels[mPixels.length - 1 - i] & 0xFF);
-            }
-            float edgeAverage = sum / (mEdgePixelLength * 2f);
-            float edgeMapped = (edgeAverage - min) / range;
-            boolean flipColor = edgeMapped > .5f;
-
-            for (int i = 0; i < mPixels.length; i++) {
-                int p = mPixels[i] & 0xFF;
-                int p2 = Math.round((p - min) * 0xFF / range);
-                mPixels[i] = flipColor ? (byte) (255 - p2) : (byte) (p2);
-            }
+        if (MonoContrast.stretch(mPixels, mEdgePixelLength)) {
             buffer.rewind();
             mAlphaBitmap.copyPixelsFromBuffer(buffer);
         }

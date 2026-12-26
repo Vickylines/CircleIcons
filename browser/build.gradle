@@ -1,0 +1,25 @@
+plugins {
+    id 'java'
+    id 'org.teavm' version '0.17.1'
+}
+
+repositories { mavenCentral() }
+
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs.add('-proc:none')
+    options.encoding = 'UTF-8'
+}
+
+sourceSets.main.java {
+    srcDir '../rendering/src/main/java'
+    srcDir '../lab/src/main/java'
+    include '**/IconAsset.java', '**/Artwork.java', '**/PlateMask.java', '**/PlateColor.java',
+            '**/LauncherPlan.java', '**/MonoContrast.java', '**/BrowserRenderer.java'
+}
+
+teavm.js {
+    mainClass = 'com.yusd.circleicons.BrowserRenderer'
+    targetFileName = 'renderer.js'
+    obfuscated = true
+    sourceMap = false
+}

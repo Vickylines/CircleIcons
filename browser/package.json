@@ -1,0 +1,12 @@
+{
+  "name": "circleicons-lab-checks",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node test/kernel.mjs",
+    "test:lab": "node test/lab.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

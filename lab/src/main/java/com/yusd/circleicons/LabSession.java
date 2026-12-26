@@ -17,7 +17,7 @@ final class LabSession {
     private final Handler main = new Handler(Looper.getMainLooper());
     private int generation;
     private Uri pendingOutput;
-    private boolean pendingLauncher;
+    private ExportKind pendingKind;
 
     Uri input;
     boolean circular = true;
@@ -53,7 +53,7 @@ final class LabSession {
                     selected = sample;
                     preview = result;
                     if (pendingOutput != null) {
-                        export(pendingOutput, pendingLauncher);
+                        export(pendingOutput, pendingKind);
                         pendingOutput = null;
                     } else update(0, false);
                 });
@@ -67,19 +67,26 @@ final class LabSession {
         });
     }
 
-    void export(Uri document, boolean launcher) {
+    void export(Uri document, ExportKind kind) {
         if (preview == null) {
             // The system can recreate this process while the document picker is open.
             pendingOutput = document;
-            pendingLauncher = launcher;
+            pendingKind = kind;
             return;
         }
-        Bitmap result = launcher ? preview.desktop(circular) : preview.glyph;
+        IconPreview result = preview;
+        boolean round = circular;
         update(R.string.saving, true);
         worker.execute(() -> {
             try {
-                ImageFiles.save(app.getContentResolver(), document, result);
-                main.post(() -> update(R.string.saved, false));
+                if (kind == ExportKind.ANDROID) {
+                    ResourcePack.save(app.getContentResolver(), document, result, round);
+                    main.post(() -> update(R.string.pack_saved, false));
+                } else {
+                    Bitmap image = kind == ExportKind.LAUNCHER ? result.desktop(round) : result.glyph;
+                    ImageFiles.save(app.getContentResolver(), document, image);
+                    main.post(() -> update(R.string.saved, false));
+                }
             } catch (IOException | SecurityException | IllegalArgumentException error) {
                 main.post(() -> update(R.string.bad_output, false));
             }

@@ -10,3 +10,4 @@ local.properties
 signing/
 artifacts/
 __pycache__/
+browser/node_modules/

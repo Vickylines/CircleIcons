@@ -32,9 +32,14 @@ jobs:
           :rendering:testDebugUnitTest :rendering:lintRelease
           :lab:assembleDebug :lab:assembleDebugAndroidTest :lab:assembleRelease :lab:lintRelease
           --no-daemon
+      - name: Cross-check the browser renderer against the JVM
+        run: |
+          ./gradlew -p browser generateJavaScript testClasses --no-daemon
+          node browser/test/kernel.mjs
       - name: Collect inspection APKs
         run: |
           mkdir inspection-apks
+          cp browser/build/generated/teavm/js/renderer.js inspection-apks/
           cp app/build/outputs/apk/inspection/debug/*.apk inspection-apks/
           cp app/build/outputs/apk/androidTest/inspection/debug/*.apk inspection-apks/
           cp lab/build/outputs/apk/debug/*.apk inspection-apks/
@@ -42,7 +47,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: inspection-apks
-          path: inspection-apks/*.apk
+          path: inspection-apks/
           retention-days: 7
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -69,10 +74,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: inspection-apks
           path: inspection-apks
+      - name: Install offline preview checks
+        if: matrix.api == 35
+        run: npm ci --prefix browser --ignore-scripts --no-fund --no-audit
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -87,7 +96,9 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           script: |
             python3 scripts/run_inspection.py --serial emulator-5554 --apk-dir inspection-apks --with-lab
-            python3 scripts/export_lab.py --serial emulator-5554 --out artifacts/icon-lab-api${{ matrix.api }}.html
+            python3 scripts/export_lab.py --serial emulator-5554 --kernel inspection-apks/renderer.js --out artifacts/icon-lab-api${{ matrix.api }}.html
+            python3 scripts/check_pack.py artifacts/lab-resources-api${{ matrix.api }}.zip --serial emulator-5554
+            if [ "${{ matrix.api }}" = "35" ]; then CHROME_CHANNEL=chrome node browser/test/lab.mjs artifacts/icon-lab-api35.html artifacts/browser && python3 scripts/check_pack.py artifacts/browser/chromium-circleicons-custom-android.zip --serial emulator-5554; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -95,5 +106,7 @@ jobs:
           path: |
             artifacts/*-api*.txt
             artifacts/icon-lab-api*.html
+            artifacts/lab-resources-api*.zip
+            artifacts/browser
           if-no-files-found: ignore
           retention-days: 14

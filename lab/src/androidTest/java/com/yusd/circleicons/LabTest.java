@@ -22,6 +22,9 @@ import com.yusd.circleicons.lab.R;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
@@ -119,18 +122,39 @@ public final class LabTest {
         }
     }
 
+    @Test public void contentStaysWithinANarrowerViewport() {
+        ViewGroup scroll = activity.findViewById(R.id.lab_scroll);
+        ViewGroup frame = (ViewGroup) scroll.getChildAt(0);
+        View column = frame.getChildAt(0);
+        int width = Math.round(scroll.getWidth() * .8f);
+        driver.runOnMainSync(() -> {
+            ViewGroup.LayoutParams params = frame.getLayoutParams();
+            params.width = width;
+            frame.setLayoutParams(params);
+        });
+        waitFor(() -> frame.getWidth() == width);
+        driver.runOnMainSync(() -> {
+            assertTrue(column.getLeft() >= 0);
+            assertTrue(column.getRight() <= frame.getWidth());
+        });
+    }
+
     @Test public void newActivityRetainsSampleAndTint() {
         select(R.id.samples, 2);
         select(R.id.tones, 1);
         select(R.id.shapes, 1);
+        recreate();
+        waitFor(() -> ready() && item(R.id.samples, 2).isSelected() && item(R.id.tones, 1).isSelected()
+                && item(R.id.shapes, 1).isSelected());
+    }
+
+    private void recreate() {
         Instrumentation.ActivityMonitor monitor = driver.addMonitor(LabActivity.class.getName(), null, false);
         try {
             driver.runOnMainSync(activity::recreate);
             Activity reopened = driver.waitForMonitorWithTimeout(monitor, 6000);
             assertNotNull(reopened);
             activity = (LabActivity) reopened;
-            waitFor(() -> ready() && item(R.id.samples, 2).isSelected() && item(R.id.tones, 1).isSelected()
-                    && item(R.id.shapes, 1).isSelected());
         } finally {
             driver.removeMonitor(monitor);
         }
@@ -141,7 +165,7 @@ public final class LabTest {
         IntentFilter filter = new IntentFilter(action);
         filter.addCategory(Intent.CATEGORY_OPENABLE);
         try {
-            filter.addDataType("image/*");
+            filter.addDataType(button == R.id.save_pack ? "application/zip" : "image/*");
         } catch (IntentFilter.MalformedMimeTypeException error) {
             throw new AssertionError(error);
         }
@@ -196,6 +220,61 @@ public final class LabTest {
         assertEquals(expected.launcher.getPixel(215, 215), expected.round.getPixel(215, 215));
     }
 
+    private void checkPack(File file) throws IOException {
+        try (ZipFile archive = new ZipFile(file)) {
+            assertEquals(16, archive.size());
+            for (IconAsset asset : IconAsset.files()) {
+                ZipEntry entry = archive.getEntry(asset.path);
+                assertNotNull(asset.path, entry);
+                try (InputStream input = archive.getInputStream(entry)) {
+                    if (asset.kind == IconAsset.Kind.TEXT) {
+                        assertEquals(asset.text, new java.util.Scanner(input, "UTF-8").useDelimiter("\\A").next());
+                    } else {
+                        Bitmap image = BitmapFactory.decodeStream(input);
+                        assertNotNull(asset.path, image);
+                        assertEquals(asset.path, asset.size, image.getWidth());
+                        assertEquals(asset.path, asset.size, image.getHeight());
+                        image.recycle();
+                    }
+                }
+            }
+        }
+    }
+
+    @Test public void packExportPreservesSelectionOnCancelAndRecreation() throws Exception {
+        select(R.id.samples, 1);
+        File pack = new File(target.getFilesDir(), "android-resources.zip");
+        document(Intent.ACTION_CREATE_DOCUMENT, R.id.save_pack, pack, Activity.RESULT_CANCELED);
+        waitFor(() -> ready() && item(R.id.samples, 1).isSelected());
+        document(Intent.ACTION_CREATE_DOCUMENT, R.id.save_pack, pack, Activity.RESULT_OK);
+        recreate();
+        feedback(R.string.pack_saved);
+        driver.runOnMainSync(() -> assertTrue(item(R.id.samples, 1).isSelected()));
+        checkPack(pack);
+        // Exporting layers must leave the displayed notification available.
+        File after = File.createTempFile("after-pack", ".png", target.getCacheDir());
+        document(Intent.ACTION_CREATE_DOCUMENT, R.id.save_notification, after, Activity.RESULT_OK);
+        feedback(R.string.saved);
+        Bitmap exported = BitmapFactory.decodeFile(after.getAbsolutePath());
+        IconPreview sample = new IconPreview(target.getResources(), Samples.ORBIT.draw(IconPreview.SIZE));
+        assertTrue(sample.glyph.sameAs(exported));
+    }
+
+    @Test public void pendingZipKeepsItsTypeWhenPreviewIsRecreated() throws Exception {
+        File pack = File.createTempFile("pending-pack", ".zip", target.getCacheDir());
+        LabSession session = new LabSession(activity.getApplication());
+        try {
+            driver.runOnMainSync(() -> {
+                session.load(Samples.PAPER, null);
+                session.export(Uri.fromFile(pack), ExportKind.ANDROID);
+            });
+            waitFor(() -> !session.busy && session.message == R.string.pack_saved);
+            checkPack(pack);
+        } finally {
+            session.close();
+        }
+    }
+
     @Test public void malformedImageKeepsPreviousResult() throws Exception {
         File empty = File.createTempFile("empty", ".png", target.getCacheDir());
         document(Intent.ACTION_OPEN_DOCUMENT, R.id.open, empty, Activity.RESULT_OK);
@@ -208,7 +287,9 @@ public final class LabTest {
         AtomicReference<Bitmap> shot = new AtomicReference<>();
         driver.runOnMainSync(() -> {
             View scroll = activity.findViewById(R.id.lab_scroll);
-            View root = ((ViewGroup) scroll).getChildAt(0);
+            ViewGroup root = (ViewGroup) ((ViewGroup) scroll).getChildAt(0);
+            View body = root.getChildAt(0);
+            assertTrue("content fits visible area", body.getLeft() >= 0 && body.getRight() <= root.getWidth());
             Bitmap image = Bitmap.createBitmap(root.getWidth(), root.getHeight(), Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(image);
             canvas.drawColor(activity.getColor(R.color.page));

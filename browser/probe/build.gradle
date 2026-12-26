@@ -1,0 +1,23 @@
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+def importArtwork = tasks.register('importArtwork', Sync) {
+    from(zipTree(file(providers.gradleProperty('pack').get()))) { include 'res/**' }
+    into layout.buildDirectory.dir('imported')
+}
+
+android {
+    namespace = 'com.yusd.circleicons.probe'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.yusd.circleicons.probe'
+        minSdk 23
+        targetSdk 36
+        versionCode 1
+        versionName '1'
+    }
+    sourceSets.main.res.srcDir layout.buildDirectory.dir('imported/res')
+}
+
+tasks.named('preBuild').configure { dependsOn importArtwork }

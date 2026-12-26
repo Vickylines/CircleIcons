@@ -10,6 +10,7 @@ import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
+import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import com.yusd.circleicons.lab.R;
@@ -18,13 +19,17 @@ import com.yusd.circleicons.lab.R;
 final class IconPreview {
     static final int SIZE = 432;
     final Bitmap original, launcher, round, glyph;
+    final AdaptiveIconDrawable layers;
     final int coverage;
     final int explanation;
 
     IconPreview(Resources resources, Bitmap source) {
         original = source;
         Drawable input = new BitmapDrawable(resources, original);
-        launcher = render(CircleNormalizer.adapt(input), SIZE);
+        Drawable adapted = CircleNormalizer.adapt(input);
+        if (!(adapted instanceof AdaptiveIconDrawable)) throw new IllegalArgumentException("Empty artwork");
+        layers = (AdaptiveIconDrawable) adapted;
+        launcher = render(layers, SIZE);
         round = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
         Paint circle = new Paint(Paint.ANTI_ALIAS_FLAG);
         circle.setShader(new BitmapShader(launcher, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
@@ -56,7 +61,7 @@ final class IconPreview {
         return paint;
     }
 
-    private static Bitmap render(Drawable drawable, int size) {
+    static Bitmap render(Drawable drawable, int size) {
         Bitmap image = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         DrawableRasterizer.draw(drawable, new Canvas(image), new Rect(0, 0, size, size));
         return image;

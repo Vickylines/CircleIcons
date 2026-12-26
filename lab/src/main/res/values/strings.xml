@@ -15,9 +15,9 @@
     <string name="save_glyph">Save glyph</string>
     <string name="imported">Your image</string>
     <string name="loading">Opening image</string>
-    <string name="saving">Writing PNG</string>
+    <string name="saving">Saving file</string>
     <string name="bad_image">Choose a readable still image</string>
-    <string name="bad_output">Choose another location to save the PNG</string>
+    <string name="bad_output">Choose another location to save the file</string>
     <string name="saved">PNG saved</string>
     <string name="original_shape">Original alpha retained</string>
     <string name="extracted">Foreground extracted</string>
@@ -40,4 +40,6 @@
     <string name="round">Round</string>
     <string name="system">System</string>
     <string name="rounded">Round preview</string>
+    <string name="save_pack">Export Android resources</string>
+    <string name="pack_saved">ZIP saved with five densities and adaptive layers</string>
 </resources>

@@ -4,6 +4,8 @@ from pathlib import Path
 import re
 import subprocess
 
+from check_pack import verify
+
 parser = argparse.ArgumentParser()
 parser.add_argument('--serial', required=True)
 parser.add_argument('--adb', default='adb')
@@ -47,3 +49,8 @@ if args.with_lab:
     run_suite('lab', 'com.yusd.circleicons.lab',
               lab / 'debug/lab-debug.apk',
               lab / 'androidTest/debug/lab-debug-androidTest.apk')
+    archive = output / f'lab-resources-api{api}.zip'
+    archive.write_bytes(subprocess.check_output([
+        args.adb, '-s', args.serial, 'exec-out', 'run-as', 'com.yusd.circleicons.lab',
+        'cat', 'files/android-resources.zip']))
+    verify(archive)

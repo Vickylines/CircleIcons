@@ -15,7 +15,7 @@
     <string name="save_glyph">导出通知图标</string>
     <string name="imported">导入的图片</string>
     <string name="loading">正在处理图片</string>
-    <string name="saving">正在写入 PNG</string>
+    <string name="saving">正在保存</string>
     <string name="bad_image">请选用可以打开的静态图片</string>
     <string name="bad_output">写入失败，请换个位置保存</string>
     <string name="saved">PNG 已保存</string>
@@ -40,4 +40,6 @@
     <string name="round">圆形</string>
     <string name="system">系统</string>
     <string name="rounded">圆形预览</string>
+    <string name="save_pack">导出 Android 资源包</string>
+    <string name="pack_saved">资源包已保存，包含五种密度和自适应图层</string>
 </resources>

@@ -29,7 +29,7 @@ import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
 public final class LabActivity extends Activity {
-    private static final int OPEN = 1, SAVE_LAUNCHER = 2, SAVE_GLYPH = 3;
+    private static final int OPEN = 1;
     private final Samples[] examples = Samples.values();
     private final ImageButton[] thumbnails = new ImageButton[examples.length];
     private final Button[] shapes = new Button[2], tones = new Button[3];
@@ -39,7 +39,7 @@ public final class LabActivity extends Activity {
     private LinearLayout statusPanel;
     private ComparisonView launcher, notification;
     private TextView name, caption, feedback;
-    private Button open, saveLauncher, saveGlyph;
+    private Button open, saveLauncher, saveGlyph, savePack;
     private int ink, secondary, primary, surface, tint, onPrimary;
     private boolean stackControls;
     private int sampleSize;
@@ -58,16 +58,21 @@ public final class LabActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.setId(R.id.lab_scroll);
         scroll.setFillViewport(true);
-        LinearLayout body = vertical();
+        // The current window can be narrower than the display after cutouts and side bars.
+        LinearLayout body = new LinearLayout(this) {
+            @Override protected void onMeasure(int widthSpec, int heightSpec) {
+                int available = Math.min(MeasureSpec.getSize(widthSpec), dp(600));
+                super.onMeasure(MeasureSpec.makeMeasureSpec(available, MeasureSpec.EXACTLY), heightSpec);
+            }
+        };
+        body.setOrientation(LinearLayout.VERTICAL);
         int margin = getResources().getConfiguration().screenWidthDp < 365 ? 14 : 20;
         int content = getResources().getConfiguration().screenWidthDp - 2 * margin;
         stackControls = content < 208 * getResources().getConfiguration().fontScale;
         sampleSize = Math.max(48, Math.min(56, content / thumbnails.length));
         body.setPadding(dp(margin), dp(15), dp(margin), dp(18));
         FrameLayout frame = new FrameLayout(this);
-        frame.addView(body, new FrameLayout.LayoutParams(
-                Math.min(dp(600), getResources().getDisplayMetrics().widthPixels),
-                WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
+        frame.addView(body, new FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
         scroll.addView(frame, new ScrollView.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
         if (Build.VERSION.SDK_INT >= 35) {
             scroll.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -209,10 +214,10 @@ public final class LabActivity extends Activity {
         row.setBaselineAligned(false);
         saveLauncher = button(R.string.save_icon, primary, tint);
         saveLauncher.setId(R.id.save_launcher);
-        saveLauncher.setOnClickListener(v -> save(SAVE_LAUNCHER));
-        saveGlyph = button(R.string.save_glyph, onPrimary, primary);
+        saveLauncher.setOnClickListener(v -> save(ExportKind.LAUNCHER));
+        saveGlyph = button(R.string.save_glyph, primary, tint);
         saveGlyph.setId(R.id.save_notification);
-        saveGlyph.setOnClickListener(v -> save(SAVE_GLYPH));
+        saveGlyph.setOnClickListener(v -> save(ExportKind.NOTIFICATION));
         if (stackControls) {
             row = vertical();
             add(row, saveLauncher, 0);
@@ -224,6 +229,10 @@ public final class LabActivity extends Activity {
             row.addView(saveGlyph, next);
         }
         add(body, row, 13);
+        savePack = button(R.string.save_pack, onPrimary, primary);
+        savePack.setId(R.id.save_pack);
+        savePack.setOnClickListener(v -> save(ExportKind.ANDROID));
+        add(body, savePack, 8);
         feedback = label("", 12, secondary, false);
         feedback.setId(R.id.feedback);
         feedback.setGravity(Gravity.CENTER);
@@ -257,7 +266,7 @@ public final class LabActivity extends Activity {
         }
         open.setEnabled(!session.busy);
         IconPreview result = session.preview;
-        for (Button button : new Button[]{saveLauncher, saveGlyph}) {
+        for (Button button : new Button[]{saveLauncher, saveGlyph, savePack}) {
             button.setEnabled(!session.busy && result != null);
             button.setAlpha(button.isEnabled() ? 1f : .55f);
         }
@@ -272,20 +281,26 @@ public final class LabActivity extends Activity {
         else if (result != null) feedback.setText(getString(R.string.done, result.coverage, getString(result.explanation)));
     }
 
-    private void save(int request) {
-        String name = request == SAVE_LAUNCHER ? "launcher.png" : "notification.png";
+    private void save(ExportKind kind) {
         startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE).setType("image/png")
-                .putExtra(Intent.EXTRA_TITLE, "circleicons-" + name), request);
+                .addCategory(Intent.CATEGORY_OPENABLE).setType(kind.mime)
+                .putExtra(Intent.EXTRA_TITLE, kind.filename), kind.request);
     }
 
     @Override protected void onActivityResult(int request, int code, Intent data) {
         super.onActivityResult(request, code, data);
         if (code != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
-        if (request == OPEN) session.load(null, uri);
-        else if (request == SAVE_LAUNCHER || request == SAVE_GLYPH)
-            session.export(uri, request == SAVE_LAUNCHER);
+        if (request == OPEN) {
+            session.load(null, uri);
+            return;
+        }
+        for (ExportKind kind : ExportKind.values()) {
+            if (kind.request == request) {
+                session.export(uri, kind);
+                return;
+            }
+        }
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
