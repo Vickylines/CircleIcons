@@ -1,0 +1,170 @@
+package com.yusd.circleicons;
+
+import static com.yusd.circleicons.GlyphDetail.SIZE;
+import static com.yusd.circleicons.GlyphDetail.SOURCE;
+
+/**
+ * Keep the native downsizer's 24 px result when its structure survives.
+ * Search only on demand. The 256 px master and other density buckets are immutable.
+ */
+final class GlyphProof {
+    private static final int AREA = SOURCE * SOURCE;
+    final int parts;
+    final int holes;
+    final GlyphDetail.Reading before;
+    final GlyphDetail.Reading after;
+    final byte[] output;
+    final int delta;
+
+    GlyphProof(byte[] master, byte[] exported) {
+        if (master.length != AREA || exported.length != SIZE * SIZE)
+            throw new IllegalArgumentException("Expected a 256 px master and a 24 px export");
+        GlyphDetail detail = new GlyphDetail(master);
+        parts = detail.source.parts;
+        holes = detail.source.holes;
+        before = detail.read(exported);
+        if (before.intact()) {
+            after = before;
+            output = exported;
+            delta = 0;
+            return;
+        }
+        byte[] reference = average(master);
+        Search search = new Search(detail, exported, reference, before);
+        boolean isolated = before.unmatched() + before.thin == 1;
+        if (isolated) search.repairEdges(reference);
+        search.consider(reference);
+        search.consider(local(exported, reference, before));
+        for (int distance = 8; distance <= 96; distance += 8) {
+            search.consider(adjust(reference, 128 - distance));
+            search.consider(adjust(reference, 128 + distance));
+        }
+        if (search.best.lost + search.best.closed > 0) {
+            byte[] base = search.image;
+            search.consider(detail.separate(base,true));
+            search.consider(detail.separate(base,false));
+        }
+        GlyphDetail.Reading first = search.best;
+        if (!first.intact()) search.consider(local(search.image, reference, first));
+        if (!search.best.intact() && !isolated) search.repairEdges(reference);
+        after = search.best;
+        output = search.image;
+        delta = search.cost;
+    }
+
+    boolean improved() {
+        return before != after;
+    }
+
+    /** Exact pixel overlap in a common integer grid. Each output pixel has area 256^2. */
+    static byte[] average(byte[] master) {
+        byte[] out = new byte[SIZE * SIZE];
+        for (int y = 0; y < SIZE; y++) {
+            int y0 = y * SOURCE, y1 = y0 + SOURCE;
+            for (int x = 0; x < SIZE; x++) {
+                int x0 = x * SOURCE, x1 = x0 + SOURCE;
+                int total = 0;
+                for (int j = y0 / SIZE; j * SIZE < y1; j++) {
+                    int dy = Math.min(y1, (j + 1) * SIZE) - Math.max(y0, j * SIZE);
+                    for (int i = x0 / SIZE; i * SIZE < x1; i++) {
+                        int dx = Math.min(x1, (i + 1) * SIZE) - Math.max(x0, i * SIZE);
+                        total += dx * dy * (master[j * SOURCE + i] & 255);
+                    }
+                }
+                out[y * SIZE + x] = (byte) ((total + AREA / 2) / AREA);
+            }
+        }
+        return out;
+    }
+
+    // Move only pixels crossing the candidate threshold. Preserve fully
+    // transparent and fully opaque pixels rather than adding an outer stroke.
+    private static byte[] adjust(byte[] reference, int threshold) {
+        byte[] trial = reference.clone();
+        for (int i = 0; i < trial.length; i++) {
+            int a = reference[i] & 255;
+            if (a < 128 && a >= threshold) trial[i] = (byte) (144 + (a - threshold) / 4);
+            if (a >= 128 && a < threshold) trial[i] = (byte) (111 - (threshold - a) / 4);
+        }
+        return trial;
+    }
+
+    private static byte[] local(byte[] current, byte[] reference, GlyphDetail.Reading reading) {
+        byte[] trial = current.clone();
+        for (int i = 0; i < trial.length; i++) {
+            int flags = reading.flags[i], ink = reference[i] & 255, a = current[i] & 255;
+            boolean lost = (flags & (GlyphDetail.LOST | GlyphDetail.THIN)) != 0;
+            boolean closed = (flags & GlyphDetail.CLOSED) != 0;
+            if (lost && !closed && ink >= 28 && a < 128) trial[i] = (byte) 144;
+            if (closed && !lost && ink <= 227 && a >= 128) trial[i] = (byte) 111;
+        }
+        return trial;
+    }
+
+    private static final class Search {
+        final GlyphDetail detail;
+        final byte[] baseline;
+        final GlyphDetail.Reading original;
+        final int budget;
+        GlyphDetail.Reading best;
+        byte[] image;
+        int cost;
+
+        Search(GlyphDetail detail, byte[] baseline, byte[] reference, GlyphDetail.Reading original) {
+            this.detail = detail;
+            this.baseline = image = baseline;
+            this.original = best = original;
+            int volume = 0;
+            for (byte value : reference) volume += value & 255;
+            budget = Math.max(255, volume / 5);
+        }
+
+        // One partially covered pixel can open a counter to the outside.
+        // Visit ambiguous edges next to a discrepancy first. Limiting the
+        // trials keeps finely textured sources from dominating the search.
+        void repairEdges(byte[] reference) {
+            int[] order = new int[image.length];
+            int count = 0;
+            for (int i = 0; i < image.length; i++) {
+                int a = image[i] & 255;
+                int coverage = reference[i] & 255;
+                if (a < 64 || a > 191 || coverage < 28 || coverage > 227) continue;
+                if (!nearIssue(i)) continue;
+                order[count++] = Math.abs(2 * a - 255) * image.length + i;
+            }
+            java.util.Arrays.sort(order, 0, count);
+            for (int j = 0; j < Math.min(count, 32) && !best.intact(); j++) {
+                int i = order[j] % image.length;
+                if (!nearIssue(i)) continue;
+                byte[] trial = image.clone();
+                trial[i] = (byte) ((trial[i] & 255) < 128 ? 144 : 111);
+                consider(trial);
+            }
+        }
+
+        private boolean nearIssue(int i) {
+            int x = i % SIZE, y = i / SIZE;
+            for (int row = Math.max(0, y - 1); row <= Math.min(y + 1, SIZE - 1); row++) {
+                for (int col = Math.max(0, x - 1); col <= Math.min(x + 1, SIZE - 1); col++) {
+                    if (best.flags[row * SIZE + col] != 0) return true;
+                }
+            }
+            return false;
+        }
+
+        void consider(byte[] candidate) {
+            int change = 0;
+            for (int i = 0; i < candidate.length; i++)
+                change += Math.abs((baseline[i] & 255) - (candidate[i] & 255));
+            if (change == 0 || change > budget) return;
+            GlyphDetail.Reading trial = detail.read(candidate);
+            if (!trial.preserves(original)) return;
+            int rank = trial.unmatched() - best.unmatched();
+            if (rank > 0 || (rank == 0 && trial.thin > best.thin)) return;
+            if (rank == 0 && trial.thin == best.thin && change >= cost) return;
+            image = candidate;
+            cost = change;
+            best = trial;
+        }
+    }
+}

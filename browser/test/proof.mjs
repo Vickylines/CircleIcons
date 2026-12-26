@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { delimiter } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import renderer from '../build/generated/teavm/js/renderer.js';
+
+const fill = (n, fn) => Int8Array.from({length:n*n}, (_,p)=>fn(p%n,Math.floor(p/n)));
+const raw = a => Buffer.from(a.buffer,a.byteOffset,a.byteLength);
+let seed = 432;
+const byte = () => (seed = Math.imul(seed,1664525) + 1013904223 | 0) >>> 24;
+const cases = Array.from({length:32},(_,n)=>{
+  const width = n % 9 + 2;
+  const master = fill(256,(x,y)=>{
+    if (n === 0) return 0;
+    if (n === 1) return 255;
+    if (n >= 28) return byte();
+    const center = x>=38 && x<184 && y>=67 && y<188;
+    const hole = x>=55 && x<55+width && y>=119 && y<119+width;
+    const dot = x>=204 && x<204+width && y>=144 && y<144+width;
+    const arm = x>=180 && x<230 && y>=99 && y<99+width;
+    return (center && !hole) || dot || arm ? 255 : 0;
+  });
+  const small = fill(24,(x,y)=>master[Math.floor((y+.5)*256/24)*256+Math.floor((x+.5)*256/24)]);
+  const foreground = fill(432,(x,y)=>Math.hypot(x-215.5,y-215.5)<n*8 ? byte() : 0);
+  const mask = fill(432,(x,y)=>Math.min(255,Math.max(0,Math.round(255*(144.5-Math.hypot(x-215.5,y-215.5))))));
+  return {master,small,foreground,mask};
+});
+const oracle = spawnSync('java',['-cp',['main','test'].map(v=>'build/classes/java/'+v).join(delimiter),
+  'com.yusd.circleicons.ProofOracle'],{
+  cwd:fileURLToPath(new URL('..',import.meta.url)),maxBuffer:32*1024*1024,
+  input:Buffer.concat([Buffer.from([cases.length]),...cases.flatMap(c=>Object.values(c).map(raw))]),
+});
+assert.equal(oracle.status,0, String(oracle.stderr));
+let offset = 0, improved = 0;
+const compareInts = a => {
+  for (const value of a) { assert.equal(value,oracle.stdout.readInt32BE(offset)); offset+=4; }
+};
+const compareBytes = a => {
+  const expected = oracle.stdout.subarray(offset,offset+a.byteLength);
+  const original = raw(a);
+  assert.ok(expected.equals(original),'first mismatch in array at '+offset+
+    ', byte '+original.findIndex((v,i)=>v!==expected[i]));
+  offset += a.byteLength;
+};
+for (const {master,small,foreground,mask} of cases) {
+  const sample = small.slice(), changes = new Int8Array(2*24*24), glyph = new Int32Array(17);
+  renderer.proofGlyph(master,sample,changes,glyph);
+  compareInts(glyph);
+  compareBytes(sample);
+  compareBytes(changes);
+  const inspector=renderer.inspectGlyph(master);
+  for (const [raster,slot] of [[small,0],[sample,1],[small,0]]) {
+    const flags=new Int8Array(576), counts=new Int32Array(7);
+    const copy=raster.slice();
+    inspector(raster,flags,counts);
+    assert.deepEqual(counts,glyph.subarray(3+slot*7,10+slot*7));
+    assert.deepEqual(flags,changes.subarray(slot*576,slot*576+576));
+    assert.deepEqual(raster,copy);
+  }
+  if (glyph[2]) {
+    improved++;
+    let gain = 0;
+    for(let i=5;i<10;i++) {
+      assert.ok(glyph[i+7]<=glyph[i]);
+      gain+=glyph[i]-glyph[i+7];
+    }
+    assert.ok(gain>0);
+    const cost = sample.reduce((sum,a,i)=>sum+Math.abs((a&255)-(small[i]&255)),0);
+    assert.equal(glyph[2],cost);
+  } else assert.deepEqual(sample,small);
+
+  const flags = new Int8Array(432*432), info = new Int32Array(4);
+  renderer.measureMask(foreground,mask,flags,info);
+  compareInts(info);
+  compareBytes(flags);
+  // Independent check in floating-point Cartesian coordinates.
+  let ink = 0, cut = 0, margin = 0;
+  for (let i=0;i<flags.length;i++) {
+    const a = foreground[i]&255;
+    const outside = Math.hypot(i%432-215.5,Math.floor(i/432)-215.5)>132;
+    const loss = Math.round(a*(1-(mask[i]&255)/255));
+    ink += a;
+    if (outside) margin += a;
+    cut += loss;
+    assert.equal(flags[i],(a&&outside?1:0) | (loss?2:0));
+  }
+  assert.deepEqual(Array.from(info.slice(0,3)),[ink,margin,cut]);
+}
+assert.ok(improved>0);
+assert.equal(offset,oracle.stdout.length);
+console.log(cases.length+' JVM/browser proofs matched, '+offset+' bytes; '+improved+' improved 24 px assets.');

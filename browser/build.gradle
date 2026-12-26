@@ -14,7 +14,8 @@ sourceSets.main.java {
     srcDir '../rendering/src/main/java'
     srcDir '../lab/src/main/java'
     include '**/IconAsset.java', '**/Artwork.java', '**/PlateMask.java', '**/PlateColor.java',
-            '**/LauncherPlan.java', '**/MonoContrast.java', '**/BrowserRenderer.java'
+            '**/LauncherPlan.java', '**/MonoContrast.java', '**/BrowserRenderer.java',
+            '**/Silhouette.java', '**/GlyphDetail.java', '**/GlyphProof.java', '**/MaskProof.java'
 }
 
 teavm.js {

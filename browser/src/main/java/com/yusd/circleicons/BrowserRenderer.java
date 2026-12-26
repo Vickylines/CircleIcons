@@ -24,6 +24,59 @@ public final class BrowserRenderer {
     }
 
     @JSExport
+    public static void measureMask(Int8Array foreground, Int8Array aperture, Int8Array flags, Int32Array info) {
+        MaskProof p = new MaskProof(foreground.toJavaArray(), aperture.toJavaArray(), flags.toJavaArray());
+        int[] values = info.toJavaArray();
+        values[0] = p.ink;
+        values[1] = p.outside;
+        values[2] = p.clipped;
+        values[3] = p.diameterSquared;
+    }
+
+    /** The 24 px input is the actual platform export. Only the chosen alpha values are returned. */
+    @JSExport
+    public static void proofGlyph(Int8Array master, Int8Array small, Int8Array flags, Int32Array info) {
+        byte[] target = small.toJavaArray();
+        GlyphProof p = new GlyphProof(master.toJavaArray(), target);
+        int[] values = info.toJavaArray();
+        values[0] = p.parts;
+        values[1] = p.holes;
+        values[2] = p.delta;
+        putReading(p.before, values, 3);
+        putReading(p.after, values, 10);
+        byte[] marks = flags.toJavaArray();
+        System.arraycopy(p.before.flags, 0, marks, 0, target.length);
+        System.arraycopy(p.after.flags, 0, marks, target.length, target.length);
+        if (p.improved()) System.arraycopy(p.output, 0, target, 0, target.length);
+    }
+
+    @JSFunctor
+    public interface GlyphReader extends JSObject {
+        void read(Int8Array pixels, Int8Array marks, Int32Array counters);
+    }
+
+    /** Keep one projection for the lifetime of an open pixel editor. */
+    @JSExport
+    public static GlyphReader inspectGlyph(Int8Array master) {
+        GlyphDetail detail = new GlyphDetail(master.toJavaArray());
+        return (pixels, marks, counters) -> {
+            GlyphDetail.Reading current = detail.read(pixels.toJavaArray());
+            System.arraycopy(current.flags, 0, marks.toJavaArray(), 0, current.flags.length);
+            putReading(current, counters.toJavaArray(), 0);
+        };
+    }
+
+    private static void putReading(GlyphDetail.Reading reading, int[] info, int offset) {
+        info[offset] = reading.parts;
+        info[offset+1] = reading.holes;
+        info[offset+2] = reading.lost;
+        info[offset+3] = reading.closed;
+        info[offset+4] = reading.extraParts;
+        info[offset+5] = reading.extraHoles;
+        info[offset+6] = reading.thin;
+    }
+
+    @JSExport
     public static String extractMask(Int32Array input) {
         int[] pixels = input.toJavaArray();
         if (pixels.length != 128 * 128) throw new IllegalArgumentException("128 px mask");
