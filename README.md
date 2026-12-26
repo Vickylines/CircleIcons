@@ -1,38 +1,57 @@
 # CircleIcons
 
-把老应用的桌面图标放进 Android 自适应蒙版，从带底色的通知图标中提取可着色的轮廓。系统模块和独立预览应用共用同一个渲染库。
+将带底色的旧图标转换为 Android 自适应图标和可着色的通知图标。在导出前，可以检查桌面上的裁切位置、找回小图里消失的笔画，或直接修改 24 像素缩图。
 
-[English](README.en.md)　[算法和实测](docs/RENDERING.md)　[兼容性](docs/COMPATIBILITY.md)　[系统模块发行版](https://github.com/Vickylines/CircleIcons/releases)
+[下载离线实验室](docs/lab/CircleIcons-Lab.zip?raw=true)　[English](README.en.md)　[算法与实测](docs/RENDERING.md)　[系统模块发行版](https://github.com/Vickylines/CircleIcons/releases)
 
-## 图标实验室
+## 试一张车票
 
-在普通 Android 8.1 及以上设备上打开六组样例，或通过系统文件选择器导入一张图片。切换圆形和系统蒙版，比较夜间、日间、彩色三种状态栏效果，可以导出单张透明 PNG，也可以一次生成可编译的 Android 资源包。图片只在本机处理。
+解压后打开 `CircleIcons.html`，进入「批量检查」。所有图片都在本机处理。
+
+1. 选「车票」，观察票根上的虚线。左图用橙色标记差异，右图显示建议结果。放大图下方是原尺寸缩图。
+2. 将前景调到 110%，观察哪些位置会被蒙版裁掉，再点「适配」。
+3. 选「胶片」检查齿孔，选「星环」检查镂空。点「整组修正」后可以一键撤销。浏览器会检查自己实际生成的 PNG，因而各自的修正项目可能不同。
+
+![车票的前景安全圆、蒙版预览与 24 像素通知图标](docs/lab/batch.png)
+
+## 从图片到 Android 资源
+
+单图模式可以查看底板、前景和三种着色效果。拖入或粘贴 PNG、JPEG、WebP 即可检查自己的图标。每批最多 24 张。
+
+「逐格编辑」支持拖动画笔、擦除、取回原值和撤销。用方向键选格，空格落笔。整组修正会保留手工调整的通知图标。
+
+![24 像素编辑器，右侧实时显示轮廓与细节统计](docs/lab/pixel-editor.png)
+
+整组 ZIP 按序号分目录，`report.csv` 记录图名、缩放比例和修正前后的差异。选一个目录，将其中的 `res` 合并到 `app/src/main/res`。导入多套时先给资源改名，并同步更新 XML 引用。
+
+- 桌面在清单的 `application` 上设置 `android:icon="@mipmap/ic_ci_launcher"`。
+- 通知使用 `setSmallIcon(R.drawable.ic_ci_notification)`，由系统着色。
+- 每套资源含五档桌面图标与通知图标、三个图层、两份自适应 XML 和使用说明。
+
+## 独立 Android 应用
+
+Android 8.1 及以上可直接体验六个样例，或通过系统文件选择器导入图片。「导出检查」可以单独选择前景适配和通知修正。后者只改动资源包中的 mdpi 通知图标，单独导出的 256 像素原稿保持原样。
 
 <p>
-  <img width="31%" src="docs/lab/paper-zh.png" alt="橙蓝两色具有相同的 RGB 总和，处理后可辨认折纸飞机">
-  <img width="31%" src="docs/lab/orbit-zh.png" alt="渐变底板与星环的镂空">
-  <img width="31%" src="docs/lab/cloud-zh.png" alt="给白色图案添加深色衬底">
+  <img width="31%" src="docs/lab/paper-zh.png" alt="折纸的橙色与蓝色具有相同的 RGB 总和">
+  <img width="31%" src="docs/lab/proof-ticket-zh.png" alt="车票在安全圆外的两个边角">
+  <img width="31%" src="docs/lab/proof-orbit-zh.png" alt="修复星环的断点和镂空">
 </p>
 
-在「折纸」样例中，橙色和蓝色的 RGB 总和都是 411。按灰度比较会丢失轮廓。现在对每个通道分别估计背景，再把前景色与背景色的差值转成透明度。通知小图标最终由系统着色。
+横屏时，选图和保存放在左侧，右侧显示当前效果。窄屏与大字号使用纵向布局。
 
-## 从一张图到 Android 资源包
+![横屏检查星环并选择 24 像素修正](docs/lab/landscape.png)
 
-在浏览器离线版中拖入 PNG、JPEG 或 WebP 图片，也可以直接粘贴。点「看图层」检查底板和前景，拖动滑块调整桌面图标的留白。切到 24 像素预览，检查通知里的镂空和细线。
+## 本地构建
 
-![浏览器中的底板、前景、系统蒙版和通知轮廓](docs/lab/layers.png)
-
-网页和 Android 应用生成同一套资源。把 ZIP 中的 `res` 合并到 `app/src/main/res`，在清单的 `application` 元素上使用 `android:icon="@mipmap/ic_ci_launcher"`。通知使用 `setSmallIcon(R.drawable.ic_ci_notification)`。资源包包含五种密度，Android 8.0 起使用自适应图层，Android 13 起可使用单色主题图层。
-
-## 快速运行
-
-准备 JDK 17 和 Android SDK 36。下面的命令安装独立的图标实验室。
+准备 JDK 17 和 Android SDK 36。Windows 使用 `gradlew.bat`。
 
 ```sh
 ./gradlew :lab:installDebug
+./gradlew :rendering:testDebugUnitTest :rendering:lintRelease :lab:lintRelease
 ```
 
-网页内置的六组样本来自 Android 设备。导入图片时，浏览器运行由同一套 Java 源码编译的分析算法。在 [Actions](https://github.com/Vickylines/CircleIcons/actions/workflows/android.yml) 的本分支成功构建中，下载 `inspection-api-35`，解压后打开 `icon-lab-api35.html`。也可以按[本地步骤](docs/RENDERING.md)生成。
+网页的图像分析由同一套 Java 代码编译而来，样例图取自 Android Canvas。[复现指南](docs/RENDERING.md)包含源码构建、像素比对和性能测量。[Actions](https://github.com/Vickylines/CircleIcons/actions/workflows/android.yml) 的 `inspection-api-35` 归档提供当前构建的网页、检查报告与下载样例。
 
 ## 系统模块
 

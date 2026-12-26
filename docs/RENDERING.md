@@ -21,7 +21,35 @@
 
 六组预设的 PNG 由设备生成。导入新图片或调整前景时，网页在本机用 Canvas 合成图层，沿用预设记录的系统蒙版。两端分别由 Canvas 和 Android Drawable 解码、缩放和抗锯齿。跨端测试逐字节比较分析过程的前景、背景、蒙版与透明度，归一化尺寸的容差为 `1e-6`。
 
-两端从 `IconAsset` 读取同一份资源清单。参照 [Android 自适应图标的尺寸约定](https://developer.android.com/reference/android/graphics/drawable/AdaptiveIconDrawable)，432 像素的图层在中间 288 像素内显示，两侧各留 72 像素。桌面图标按 48 dp、通知图标按 24 dp 生成 mdpi 到 xxxhdpi 五档。资源包保留分层图片、XML 和使用说明，原图文件名及元数据留在设备上。
+两端从 `IconAsset` 读取同一份资源清单。参照 [Android 自适应图标的尺寸约定](https://developer.android.com/reference/android/graphics/drawable/AdaptiveIconDrawable)，432 像素的图层在中间 288 像素内显示，两侧各留 72 像素。桌面图标按 48 dp、通知图标按 24 dp 生成 mdpi 到 xxxhdpi 五档。单套资源包写入分层图片、XML 和使用说明。图片通过重新编码导出。
+
+## 桌面裁切与小图检查
+
+Android 的[自适应图标设计指南](https://developer.android.com/develop/ui/compose/system/icon_design_adaptive)给出 108 dp 的图层和中心直径 66 dp 的安全圆。`MaskProof` 把安全圆映射到 432 像素图层的中央，直径为 264 像素。
+
+超出安全圆的比例按前景不透明度求和。蒙版裁切则逐点计算 `前景 Alpha × (1 − 蒙版 Alpha)`，再除以前景总量。前者衡量留白，后者衡量当前蒙版实际遮住的部分。车票的两角可以在安全圆外，同时完整显示在桌面上。
+
+### 24 像素的虚线为什么会消失
+
+把 256 像素的通知原稿缩到 24 像素，一格约覆盖原稿上的 114 个像素。车票的每段虚线只占其中一部分。缩放算法改变了线条的不透明度，某些格子就会低于轮廓检测阈值。
+
+1. `Silhouette` 以 Alpha 128 为界。前景沿八个方向连通，透明区域沿四个方向连通。与画布边缘相接的透明区域属于外部。原稿中面积小于四分之一个目标像素的细碎区域略去。
+2. `GlyphDetail` 将各笔画和孔洞投影到小图。只有双方的最大重叠对象相互对应，才算保留。这样即使孔洞总数不变，也能发现原位置闭合、别处又多出孔洞的情况。
+3. 原稿在目标格内覆盖至少八分之一像素，缩图附近三行三列中整段消失时，记作细线缺口。
+4. `GlyphProof` 先检查平台实际生成的缩图。遇到差异时，尝试按重叠面积采样、局部补笔、调整阈值、分开接触位置和修复边缘。边缘修复优先处理最接近阈值的像素，最多尝试 32 格。
+
+候选图必须改善至少一项计数，并保持其他计数持平或更好。先比较轮廓差异总数，再看细线缺口和改动总量。Alpha 改动上限取面积采样结果总量的 20% 与一个实心像素中较大者。修正只写入 mdpi 的 24 像素资源。
+
+### 样例复现
+
+打开离线页，选「批量检查」，保存检查表，点「整组修正」，再次保存检查表。以下是 API 35 原稿在 Windows 上的实测。
+
+| 浏览器 | 车票笔画 | 胶片孔洞 | 星环笔画 | 星环孔洞 | 六张图的轮廓差异合计 |
+| --- | --- | --- | --- | --- | --- |
+| Chrome 159 | 2 → 8 | 6 → 14 | 1 → 2 | 5 → 5 | 17 → 0 |
+| WebKit 26.6 | 8 → 8 | 14 → 14 | 1 → 2 | 4 → 5 | 5 → 0 |
+
+六张图分别导出一套资源，共 96 个文件，另有一份 CSV。每套的资源名固定。CSV 会写入输入文件名，分享时按需要保留。浏览器按拖入顺序分配目录，手工调整的通知图标独立于整组修正。
 
 ## 本地验证
 
@@ -33,8 +61,9 @@
 ./gradlew :lab:assembleDebug :lab:assembleDebugAndroidTest :lab:assembleRelease :lab:lintRelease
 ./gradlew -p browser generateJavaScript testClasses
 node browser/test/kernel.mjs
+node browser/test/proof.mjs
 python scripts/run_inspection.py --serial emulator-5554 --with-lab
-python scripts/export_lab.py --serial emulator-5554
+python scripts/export_lab.py --serial emulator-5554 --zip docs/lab/CircleIcons-Lab.zip
 ```
 
 在浏览器打开 `artifacts/icon-lab.html`。导出脚本从实验室的调试包读取 24 张 PNG，将 JavaScript、样式和图片打包到一个文件。网页支持拖入、选择或粘贴图片。
@@ -44,22 +73,38 @@ python scripts/export_lab.py --serial emulator-5554
 ```sh
 npm ci --prefix browser
 (cd browser && npx playwright install chromium webkit)
-node browser/test/lab.mjs artifacts/icon-lab.html artifacts/browser both
+python scripts/inspect_lab.py artifacts/icon-lab.html --serial emulator-5554 --both
 python scripts/check_pack.py artifacts/lab-resources-api35.zip --serial emulator-5554
-python scripts/check_pack.py artifacts/browser/chromium-circleicons-custom-android.zip --serial emulator-5554
+python scripts/check_batch.py artifacts/browser/chromium-proofs.zip
 ```
 
-上例使用 API 35。选择其他系统版本时，首个 ZIP 文件名中的 API 编号随之变化。省去 `--serial` 可单独检查 ZIP 完整性、目录、13 张 PNG 的尺寸和两份 XML 的图层引用。
+上例使用 API 35。选择其他系统版本时，原生资源包文件名的 API 编号随之变化。`check_pack.py` 和 `check_batch.py` 可以单独核对 ZIP 完整性、目录、PNG 尺寸和 XML 图层引用。指定设备后，独立应用依次切换 160、240、320、480 和 640 dpi 的资源配置，逐点比对系统加载的通知图标与下载文件，每套共 18,576 个透明度值。
 
 | 验证层次 | 样本与检查 |
 | --- | --- |
-| 纯 Java | 8 项，含 160 组不同尺寸与斜率的渐变环形样本 |
+| 纯 Java | 22 项，覆盖渐变背景、轮廓匹配、蒙版裁切、细线与随机图形 |
 | Android 检查包 | 15 项，覆盖真实 Canvas 像素、动态资源、硬件位图、平台接口和批次测量 |
-| 图标实验室 | 11 项，覆盖模块隔离、六组样例、两种蒙版、旋转、收窄窗口、取消、异常输入和导出中途重建 |
-| JVM 与浏览器 | 20 组同源输入，覆盖纯色、透明度、等亮度、渐变、封闭区域与复杂纹理 |
-| 浏览器 | Chromium 和 WebKit 逐一比较 18 个 PNG 下载目标，切换三种着色方案，检查 320 到 1440 像素的布局 |
+| 图标实验室 | 16 项，覆盖六组样例、旋转、双栏、中英文 170% 字号、修正范围与文档选择 |
+| JVM 与浏览器 | 20 组渲染及 32 组缩图与裁切检查，逐字节比对结果和标记位置 |
+| 浏览器 | Chromium 与 WebKit，320 到 1440 像素，单图导入、整组撤销、画笔、键盘操作、取消和 24 张满载导出 |
 
 安卓上的文件测试通过系统 ActivityMonitor 返回临时文件，走实际图片解码、渲染、PNG 和 ZIP 写入路径。平台接口检查覆盖模拟器中的方法和字段，真机上的模块启用与系统主题表现取决于设备环境。
+
+## 逐格编辑的耗时
+
+画笔移动时只需要重新标记 24 像素画布。编辑器打开时建立一次原稿投影，之后调用 `inspectGlyph` 返回的读取函数。关闭编辑器时释放引用。
+
+```sh
+node browser/test/benchmark.mjs artifacts/icon-lab.html chromium
+node browser/test/benchmark.mjs artifacts/icon-lab.html webkit
+```
+
+每批六个样例，每个样例重放 24 个落笔位置。计时前逐格比较标记和七项读数。预热两轮，交替运行九轮，表中为每批 144 次分析的中位耗时。两组都计入建立投影的开销，画布绘制与下载在计时范围外。测试设备运行 Windows 11。
+
+| 浏览器 | 每次完整分析 | 每张图复用投影 |
+| --- | --- | --- |
+| Chrome 159.0.8154.113 | 191.5 ms | 9.7 ms |
+| WebKit 26.6 | 135 ms | 6 ms |
 
 ## 七轮交替对照
 
