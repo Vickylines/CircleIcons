@@ -19,8 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
@@ -32,10 +32,14 @@ jobs:
           :rendering:testDebugUnitTest :rendering:lintRelease
           :lab:assembleDebug :lab:assembleDebugAndroidTest :lab:assembleRelease :lab:lintRelease
           --no-daemon
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
       - name: Cross-check the browser renderer against the JVM
         run: |
           ./gradlew -p browser generateJavaScript testClasses --no-daemon
           node browser/test/kernel.mjs
+          node browser/test/proof.mjs
       - name: Collect inspection APKs
         run: |
           mkdir inspection-apks
@@ -44,12 +48,12 @@ jobs:
           cp app/build/outputs/apk/androidTest/inspection/debug/*.apk inspection-apks/
           cp lab/build/outputs/apk/debug/*.apk inspection-apks/
           cp lab/build/outputs/apk/androidTest/debug/*.apk inspection-apks/
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: inspection-apks
           path: inspection-apks/
           retention-days: 7
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned-module-and-lint
           path: |
@@ -67,18 +71,28 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [27, 30, 35]
+        include:
+          - api: 27
+            gpu: swiftshader
+          - api: 30
+            gpu: swiftshader
+          - api: 35
+            gpu: lavapipe
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: inspection-apks
           path: inspection-apks
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: matrix.api == 35
+        with:
+          node-version: '24'
       - name: Install offline preview checks
         if: matrix.api == 35
         run: npm ci --prefix browser --ignore-scripts --no-fund --no-audit
@@ -87,26 +101,27 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api }}
           target: default
           arch: x86_64
           disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ matrix.gpu }} -camera-front none -camera-back none
           script: |
             python3 scripts/run_inspection.py --serial emulator-5554 --apk-dir inspection-apks --with-lab
             python3 scripts/export_lab.py --serial emulator-5554 --kernel inspection-apks/renderer.js --out artifacts/icon-lab-api${{ matrix.api }}.html
             python3 scripts/check_pack.py artifacts/lab-resources-api${{ matrix.api }}.zip --serial emulator-5554
-            if [ "${{ matrix.api }}" = "35" ]; then CHROME_CHANNEL=chrome node browser/test/lab.mjs artifacts/icon-lab-api35.html artifacts/browser && python3 scripts/check_pack.py artifacts/browser/chromium-circleicons-custom-android.zip --serial emulator-5554; fi
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+            if [ "${{ matrix.api }}" = "35" ]; then CHROME_CHANNEL=chrome python3 scripts/inspect_lab.py artifacts/icon-lab-api35.html --serial emulator-5554; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: inspection-api-${{ matrix.api }}
           path: |
             artifacts/*-api*.txt
             artifacts/icon-lab-api*.html
-            artifacts/lab-resources-api*.zip
+            artifacts/lab-*-api*.zip
+            artifacts/*-api*.png
             artifacts/browser
           if-no-files-found: ignore
           retention-days: 14

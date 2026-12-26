@@ -4,6 +4,10 @@ plugins {
 
 def importArtwork = tasks.register('importArtwork', Sync) {
     from(zipTree(file(providers.gradleProperty('pack').get()))) { include 'res/**' }
+    from(zipTree(file(providers.gradleProperty('pack').get()))) {
+        include 'res/drawable-*/ic_ci_notification.png'
+        into 'originals'
+    }
     into layout.buildDirectory.dir('imported')
 }
 
@@ -18,6 +22,7 @@ android {
         versionName '1'
     }
     sourceSets.main.res.srcDir layout.buildDirectory.dir('imported/res')
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('imported/originals')
 }
 
 tasks.named('preBuild').configure { dependsOn importArtwork }

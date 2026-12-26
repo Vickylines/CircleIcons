@@ -48,7 +48,7 @@ def run_device(archive, serial):
     log = subprocess.check_output([*adb, "shell", "am", "instrument", "-w", PACKAGE + "/.PackCheck"],
                                   text=True, encoding="utf-8", errors="replace")
     print(log)
-    if "resources=PASS" not in log:
+    if "resources=PASS" not in log or "matchedAlphaPixels=18576" not in log:
         raise RuntimeError("The resource probe failed")
 
 
