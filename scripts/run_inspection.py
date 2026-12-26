@@ -8,6 +8,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--serial', required=True)
 parser.add_argument('--adb', default='adb')
 parser.add_argument('--apk-dir', type=Path)
+parser.add_argument('--with-lab', action='store_true', help='Also run the standalone icon lab checks')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 output = root / 'artifacts'
@@ -16,23 +17,33 @@ output.mkdir(exist_ok=True)
 def adb(*command):
     return subprocess.check_output([args.adb, '-s', args.serial, *command], text=True, encoding='utf-8', errors='replace')
 
-if args.apk_dir:
-    app = args.apk_dir / 'app-inspection-debug.apk'
-    tests = args.apk_dir / 'app-inspection-debug-androidTest.apk'
-else:
-    app = root / 'app/build/outputs/apk/inspection/debug/app-inspection-debug.apk'
-    tests = root / 'app/build/outputs/apk/androidTest/inspection/debug/app-inspection-debug-androidTest.apk'
-print(adb('install', '-r', str(app)), end='')
-print(adb('install', '-r', str(tests)), end='')
 api = int(adb('shell', 'getprop', 'ro.build.version.sdk').strip())
-command = ['shell', 'am', 'instrument']
-if api >= 28:
-    command.append('--no-hidden-api-checks')
-command.extend(['-w', 'com.yusd.circleicons.inspection.test/androidx.test.runner.AndroidJUnitRunner'])
-result = adb(*command)
-(output / f'inspection-api{api}.txt').write_text(result.strip() + '\n', encoding='utf-8')
-print(result)
-# `am instrument` may exit zero even when JUnit fails; only the test runner's success counts.
-if not re.search(r'OK \(\d+ tests?\)', result) or 'FAILURES!!!' in result:
-    raise SystemExit('Android inspection failed')
+
+
+def run_suite(label, target, application, tests, inspect_system=False):
+    for path in (application, tests):
+        apk = args.apk_dir / path.name if args.apk_dir else path
+        print(adb('install', '-r', str(apk)), end='')
+    command = ['shell', 'am', 'instrument']
+    if inspect_system and api >= 28:
+        command.append('--no-hidden-api-checks')
+    command.extend(['-w', target + '.test/androidx.test.runner.AndroidJUnitRunner'])
+    result = adb(*command)
+    (output / f'{label}-api{api}.txt').write_text(result.strip() + '\n', encoding='utf-8')
+    print(result)
+    # am instrument may exit zero even when JUnit fails.
+    if not re.search(r'OK \(\d+ tests?\)', result) or 'FAILURES!!!' in result:
+        raise SystemExit(f'{label} failed on API {api}')
+
+
+app = root / 'app/build/outputs/apk'
+run_suite('inspection', 'com.yusd.circleicons.inspection',
+          app / 'inspection/debug/app-inspection-debug.apk',
+          app / 'androidTest/inspection/debug/app-inspection-debug-androidTest.apk',
+          inspect_system=True)
 print(adb('logcat', '-d', '-s', 'CircleIconsInspection:I', '*:S'))
+if args.with_lab:
+    lab = root / 'lab/build/outputs/apk'
+    run_suite('lab', 'com.yusd.circleicons.lab',
+              lab / 'debug/lab-debug.apk',
+              lab / 'androidTest/debug/lab-debug-androidTest.apk')

@@ -94,6 +94,72 @@ public final class IconRenderingTest {
         exportPreview();
     }
 
+    @Test public void equalChannelSumsRetainChromaticSymbols() {
+        // Both colours sum to 384, so a grayscale-only contrast gate loses the mark.
+        for (int[] colors : new int[][] {
+            {Color.rgb(223, 105, 56), Color.rgb(43, 118, 223)},
+            {Color.rgb(43, 118, 223), Color.rgb(223, 105, 56)},
+            {Color.RED, Color.BLUE}
+        }) {
+            Drawable source = plate(colors[0], colors[1], 96, 96);
+            Drawable glyph = StatusIconNormalizer.adapt(source, resources);
+            assertNotSame("Chromatic contrast must survive", source, glyph);
+            Bitmap actual = render(glyph);
+            assertTrue(Color.alpha(actual.getPixel(48, 48)) > 215);
+            assertTrue(Color.alpha(actual.getPixel(16, 16)) < 24);
+            assertTrue(occupied(actual) < .42f * 96 * 96);
+        }
+    }
+
+    @Test public void diagonalGradientDoesNotTurnIntoASolidShadow() {
+        Bitmap bitmap = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
+        brush.setShader(new android.graphics.LinearGradient(0, 0, 128, 128, 0xff125352,
+                0xff55bbcb, android.graphics.Shader.TileMode.CLAMP));
+        canvas.drawRect(0, 0, 128, 128, brush);
+        brush.setShader(null);
+        brush.setColor(Color.WHITE);
+        brush.setStyle(Paint.Style.STROKE);
+        brush.setStrokeWidth(14);
+        canvas.drawCircle(64, 64, 31, brush);
+        Bitmap actual = render(StatusIconNormalizer.adapt(new BitmapDrawable(resources, bitmap), resources));
+        assertEquals(0, Color.alpha(actual.getPixel(48, 48)));
+        assertEquals(0, Color.alpha(actual.getPixel(76, 76)));
+        assertTrue(occupied(actual) > 650 && occupied(actual) < 2600);
+        assertTrue("Ring must retain its perimeter", Color.alpha(actual.getPixel(48, 25)) > 200);
+    }
+
+    @Test public void whiteArtworkOnTransparentCanvasGetsAContrastingPlate() {
+        BitmapDrawable glyph = plate(Color.TRANSPARENT, Color.WHITE, 128, 128);
+        AdaptiveIconDrawable icon = (AdaptiveIconDrawable) CircleNormalizer.adapt(glyph);
+        int background = render(icon.getBackground()).getPixel(48, 48);
+        assertTrue(Color.red(background) + Color.green(background) + Color.blue(background) < 420);
+        assertEquals(Color.WHITE, render(icon).getPixel(48, 48));
+        assertSame(glyph, StatusIconNormalizer.adapt(glyph, resources));
+    }
+
+    @Test public void offCenterPlatePreservesItsPositionWithinTransparentPadding() {
+        Bitmap image = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+        new Canvas(image).drawBitmap(plate(Color.WHITE, Color.BLACK, 64, 64).getBitmap(), 12, 8, null);
+        BitmapDrawable source = new BitmapDrawable(resources, image);
+        source.setBounds(4, 6, 78, 90);
+        Bitmap result = render(StatusIconNormalizer.adapt(source, resources));
+        assertEquals(new Rect(4, 6, 78, 90), source.getBounds());
+        assertEquals(Color.BLACK, image.getPixel(44, 40));
+        assertTrue(Color.alpha(result.getPixel(33, 30)) > 210);
+        assertTrue(Color.alpha(result.getPixel(64, 64)) < 24);
+    }
+
+    @Test public void movingLauncherArtworkKeepsItsOriginalDrawable() {
+        AnimationDrawable frames = new AnimationDrawable();
+        frames.addFrame(plate(Color.BLACK, Color.RED, 64, 64), 90);
+        frames.addFrame(plate(Color.BLACK, Color.GREEN, 64, 64), 90);
+        assertSame(frames, CircleNormalizer.adapt(frames));
+        InsetDrawable wrapped = new InsetDrawable(frames, 4);
+        assertSame(wrapped, CircleNormalizer.adapt(wrapped));
+    }
+
     private void exportPreview() throws IOException {
         Bitmap board = Bitmap.createBitmap(960, 540, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(board);

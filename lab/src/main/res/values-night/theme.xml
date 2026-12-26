@@ -1,0 +1,13 @@
+<resources>
+    <color name="page">#101A19</color>
+    <color name="surface">#192624</color>
+    <color name="ink">#EDF6EE</color>
+    <color name="secondary">#B5C7C1</color>
+    <color name="subtle">#2B3A37</color>
+    <color name="line">#344844</color>
+    <color name="primary">#95DFBD</color>
+    <color name="primary_ink">#0A372D</color>
+    <color name="tint">#243F38</color>
+    <color name="hero">#253F39</color>
+    <bool name="light_ui">false</bool>
+</resources>

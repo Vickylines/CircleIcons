@@ -17,7 +17,7 @@ public final class CircleNormalizer {
     private static final int SIZE = 256;
 
     public static Drawable adapt(Drawable original) {
-        if (original instanceof AdaptiveIconDrawable) return original;
+        if (original instanceof AdaptiveIconDrawable || DrawableRasterizer.isDynamic(original)) return original;
 
         Bitmap image = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
         int width = original.getIntrinsicWidth();
@@ -31,32 +31,24 @@ public final class CircleNormalizer {
 
         int[] pixels = new int[SIZE * SIZE];
         image.getPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE);
-        int left = SIZE, top = SIZE, right = 0, bottom = 0, opaque = 0;
-        for (int y = 0; y < SIZE; y++) {
-            for (int x = 0; x < SIZE; x++) {
-                int alpha = Color.alpha(pixels[y * SIZE + x]);
-                if (alpha > 24) {
-                    left = Math.min(left, x);
-                    top = Math.min(top, y);
-                    right = Math.max(right, x + 1);
-                    bottom = Math.max(bottom, y + 1);
-                }
-                if (alpha > 240) opaque++;
-            }
-        }
-        // An app is allowed to publish an entirely transparent icon.
-        if (left == SIZE) {
+        Artwork art = new Artwork(pixels, SIZE);
+        if (art.empty()) {
             image.recycle();
             return original;
         }
 
+        int left = art.left, top = art.top, right = art.right, bottom = art.bottom;
         int cropWidth = right - left, cropHeight = bottom - top;
         float side = Math.max(cropWidth, cropHeight);
         float centerX = (left + right) / 2f, centerY = (top + bottom) / 2f;
-        boolean plate = opaque / (float) (cropWidth * cropHeight) >= .70f;
-        int background = plate ? perimeterColor(pixels, centerX, centerY, side) : Color.WHITE;
+        boolean plate = art.plate && Math.min(cropWidth, cropHeight) >= .60f * side;
+        PlateColor fit = plate ? PlateColor.fit(pixels, art) : null;
+        int base = fit != null ? fit.color(cropWidth / 2, cropHeight / 2)
+                : plate ? perimeterColor(pixels, centerX, centerY, side)
+                : art.light ? 0xff253344 : Color.WHITE;
+        Drawable background = fit != null && fit.gradient() ? gradient(fit) : new ColorDrawable(base);
         if (plate) {
-            erasePlateBackground(pixels, background);
+            erasePlateBackground(pixels, base, fit);
             image.setPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE);
         }
         float radiusSquared = 0;
@@ -71,7 +63,7 @@ public final class CircleNormalizer {
         }
         if (radiusSquared == 0) {
             image.recycle();
-            return new AdaptiveIconDrawable(new ColorDrawable(background), new ColorDrawable(Color.TRANSPARENT));
+            return new AdaptiveIconDrawable(background, new ColorDrawable(Color.TRANSPARENT));
         }
         // Fit the actual artwork into the mask; no brand-specific list or corner cropping.
         float scale = Math.min(.92f, .96f / (2f * (float) Math.sqrt(radiusSquared)));
@@ -81,11 +73,29 @@ public final class CircleNormalizer {
         float layerExpansion = 1f + 2f * AdaptiveIconDrawable.getExtraInsetFraction();
         float insetX = (1f - scale * cropWidth / side / layerExpansion) / 2f;
         float insetY = (1f - scale * cropHeight / side / layerExpansion) / 2f;
-        return new AdaptiveIconDrawable(new ColorDrawable(background),
+        return new AdaptiveIconDrawable(background,
                 new InsetDrawable(foreground, insetX, insetY, insetX, insetY));
     }
 
-    private static void erasePlateBackground(int[] pixels, int background) {
+    private static Drawable gradient(PlateColor fit) {
+        // The platform expands each adaptive layer beyond the visible mask.
+        int n = 64;
+        int[] ramp = new int[n * n];
+        float extra = AdaptiveIconDrawable.getExtraInsetFraction();
+        float step = (1f + 2f * extra) / n;
+        int w = fit.art.right - fit.art.left, h = fit.art.bottom - fit.art.top;
+        for (int row = 0; row < n; row++) {
+            int y = Math.round(((row + .5f) * step - extra) * h);
+            for (int col = 0; col < n; col++) {
+                int x = Math.round(((col + .5f) * step - extra) * w);
+                ramp[row * n + col] = fit.color(x, y);
+            }
+        }
+        Bitmap image = Bitmap.createBitmap(ramp, n, n, Bitmap.Config.ARGB_8888);
+        return new BitmapDrawable(Resources.getSystem(), image);
+    }
+
+    private static void erasePlateBackground(int[] pixels, int base, PlateColor fit) {
         // Remove only matching colour connected to the outside. Enclosed artwork stays intact.
         boolean[] visited = new boolean[pixels.length];
         int[] queue = new int[pixels.length];
@@ -99,12 +109,14 @@ public final class CircleNormalizer {
         }
         for (int head = 0; head < tail; head++) {
             int i = queue[head], color = pixels[i];
+            int x = i % SIZE, y = i / SIZE;
+            int background = fit == null ? base : fit.color(x - fit.art.left, y - fit.art.top);
             int red = Color.red(color) - Color.red(background);
             int green = Color.green(color) - Color.green(background);
             int blue = Color.blue(color) - Color.blue(background);
-            if (Color.alpha(color) > 24 && red * red + green * green + blue * blue > 6400) continue;
+            int threshold = fit == null ? 6400 : 576;
+            if (Color.alpha(color) > 24 && red * red + green * green + blue * blue > threshold) continue;
             pixels[i] = Color.TRANSPARENT;
-            int x = i % SIZE, y = i / SIZE;
             if (x > 0 && !visited[i - 1]) { visited[i - 1] = true; queue[tail++] = i - 1; }
             if (x < SIZE - 1 && !visited[i + 1]) { visited[i + 1] = true; queue[tail++] = i + 1; }
             if (y > 0 && !visited[i - SIZE]) { visited[i - SIZE] = true; queue[tail++] = i - SIZE; }

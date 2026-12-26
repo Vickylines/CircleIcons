@@ -26,12 +26,19 @@ jobs:
           java-version: '17'
           cache: gradle
       - name: Build and lint
-        run: ./gradlew :app:assemblePhoneRelease :app:lintPhoneRelease :app:assembleInspectionDebug :app:assembleInspectionDebugAndroidTest --no-daemon
+        run: >-
+          ./gradlew :app:assemblePhoneRelease :app:lintPhoneRelease
+          :app:assembleInspectionDebug :app:assembleInspectionDebugAndroidTest
+          :rendering:testDebugUnitTest :rendering:lintRelease
+          :lab:assembleDebug :lab:assembleDebugAndroidTest :lab:assembleRelease :lab:lintRelease
+          --no-daemon
       - name: Collect inspection APKs
         run: |
           mkdir inspection-apks
           cp app/build/outputs/apk/inspection/debug/*.apk inspection-apks/
           cp app/build/outputs/apk/androidTest/inspection/debug/*.apk inspection-apks/
+          cp lab/build/outputs/apk/debug/*.apk inspection-apks/
+          cp lab/build/outputs/apk/androidTest/debug/*.apk inspection-apks/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: inspection-apks
@@ -43,6 +50,9 @@ jobs:
           path: |
             app/build/outputs/apk/phone/release/*.apk
             app/build/reports/lint-results-phoneRelease.*
+            rendering/build/test-results/testDebugUnitTest/*.xml
+            rendering/build/reports/lint-results-release.*
+            lab/build/reports/lint-results-release.*
           retention-days: 14
 
   inspect:
@@ -75,11 +85,15 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
-          script: python3 scripts/run_inspection.py --serial emulator-5554 --apk-dir inspection-apks
+          script: |
+            python3 scripts/run_inspection.py --serial emulator-5554 --apk-dir inspection-apks --with-lab
+            python3 scripts/export_lab.py --serial emulator-5554 --out artifacts/icon-lab-api${{ matrix.api }}.html
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: inspection-api-${{ matrix.api }}
-          path: artifacts/inspection-api*.txt
+          path: |
+            artifacts/*-api*.txt
+            artifacts/icon-lab-api*.html
           if-no-files-found: ignore
           retention-days: 14

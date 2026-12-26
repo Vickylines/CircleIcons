@@ -1,48 +1,37 @@
 # CircleIcons
 
-Adapts legacy app icons into Android's adaptive icon pipeline, and fixes opaque notification icons showing up as solid white blocks in the status bar.
+CircleIcons fits legacy launcher artwork to the device's adaptive mask and extracts tintable notification glyphs from opaque artwork. The system module and the standalone Android app share the same rendering library.
 
-Tested on AOSP, Pixel, LineageOS, and other stock-like ROMs (Android 8.1 - 17).
+[中文](README.md) | [Rendering and measurements](docs/RENDERING.md) | [Compatibility](docs/COMPATIBILITY.md) | [Module releases](https://github.com/Vickylines/CircleIcons/releases)
 
-[Releases](https://github.com/Vickylines/CircleIcons/releases) · [中文文档](README.md) · [Compatibility Matrix](docs/COMPATIBILITY.md)
+## Icon Lab
 
-![Android rendering preview](docs/preview.png)
+Run the standalone app on Android 8.1 or later. Start with six examples or import a still image using the system picker. Compare circular and native launcher masks, preview dark, light and tinted status bars, then save a 432 px launcher PNG or a 256 px white notification glyph. All processing stays on the device.
 
-## What it does
+<p>
+  <img width="31%" src="docs/lab/paper-en.png" alt="Recovering a paper plane from colors with identical RGB sums">
+  <img width="31%" src="docs/lab/orbit-en.png" alt="An open ring against a diagonal gradient">
+  <img width="31%" src="docs/lab/cloud-en.png" alt="White artwork on a contrasting launcher background">
+</p>
 
-- **Legacy App Icon Adaptation**: Converts old, non-adaptive app icons into system-standard round adaptive icons on launchers and system settings.
-- **Fix Notification White Squares**: Android status bar requires transparent, single-color icons. Non-standard apps that supply opaque notification icons often appear as solid white blocks. CircleIcons automatically extracts the silhouette and turns them into monochrome glyphs, preserving SystemUI light/dark tinting and animations.
-
-## Supported Areas
-
-- **Launchers**: Pixel Launcher, Launcher3, and AOSP-derived launchers.
-- **System UI**: Status bar notification icons, Settings, package installer, share sheets, DocumentsUI.
-
-*Note: Existing standard adaptive icons, dynamic icons, and avatars are left untouched.*
-
-## Getting Started
-
-> **Requirement**: Root access and an Xposed-compatible framework (e.g. LSPosed).
-
-1. Download and install the latest APK from [Releases](https://github.com/Vickylines/CircleIcons/releases).
-2. Enable CircleIcons in LSPosed.
-3. Check the scope for **System UI**, your active **Launcher**, and **Settings**.
-4. Reboot your device (or restart the hooked processes).
-
-## Compatibility
-
-- Built for AOSP, Pixel, LineageOS, and stock-like ROMs (Android 8.1–17).
-- Heavily customized OEM skins (MIUI/HyperOS, One UI, ColorOS) are not officially supported.
-- See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for detailed test results.
+The orange and blue in the paper plane both have an RGB sum of 411. A grayscale comparison loses the aircraft. Estimating the background independently in each channel recovers its shape and leaves tinting to SystemUI.
 
 ## Build
 
-Requirements: JDK 17, Android SDK 36.
+Use JDK 17, Android SDK 36 and the included Gradle wrapper. On Windows, use `gradlew.bat`.
 
 ```sh
-./gradlew :app:assemblePhoneRelease
+./gradlew :lab:installDebug
+./gradlew :rendering:testDebugUnitTest :rendering:lintRelease :lab:lintRelease
+./gradlew :app:assemblePhoneRelease :app:lintPhoneRelease
 ```
 
-## License
+The offline desktop preview is packaged from Android renders. Download an `inspection-api-35` artifact from a successful [workflow run](https://github.com/Vickylines/CircleIcons/actions/workflows/android.yml) on this branch and open `icon-lab-api35.html`. The preview includes the six built-in examples. The Android app also takes custom images.
 
-[Apache-2.0](LICENSE)
+## System module
+
+The module in `:app` requires a rooted AOSP, Pixel or LineageOS-style installation with a legacy Xposed-compatible framework. Enable the module for the desired processes, such as SystemUI, Launcher3, Pixel Launcher or Settings. Restart those processes. Existing adaptive launcher drawables and dynamic icons retain their native behavior.
+
+The checks cover platform interfaces and Android Canvas rendering on emulators. Live integration varies with the launcher and the ROM. See [compatibility notes](docs/COMPATIBILITY.md) and [troubleshooting](docs/TROUBLESHOOTING.md).
+
+[Apache License 2.0](LICENSE) | [Attribution](NOTICE.md)

@@ -1,0 +1,12 @@
+<resources>
+    <item type="id" name="open" />
+    <item type="id" name="launcher" />
+    <item type="id" name="notification" />
+    <item type="id" name="samples" />
+    <item type="id" name="tones" />
+    <item type="id" name="feedback" />
+    <item type="id" name="save_launcher" />
+    <item type="id" name="save_notification" />
+    <item type="id" name="lab_scroll" />
+    <item type="id" name="shapes" />
+</resources>

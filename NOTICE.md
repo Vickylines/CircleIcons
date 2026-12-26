@@ -1,6 +1,6 @@
 # Notices
 
-`app/src/main/java/com/yusd/circleicons/MonochromeIconFactory.java` derives from Android Open Source Project / LineageOS.
+`rendering/src/main/java/com/yusd/circleicons/MonochromeIconFactory.java` derives from Android Open Source Project / LineageOS.
 
 Copyright (C) 2024 The Android Open Source Project. Licensed under the Apache License, Version 2.0.
 

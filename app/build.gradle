@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace 'com.yusd.circleicons'
+    namespace = 'com.yusd.circleicons'
     compileSdk 36
 
     defaultConfig {
@@ -28,7 +28,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            if (System.getenv('CIRCLE_KEYSTORE')) signingConfig signingConfigs.release
+            if (System.getenv('CIRCLE_KEYSTORE')) signingConfig = signingConfigs.release
         }
     }
     flavorDimensions += 'purpose'
@@ -39,16 +39,17 @@ android {
             applicationIdSuffix '.inspection'
         }
     }
-    buildFeatures { buildConfig true }
+    buildFeatures { buildConfig = true }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
-    lint { abortOnError true }
+    lint { abortOnError = true }
 }
 
 dependencies {
+    implementation project(':rendering')
     compileOnly 'de.robv.android.xposed:api:82'
-    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test:runner:1.7.0'
     androidTestImplementation 'junit:junit:4.13.2'
 }

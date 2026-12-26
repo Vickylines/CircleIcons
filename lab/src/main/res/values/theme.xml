@@ -1,0 +1,23 @@
+<resources>
+    <color name="icon_plate">#115C53</color>
+    <color name="page">#F5F6F2</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="ink">#182925</color>
+    <color name="secondary">#566863</color>
+    <color name="subtle">#E6EBE5</color>
+    <color name="line">#D7E0DA</color>
+    <color name="primary">#115E52</color>
+    <color name="primary_ink">#FFFFFF</color>
+    <color name="tint">#DCEFE6</color>
+    <color name="hero">#DFEAE4</color>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:colorAccent">@color/primary</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">@bool/light_ui</item>
+        <item name="android:windowLightNavigationBar">@bool/light_ui</item>
+        <item name="android:statusBarColor">@color/page</item>
+        <item name="android:navigationBarColor">@color/page</item>
+    </style>
+    <bool name="light_ui">true</bool>
+</resources>

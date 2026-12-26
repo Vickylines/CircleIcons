@@ -17,4 +17,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = 'CircleIcons'
-include ':app'
+include ':app', ':rendering', ':lab'
