@@ -10,4 +10,9 @@
     <item type="id" name="lab_scroll" />
     <item type="id" name="shapes" />
     <item type="id" name="save_pack" />
+    <item type="id" name="modes" />
+    <item type="id" name="fit_layer" />
+    <item type="id" name="correct_small" />
+    <item type="id" name="check_map" />
+    <item type="id" name="check_detail" />
 </resources>

@@ -122,6 +122,40 @@ public final class LabTest {
         }
     }
 
+    @Test public void previewAndCorrectionAreMeasuredOnActualAndroidThumbnails() throws Exception {
+        select(R.id.modes, 1);
+        int fitted = 0, adjusted = 0;
+        for (Samples sample : Samples.values()) {
+            select(R.id.samples, sample.ordinal());
+            IconPreview art = new IconPreview(target.getResources(), sample.draw(IconPreview.SIZE));
+            IconReview result = art.review;
+            Bitmap expected = Bitmap.createScaledBitmap(art.glyph, 24, 24, true);
+            assertTrue(expected.sameAs(result.thumbnail));
+            GlyphProof g = result.glyph;
+            assertTrue(g.after.preserves(g.before));
+            assertArrayEquals(g.output, IconReview.alpha(result.suggested));
+            if (g.improved()) adjusted++;
+            if (result.scale < 100) {
+                fitted++;
+                for (Bitmap desktop : new Bitmap[]{art.launcher, art.round}) {
+                    byte[] input = IconReview.alpha(result.foreground);
+                    MaskProof proof = new MaskProof(input, IconReview.aperture(desktop), new byte[input.length]);
+                    assertEquals(sample.name(), 0, proof.outside);
+                    assertEquals(sample.name(), 0, proof.clipped);
+                }
+            }
+            driver.runOnMainSync(() -> {
+                assertEquals(result.scale < 100, activity.findViewById(R.id.fit_layer).isShown());
+                assertEquals(g.improved(), activity.findViewById(R.id.correct_small).isShown());
+                assertFalse(((android.widget.CheckBox) activity.findViewById(R.id.fit_layer)).isChecked());
+                assertFalse(((android.widget.CheckBox) activity.findViewById(R.id.correct_small)).isChecked());
+            });
+            capture("proof-" + sample.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        assertTrue("The sample set exercises launcher resizing", fitted > 0);
+        assertTrue("The sample set exercises thumbnail repair", adjusted > 0);
+    }
+
     @Test public void contentStaysWithinANarrowerViewport() {
         ViewGroup scroll = activity.findViewById(R.id.lab_scroll);
         ViewGroup frame = (ViewGroup) scroll.getChildAt(0);
@@ -280,6 +314,199 @@ public final class LabTest {
         document(Intent.ACTION_OPEN_DOCUMENT, R.id.open, empty, Activity.RESULT_OK);
         feedback(R.string.bad_image);
         driver.runOnMainSync(() -> assertTrue(item(R.id.samples, 0).isSelected()));
+    }
+
+    private IconPreview suggestion(boolean fit) {
+        Samples[] order = fit ? new Samples[]{Samples.CLOUD, Samples.TICKET, Samples.PAPER}
+                : new Samples[]{Samples.ORBIT, Samples.PAPER, Samples.FLOWER, Samples.FILM};
+        for (Samples sample : order) {
+            IconPreview art = new IconPreview(target.getResources(), sample.draw(IconPreview.SIZE));
+            if (fit ? art.review.scale < 100 : art.review.glyph.improved()) {
+                select(R.id.samples, sample.ordinal());
+                return art;
+            }
+        }
+        throw new AssertionError("Expected a demonstration of " + (fit ? "cropping" : "small glyphs"));
+    }
+
+    private void toggle(int id, boolean selected) {
+        driver.runOnMainSync(() -> {
+            android.widget.CheckBox option = activity.findViewById(id);
+            assertTrue(option.isShown() && option.isEnabled());
+            if (option.isChecked() != selected) assertTrue(option.performClick());
+            assertEquals(selected, option.isChecked());
+        });
+    }
+
+    private void selected(int id) {
+        waitFor(() -> ready() && item(R.id.modes, 1).isSelected()
+                && ((android.widget.CheckBox) activity.findViewById(id)).isChecked());
+    }
+
+    private Bitmap resource(ZipFile archive, String path) throws IOException {
+        try (InputStream input = archive.getInputStream(archive.getEntry(path))) {
+            Bitmap image = BitmapFactory.decodeStream(input);
+            assertNotNull(path, image);
+            return image;
+        }
+    }
+
+    private void checkSelection(boolean fit) throws Exception {
+        select(R.id.modes, 1);
+        IconPreview expected = suggestion(fit);
+        int id = fit ? R.id.fit_layer : R.id.correct_small;
+        File before = File.createTempFile("raw", ".zip", target.getCacheDir());
+        File adjusted = new File(target.getFilesDir(), (fit ? "adjusted-launcher" : "adjusted-glyph") + ".zip");
+        document(Intent.ACTION_CREATE_DOCUMENT, R.id.save_pack, before, Activity.RESULT_OK);
+        feedback(R.string.pack_saved);
+        toggle(id, true);
+        select(R.id.modes, 0);
+        select(R.id.modes, 1);
+        recreate();
+        selected(id);
+        capture(fit ? "chosen-launcher" : "chosen-glyph");
+        document(Intent.ACTION_CREATE_DOCUMENT, R.id.save_pack, adjusted, Activity.RESULT_CANCELED);
+        selected(id);
+        document(Intent.ACTION_CREATE_DOCUMENT, R.id.save_pack, adjusted, Activity.RESULT_OK);
+        feedback(R.string.pack_saved);
+        checkPack(adjusted);
+        int changes = 0;
+        try (ZipFile raw = new ZipFile(before); ZipFile result = new ZipFile(adjusted)) {
+            for (IconAsset asset : IconAsset.files()) {
+                if (asset.kind == IconAsset.Kind.TEXT) continue;
+                Bitmap a = resource(raw, asset.path);
+                Bitmap b = resource(result, asset.path);
+                if (!a.sameAs(b)) changes++;
+                if (fit && asset.kind == IconAsset.Kind.FOREGROUND) {
+                    assertTrue(asset.path, b.sameAs(expected.review.foreground));
+                } else if (fit && asset.kind == IconAsset.Kind.LAUNCHER) {
+                    Bitmap desktop = Bitmap.createScaledBitmap(expected.review.round, asset.size, asset.size, true);
+                    assertTrue(asset.path, b.sameAs(desktop));
+                } else if (!fit && asset.kind == IconAsset.Kind.NOTIFICATION && asset.size == 24) {
+                    assertTrue(asset.path, a.sameAs(expected.review.thumbnail));
+                    assertTrue(asset.path, b.sameAs(expected.review.suggested));
+                } else assertTrue("Unrelated changes in " + asset.path, a.sameAs(b));
+                a.recycle();
+                b.recycle();
+            }
+        }
+        if (fit) assertTrue(changes > 1);
+        else assertEquals(1, changes);
+        File output = File.createTempFile("selected", ".png", target.getCacheDir());
+        document(Intent.ACTION_CREATE_DOCUMENT, fit ? R.id.save_launcher : R.id.save_notification,
+                output, Activity.RESULT_OK);
+        feedback(R.string.saved);
+        Bitmap png = BitmapFactory.decodeFile(output.getAbsolutePath());
+        assertTrue((fit ? expected.review.round : expected.glyph).sameAs(png));
+        toggle(id, false);
+        select(R.id.samples, Samples.CLOUD.ordinal());
+        driver.runOnMainSync(() -> assertFalse(((android.widget.CheckBox) activity.findViewById(id)).isChecked()));
+    }
+
+    @Test public void fittedLauncherUpdatesAdaptiveLayerAndFiveDensityImages() throws Exception {
+        checkSelection(true);
+    }
+
+    @Test public void suggestedGlyphOnlyUpdatesTheMdpiNotification() throws Exception {
+        checkSelection(false);
+    }
+
+    private void completeLabels(View view) {
+        if (view.getVisibility() != View.VISIBLE) return;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) completeLabels(group.getChildAt(i));
+        }
+        if (!(view instanceof TextView)) return;
+        TextView text = (TextView) view;
+        android.text.Layout layout = text.getLayout();
+        String name = text.getText().toString();
+        if (name.isEmpty()) return;
+        assertNotNull(name, layout);
+        int width = text.getWidth() - text.getCompoundPaddingLeft() - text.getCompoundPaddingRight();
+        int height = text.getHeight() - text.getCompoundPaddingTop() - text.getCompoundPaddingBottom();
+        assertTrue("Height " + name + ": " + height + "/" + layout.getHeight(),
+                height + 2 >= layout.getHeight());
+        for (int i = 0; i < layout.getLineCount(); i++) {
+            assertEquals(name, 0, layout.getEllipsisCount(i));
+            assertTrue("Width " + name + ": " + width + "/" + layout.getLineMax(i),
+                    width + 2 >= layout.getLineMax(i));
+        }
+    }
+
+    private void orientation(int direction) {
+        Instrumentation.ActivityMonitor monitor = driver.addMonitor(LabActivity.class.getName(), null, false);
+        try {
+            driver.runOnMainSync(() -> activity.setRequestedOrientation(direction));
+            Activity next = driver.waitForMonitorWithTimeout(monitor, 8000);
+            assertNotNull("Activity rotated", next);
+            activity = (LabActivity) next;
+            waitFor(this::ready);
+        } finally {
+            driver.removeMonitor(monitor);
+        }
+    }
+
+    @Test public void selectedAdjustmentFollowsRotation() throws Exception {
+        select(R.id.modes, 1);
+        suggestion(false);
+        toggle(R.id.correct_small, true);
+        boolean portrait = activity.getResources().getConfiguration().orientation ==
+                android.content.res.Configuration.ORIENTATION_PORTRAIT;
+        int landscape = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+        int upright = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+        orientation(portrait ? landscape : upright);
+        selected(R.id.correct_small);
+        capture("rotated");
+        driver.runOnMainSync(() -> {
+            View scroll = activity.findViewById(R.id.lab_scroll);
+            completeLabels(scroll);
+            if (activity.getResources().getConfiguration().screenWidthDp >= 720) {
+                int[] launch = new int[2], save = new int[2];
+                View pack = activity.findViewById(R.id.save_pack);
+                activity.findViewById(R.id.launcher).getLocationInWindow(launch);
+                pack.getLocationInWindow(save);
+                assertTrue("Two columns in landscape", save[0] + pack.getWidth() <= launch[0]);
+                int available = scroll.getHeight() - scroll.getPaddingTop() - scroll.getPaddingBottom();
+                View choice = activity.findViewById(R.id.correct_small);
+                android.graphics.Rect bounds = new android.graphics.Rect();
+                assertTrue("Save action visible", pack.getGlobalVisibleRect(bounds));
+                if (available >= activity.getResources().getDisplayMetrics().density * 365) {
+                    assertEquals("Save action height", pack.getHeight(), bounds.height());
+                    assertTrue("Choice visible", choice.getGlobalVisibleRect(bounds));
+                }
+            }
+        });
+        orientation(portrait ? upright : landscape);
+        selected(R.id.correct_small);
+        driver.runOnMainSync(() -> activity.setRequestedOrientation(
+                android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
+    }
+
+    @Test public void largeTextFitsBothModesInEnglishAndChinese() throws Exception {
+        LabRunner fixture = (LabRunner) driver;
+        try {
+            select(R.id.samples, Samples.ORBIT.ordinal());
+            for (java.util.Locale language : new java.util.Locale[]{
+                    java.util.Locale.US, java.util.Locale.SIMPLIFIED_CHINESE}) {
+                fixture.compact(language, language == java.util.Locale.US);
+                recreate();
+                waitFor(this::ready);
+                for (int i = 0; i < 2; i++) {
+                    select(R.id.modes, i);
+                    capture("compact-" + language.getLanguage() + "-" + i);
+                    driver.runOnMainSync(() -> {
+                        android.content.res.Configuration c = activity.getResources().getConfiguration();
+                        assertEquals(320, c.screenWidthDp);
+                        assertEquals(1.7f, c.fontScale, 0.01f);
+                        assertEquals(language.getLanguage(), c.getLocales().get(0).getLanguage());
+                        completeLabels(activity.findViewById(R.id.lab_scroll));
+                    });
+                }
+            }
+        } finally {
+            fixture.preview = null;
+        }
     }
 
     private void capture(String name) throws IOException {

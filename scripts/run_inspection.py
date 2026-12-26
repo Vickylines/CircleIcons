@@ -22,14 +22,15 @@ def adb(*command):
 api = int(adb('shell', 'getprop', 'ro.build.version.sdk').strip())
 
 
-def run_suite(label, target, application, tests, inspect_system=False):
+def run_suite(label, target, application, tests, inspect_system=False,
+              runner='androidx.test.runner.AndroidJUnitRunner'):
     for path in (application, tests):
         apk = args.apk_dir / path.name if args.apk_dir else path
         print(adb('install', '-r', str(apk)), end='')
     command = ['shell', 'am', 'instrument']
     if inspect_system and api >= 28:
         command.append('--no-hidden-api-checks')
-    command.extend(['-w', target + '.test/androidx.test.runner.AndroidJUnitRunner'])
+    command.extend(['-w', target + '.test/' + runner])
     result = adb(*command)
     (output / f'{label}-api{api}.txt').write_text(result.strip() + '\n', encoding='utf-8')
     print(result)
@@ -48,9 +49,18 @@ if args.with_lab:
     lab = root / 'lab/build/outputs/apk'
     run_suite('lab', 'com.yusd.circleicons.lab',
               lab / 'debug/lab-debug.apk',
-              lab / 'androidTest/debug/lab-debug-androidTest.apk')
-    archive = output / f'lab-resources-api{api}.zip'
-    archive.write_bytes(subprocess.check_output([
-        args.adb, '-s', args.serial, 'exec-out', 'run-as', 'com.yusd.circleicons.lab',
-        'cat', 'files/android-resources.zip']))
-    verify(archive)
+              lab / 'androidTest/debug/lab-debug-androidTest.apk',
+              runner='com.yusd.circleicons.LabRunner')
+    def read_file(name):
+        return subprocess.check_output([
+            args.adb, '-s', args.serial, 'exec-out', 'run-as', 'com.yusd.circleicons.lab',
+            'cat', 'files/' + name])
+
+    for source, label in (('android-resources', 'lab-resources'),
+                          ('adjusted-launcher', 'lab-fitted'), ('adjusted-glyph', 'lab-small')):
+        archive = output / f'{label}-api{api}.zip'
+        archive.write_bytes(read_file(source + '.zip'))
+        verify(archive)
+    for name in ('rotated', 'proof-orbit', 'proof-ticket', 'chosen-glyph', 'chosen-launcher',
+                 'compact-en-0', 'compact-en-1', 'compact-zh-0', 'compact-zh-1'):
+        (output / f'{name}-api{api}.png').write_bytes(read_file(name + '.png'))

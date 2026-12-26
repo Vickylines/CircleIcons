@@ -42,4 +42,25 @@
     <string name="rounded">圆形预览</string>
     <string name="save_pack">导出 Android 资源包</string>
     <string name="pack_saved">资源包已保存，包含五种密度和自适应图层</string>
+    <string name="preview">图标预览</string>
+    <string name="review">导出检查</string>
+    <string name="review_active">导出检查 (%1$d)</string>
+    <string name="overlay">原图与安全圆</string>
+    <string name="preview_fit">适配预览</string>
+    <string name="preview_as_is">当前效果</string>
+    <string name="check_mdpi">通知图标 24 px</string>
+    <string name="raw_thumbnail">原始缩图</string>
+    <string name="preview_fixed">修正预览</string>
+    <string name="fit_check">将桌面前景缩至 %1$d%%</string>
+    <string name="glyph_check">在资源包中采用 24 px 修正</string>
+    <string name="check_map">原始前景超出安全圆 %1$s，蒙版裁切 %2$s。</string>
+    <string name="safe_label">前景位于安全圆内，蒙版保留完整图案。</string>
+    <string name="plate_label">图案全部位于底板上。</string>
+    <string name="matches">缩图与原图的 %1$d 段笔画和 %2$d 个孔洞逐一对应。</string>
+    <string name="check_detail">轮廓差异 %1$d → %2$d，细线缺口 %3$d → %4$d 格。</string>
+    <string name="check_gap">原始缩图有 %1$d 处轮廓差异，%2$d 格细线缺口。</string>
+    <string name="check_note">橙色标出安全圆外的前景和缩图差异，红色标出裁切。24 px 修正只影响 mdpi 通知资源。</string>
+    <string name="applied">已采用</string>
+    <string name="check_shapes">轮廓差异 %1$d → %2$d。</string>
+    <string name="check_lines">细线缺口 %1$d → %2$d 格。</string>
 </resources>

@@ -21,6 +21,7 @@ final class LabSession {
 
     Uri input;
     boolean circular = true;
+    boolean reviewing, fit, correctSmall;
 
     Runnable onChange;
     Samples selected;
@@ -40,6 +41,10 @@ final class LabSession {
     }
 
     void load(Samples sample, Uri document) {
+        load(sample, document, false, false);
+    }
+
+    void load(Samples sample, Uri document, boolean fitLayer, boolean fixThumbnail) {
         int id = ++generation;
         update(document == null ? R.string.loading_label : R.string.loading, true);
         worker.execute(() -> {
@@ -52,6 +57,8 @@ final class LabSession {
                     input = document;
                     selected = sample;
                     preview = result;
+                    fit = fitLayer && result.review.scale < 100;
+                    correctSmall = fixThumbnail && result.review.glyph.improved();
                     if (pendingOutput != null) {
                         export(pendingOutput, pendingKind);
                         pendingOutput = null;
@@ -75,15 +82,15 @@ final class LabSession {
             return;
         }
         IconPreview result = preview;
-        boolean round = circular;
+        ResourcePack pack = new ResourcePack(result, circular, fit, correctSmall);
         update(R.string.saving, true);
         worker.execute(() -> {
             try {
                 if (kind == ExportKind.ANDROID) {
-                    ResourcePack.save(app.getContentResolver(), document, result, round);
+                    pack.save(app.getContentResolver(), document);
                     main.post(() -> update(R.string.pack_saved, false));
                 } else {
-                    Bitmap image = kind == ExportKind.LAUNCHER ? result.desktop(round) : result.glyph;
+                    Bitmap image = kind == ExportKind.LAUNCHER ? pack.desktop : result.glyph;
                     ImageFiles.save(app.getContentResolver(), document, image);
                     main.post(() -> update(R.string.saved, false));
                 }

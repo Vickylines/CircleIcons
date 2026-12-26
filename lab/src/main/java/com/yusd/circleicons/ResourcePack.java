@@ -14,7 +14,19 @@ import java.util.zip.ZipOutputStream;
 
 /** Stream one file at a time to the document provider. Original image metadata never enters the archive. */
 final class ResourcePack {
-    static void save(ContentResolver files, Uri target, IconPreview source, boolean circular) throws IOException {
+    final Bitmap desktop;
+    private final IconPreview source;
+    private final Bitmap foreground;
+    private final Bitmap small;
+
+    ResourcePack(IconPreview source, boolean circular, boolean fit, boolean correctSmall) {
+        this.source = source;
+        desktop = source.desktop(circular, fit);
+        foreground = fit ? source.review.foreground : null;
+        small = correctSmall ? source.review.suggested : source.review.thumbnail;
+    }
+
+    void save(ContentResolver files, Uri target) throws IOException {
         OutputStream out = files.openOutputStream(target, "wt");
         if (out == null) throw new IOException("Could not open ZIP document");
         try (ZipOutputStream archive = new ZipOutputStream(out)) {
@@ -26,7 +38,7 @@ final class ResourcePack {
                 if (asset.kind == IconAsset.Kind.TEXT) {
                     archive.write(asset.text.getBytes(StandardCharsets.UTF_8));
                 } else {
-                    Bitmap image = render(source, circular, asset);
+                    Bitmap image = render(asset);
                     try {
                         if (!image.compress(Bitmap.CompressFormat.PNG, 100, archive))
                             throw new IOException("Could not encode " + asset.path);
@@ -39,16 +51,18 @@ final class ResourcePack {
         }
     }
 
-    private static Bitmap render(IconPreview source, boolean circular, IconAsset asset) {
+    private Bitmap render(IconAsset asset) {
         int size = asset.size;
         switch (asset.kind) {
             case LAUNCHER:
-                return Bitmap.createScaledBitmap(source.desktop(circular), size, size, true);
+                return Bitmap.createScaledBitmap(desktop, size, size, true);
             case NOTIFICATION:
+                if (size == GlyphDetail.SIZE) return small.copy(Bitmap.Config.ARGB_8888, false);
                 return Bitmap.createScaledBitmap(source.glyph, size, size, true);
             case BACKGROUND:
                 return IconPreview.render(source.layers.getBackground(), size);
             case FOREGROUND:
+                if (foreground != null) return foreground.copy(Bitmap.Config.ARGB_8888, false);
                 return IconPreview.render(source.layers.getForeground(), size);
             case THEMED:
                 Bitmap layer = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);

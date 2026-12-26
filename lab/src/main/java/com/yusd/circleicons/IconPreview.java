@@ -20,6 +20,7 @@ final class IconPreview {
     static final int SIZE = 432;
     final Bitmap original, launcher, round, glyph;
     final AdaptiveIconDrawable layers;
+    final IconReview review;
     final int coverage;
     final int explanation;
 
@@ -30,10 +31,7 @@ final class IconPreview {
         if (!(adapted instanceof AdaptiveIconDrawable)) throw new IllegalArgumentException("Empty artwork");
         layers = (AdaptiveIconDrawable) adapted;
         launcher = render(layers, SIZE);
-        round = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
-        Paint circle = new Paint(Paint.ANTI_ALIAS_FLAG);
-        circle.setShader(new BitmapShader(launcher, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
-        new Canvas(round).drawCircle(SIZE / 2f, SIZE / 2f, SIZE / 2f, circle);
+        round = circular(launcher);
         Drawable status = StatusIconNormalizer.adapt(input, resources);
         Bitmap mask = render(status, 256);
         glyph = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888);
@@ -49,10 +47,20 @@ final class IconPreview {
         coverage = Math.round(100f * alpha / (255 * 256 * 256));
         explanation = status != input ? R.string.extracted
                 : coverage == 100 ? R.string.opaque : R.string.original_shape;
+        review = new IconReview(resources, this);
     }
 
-    Bitmap desktop(boolean circular) {
+    Bitmap desktop(boolean circular, boolean fit) {
+        if (fit) return review.desktop(circular);
         return circular ? round : launcher;
+    }
+
+    static Bitmap circular(Bitmap launcher) {
+        Bitmap result = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
+        Paint circle = new Paint(Paint.ANTI_ALIAS_FLAG);
+        circle.setShader(new BitmapShader(launcher, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+        new Canvas(result).drawCircle(SIZE / 2f, SIZE / 2f, SIZE / 2f, circle);
+        return result;
     }
 
     static Paint tint(int color) {
