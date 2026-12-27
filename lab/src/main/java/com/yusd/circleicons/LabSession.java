@@ -3,6 +3,7 @@ package com.yusd.circleicons;
 import android.app.Application;
 import android.graphics.Bitmap;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import com.yusd.circleicons.lab.R;
@@ -21,7 +22,8 @@ final class LabSession {
 
     Uri input;
     boolean circular = true;
-    boolean reviewing, fit, correctSmall;
+    boolean reviewing, fit;
+    final NotificationChoices corrections = new NotificationChoices();
 
     Runnable onChange;
     Samples selected;
@@ -41,10 +43,10 @@ final class LabSession {
     }
 
     void load(Samples sample, Uri document) {
-        load(sample, document, false, false);
+        load(sample, document, null);
     }
 
-    void load(Samples sample, Uri document, boolean fitLayer, boolean fixThumbnail) {
+    void load(Samples sample, Uri document, Bundle saved) {
         int id = ++generation;
         update(document == null ? R.string.loading_label : R.string.loading, true);
         worker.execute(() -> {
@@ -57,8 +59,8 @@ final class LabSession {
                     input = document;
                     selected = sample;
                     preview = result;
-                    fit = fitLayer && result.review.scale < 100;
-                    correctSmall = fixThumbnail && result.review.glyph.improved();
+                    fit = saved != null && saved.getBoolean("fit") && result.review.scale < 100;
+                    corrections.bind(result.review, saved);
                     if (pendingOutput != null) {
                         export(pendingOutput, pendingKind);
                         pendingOutput = null;
@@ -82,7 +84,7 @@ final class LabSession {
             return;
         }
         IconPreview result = preview;
-        ResourcePack pack = new ResourcePack(result, circular, fit, correctSmall);
+        ResourcePack pack = new ResourcePack(result, circular, fit, corrections);
         update(R.string.saving, true);
         worker.execute(() -> {
             try {

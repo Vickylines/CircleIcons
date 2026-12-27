@@ -5,6 +5,8 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.net.Uri;
+import android.util.SparseArray;
+import com.yusd.circleicons.IconAsset.Density;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -17,13 +19,17 @@ final class ResourcePack {
     final Bitmap desktop;
     private final IconPreview source;
     private final Bitmap foreground;
-    private final Bitmap small;
+    private final SparseArray<Bitmap> notifications = new SparseArray<>();
 
-    ResourcePack(IconPreview source, boolean circular, boolean fit, boolean correctSmall) {
+    ResourcePack(IconPreview source, boolean circular, boolean fit, NotificationChoices corrections) {
         this.source = source;
         desktop = source.desktop(circular, fit);
         foreground = fit ? source.review.foreground : null;
-        small = correctSmall ? source.review.suggested : source.review.thumbnail;
+        // Snapshot the chosen images before the worker opens the document.
+        for (Density d : Density.values()) {
+            NotificationTile tile = source.review.notifications.get(d);
+            notifications.put(d.side, corrections.used(d) ? tile.suggested : tile.original);
+        }
     }
 
     void save(ContentResolver files, Uri target) throws IOException {
@@ -57,8 +63,7 @@ final class ResourcePack {
             case LAUNCHER:
                 return Bitmap.createScaledBitmap(desktop, size, size, true);
             case NOTIFICATION:
-                if (size == GlyphDetail.MDPI) return small.copy(Bitmap.Config.ARGB_8888, false);
-                return Bitmap.createScaledBitmap(source.glyph, size, size, true);
+                return notifications.get(size).copy(Bitmap.Config.ARGB_8888, false);
             case BACKGROUND:
                 return IconPreview.render(source.layers.getBackground(), size);
             case FOREGROUND:

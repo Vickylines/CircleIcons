@@ -57,10 +57,12 @@ if args.with_lab:
             'cat', 'files/' + name])
 
     for source, label in (('android-resources', 'lab-resources'),
-                          ('adjusted-launcher', 'lab-fitted'), ('adjusted-glyph', 'lab-small')):
+                          ('adjusted-launcher', 'lab-fitted'), ('adjusted-glyph', 'lab-small'),
+                          ('all-densities', 'lab-density')):
         archive = output / f'{label}-api{api}.zip'
         archive.write_bytes(read_file(source + '.zip'))
         verify(archive)
-    for name in ('rotated', 'proof-orbit', 'proof-ticket', 'chosen-glyph', 'chosen-launcher',
+    (output / f'lab-density-api{api}.csv').write_bytes(read_file('notification-check.csv'))
+    for name in ('all-densities', 'orbit-xxxhdpi', 'rotated', 'proof-orbit', 'proof-ticket', 'chosen-glyph', 'chosen-launcher',
                  'compact-en-0', 'compact-en-1', 'compact-zh-0', 'compact-zh-1'):
         (output / f'{name}-api{api}.png').write_bytes(read_file(name + '.png'))

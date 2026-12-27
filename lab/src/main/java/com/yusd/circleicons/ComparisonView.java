@@ -46,8 +46,8 @@ final class ComparisonView extends View {
         invalidate();
     }
 
-    void showDetail(IconReview value) {
-        originalSmall = value.thumbnail;
+    void showDetail(NotificationTile value) {
+        originalSmall = value.original;
         show(value.marked, value.suggested, 0, true);
     }
 
@@ -58,8 +58,8 @@ final class ComparisonView extends View {
         float side = Math.min(width * .32f, getHeight() * (launcher ? .76f : .54f));
         line.setColor(launcher ? getContext().getColor(R.color.primary) : FOREGROUNDS[tone]);
         if (review && !launcher) {
-            // Nearest-neighbour magnification above a 24 physical pixel reference.
-            int small = GlyphDetail.MDPI;
+            // Integer nearest-neighbour zoom above the exact exported size.
+            int small = originalSmall.getWidth();
             int space = Math.round(getHeight() - small - 10 * unit);
             int factor = Math.max(1, (int) (Math.min(width * .38f, space - 4 * unit) / small));
             side = factor * small;

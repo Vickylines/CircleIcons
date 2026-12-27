@@ -10,4 +10,5 @@
     <color name="tint">#243F38</color>
     <color name="hero">#253F39</color>
     <bool name="light_ui">false</bool>
+    <color name="attention">#FFBE7C</color>
 </resources>

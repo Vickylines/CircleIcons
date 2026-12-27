@@ -9,29 +9,24 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.BitmapDrawable;
+import com.yusd.circleicons.IconAsset.Density;
 import java.util.Arrays;
+import java.util.EnumMap;
 
 import static com.yusd.circleicons.IconPreview.SIZE;
 
 /** Computed once on the session worker. Export and preview share the selected rasters. */
 final class IconReview {
-    final GlyphProof glyph;
-    final Bitmap thumbnail, suggested, marked;
+    final EnumMap<Density, NotificationTile> notifications = new EnumMap<>(Density.class);
     final MaskProof circle, system;
     final Bitmap circleMap, systemMap;
     final Bitmap foreground, launcher, round;
     final int scale;
 
     IconReview(Resources resources, IconPreview source) {
-        thumbnail = Bitmap.createScaledBitmap(source.glyph, GlyphDetail.MDPI, GlyphDetail.MDPI, true);
-        glyph = new GlyphProof(alpha(source.glyph), alpha(thumbnail));
-        suggested = glyph.improved() ? white(glyph.output) : thumbnail;
-        marked = thumbnail.copy(Bitmap.Config.ARGB_8888, true);
-        for (int i = 0; i < glyph.before.flags.length; i++) {
-            int flag = glyph.before.flags[i];
-            if (flag != 0) marked.setPixel(i % GlyphDetail.MDPI, i / GlyphDetail.MDPI,
-                    (flag & GlyphDetail.EXTRA) == 0 ? 0xffffb14e : 0xffe87841);
-        }
+        byte[] master = alpha(source.glyph);
+        for (Density density : Density.values())
+            notifications.put(density, new NotificationTile(source.glyph, master, density));
 
         Bitmap base = IconPreview.render(source.layers.getBackground(), SIZE);
         Bitmap mark = IconPreview.render(source.layers.getForeground(), SIZE);
@@ -135,11 +130,5 @@ final class IconReview {
         line.setColor(0xffffffff);
         canvas.drawCircle(SIZE / 2f, SIZE / 2f, MaskProof.SAFE_DIAMETER / 2f, line);
         return result;
-    }
-
-    private static Bitmap white(byte[] alpha) {
-        int[] pixels = new int[alpha.length];
-        for (int i = 0; i < alpha.length; i++) pixels[i] = (alpha[i] << 24) | 0xffffff;
-        return Bitmap.createBitmap(pixels, GlyphDetail.MDPI, GlyphDetail.MDPI, Bitmap.Config.ARGB_8888);
     }
 }

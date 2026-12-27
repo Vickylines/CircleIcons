@@ -37,6 +37,9 @@ public final class LabActivity extends Activity {
     private final Button[] modes = new Button[2];
     private TextView layerReport, detailReport, detailTitle;
     private CheckBox fit, correct;
+    private LinearLayout densityControls;
+    private DensityPicker densities;
+    private Button groupFix;
     private View toneOptions;
     private final TextView[] desktopLabels = new TextView[2];
     private final TextView[] tintLabels = new TextView[2];
@@ -113,8 +116,7 @@ public final class LabActivity extends Activity {
             session.circular = state == null || state.getBoolean("circular", true);
             Uri input = state == null ? null : state.getParcelable("input");
             session.reviewing = state != null && state.getBoolean("reviewing");
-            session.load(input == null ? examples[index] : null, input, state != null && state.getBoolean("fit"),
-                    state != null && state.getBoolean("correctSmall"));
+            session.load(input == null ? examples[index] : null, input, state);
         } else refresh();
     }
 
@@ -168,7 +170,7 @@ public final class LabActivity extends Activity {
         option.setSaveEnabled(false);
         option.setOnClickListener(v -> {
             if (id == R.id.fit_layer) session.fit = option.isChecked();
-            else session.correctSmall = option.isChecked();
+            else session.corrections.choose(option.isChecked());
             refresh();
         });
         return option;
@@ -200,10 +202,51 @@ public final class LabActivity extends Activity {
         fit.setChecked(session.fit);
         fit.setEnabled(!session.busy);
 
-        GlyphProof glyph = check.glyph;
-        notification.showDetail(check);
+        reviewNotification(check);
+        caption.setText(R.string.check_note);
+    }
+
+    private void densityOptions(LinearLayout body) {
+        densityControls = vertical();
+        LinearLayout row = horizontal();
+        detailTitle = label("", 17, ink, true);
+        densities = new DensityPicker(this, density -> {
+            session.corrections.current = density;
+            refresh();
+        });
+        row.addView(shallow ? densities : detailTitle, weighted());
+        groupFix = button(R.string.undo_densities, primary, tint);
+        groupFix.setId(R.id.apply_densities);
+        groupFix.setPadding(dp(10), dp(4), dp(10), dp(4));
+        groupFix.setOnClickListener(v -> {
+            session.corrections.toggleBatch();
+            refresh();
+        });
+        LinearLayout.LayoutParams end = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
+        end.setMarginStart(dp(6));
+        row.addView(groupFix, end);
+        add(densityControls, row, 0);
+        if (!shallow) add(densityControls, densities, 6);
+        add(body, densityControls, shallow ? 3 : 10);
+    }
+
+    private void reviewNotification(IconReview check) {
+        NotificationChoices choices = session.corrections;
+        IconAsset.Density bucket = choices.current;
+        NotificationTile tile = check.notifications.get(bucket);
+        GlyphProof glyph = tile.proof;
+        boolean used = choices.used(bucket);
+        String size = getResources().getConfiguration().fontScale > 1.35f
+                ? getString(R.string.pixel_width, bucket.side) : bucket.directory;
+        detailTitle.setText(getString(R.string.check_density, size));
+        densities.update(check, choices, session.busy);
+        groupFix.setText(choices.canUndo() ? getString(R.string.undo_densities)
+                : getString(R.string.apply_densities, choices.remaining()));
+        groupFix.setVisibility(choices.canUndo() || choices.remaining() > 0 ? View.VISIBLE : View.GONE);
+        groupFix.setEnabled(!session.busy);
+        notification.showDetail(tile);
         tintLabels[0].setText(R.string.raw_thumbnail);
-        tintLabels[1].setText(session.correctSmall ? R.string.applied
+        tintLabels[1].setText(used ? R.string.applied
                 : glyph.improved() ? R.string.preview_fixed : R.string.preview_as_is);
         if (glyph.before.intact()) detailReport.setText(getString(R.string.matches, glyph.parts, glyph.holes));
         else if (!glyph.improved()) detailReport.setText(getString(R.string.check_gap,
@@ -215,9 +258,9 @@ public final class LabActivity extends Activity {
         else detailReport.setText(getString(R.string.check_detail,
                 glyph.before.unmatched(), glyph.after.unmatched(), glyph.before.thin, glyph.after.thin));
         correct.setVisibility(glyph.improved() ? View.VISIBLE : View.GONE);
-        correct.setChecked(session.correctSmall);
+        correct.setText(getString(R.string.glyph_check, bucket.side));
+        correct.setChecked(used);
         correct.setEnabled(!session.busy);
-        caption.setText(R.string.check_note);
     }
 
     private void options(LinearLayout body, int title, int id, Button[] buttons, int... labels) {
@@ -276,8 +319,7 @@ public final class LabActivity extends Activity {
         fit = choice(R.id.fit_layer);
         finding(body, layerReport, fit);
 
-        detailTitle = label(getString(R.string.check_mdpi), 17, ink, true);
-        add(body, detailTitle, shallow ? 4 : 12);
+        densityOptions(body);
 
         options(body, R.string.notification, R.id.tones, tones, R.string.moon, R.string.sun, R.string.wall);
         statusPanel = vertical();
@@ -290,7 +332,6 @@ public final class LabActivity extends Activity {
         detailReport = label("", 14, secondary, false);
         detailReport.setId(R.id.check_detail);
         correct = choice(R.id.correct_small);
-        correct.setText(R.string.glyph_check);
         finding(body, detailReport, correct);
     }
 
@@ -381,7 +422,7 @@ public final class LabActivity extends Activity {
     private void refresh() {
         boolean checking = session.reviewing;
         int tone = checking ? 0 : session.tone;
-        int chosen = (session.fit ? 1 : 0) + (session.correctSmall ? 1 : 0);
+        int chosen = (session.fit ? 1 : 0) + session.corrections.count();
         modes[1].setText(chosen == 0 ? getString(R.string.review) : getString(R.string.review_active, chosen));
         highlight(modes, checking ? 1 : 0);
         highlight(tones, session.tone);
@@ -389,11 +430,14 @@ public final class LabActivity extends Activity {
         toneOptions.setVisibility(checking ? View.GONE : View.VISIBLE);
         int visibility = checking ? View.VISIBLE : View.GONE;
         layerReport.setVisibility(visibility);
-        detailTitle.setVisibility(visibility);
+        densityControls.setVisibility(visibility);
         detailReport.setVisibility(visibility);
         fit.setVisibility(View.GONE);
         correct.setVisibility(View.GONE);
-        notification.getLayoutParams().height = dp(shallow ? 66 : checking ? 114 : 87);
+        int desired = dp(shallow ? 66 : checking ? 114 : 87);
+        // Leave enough vertical space for the zoom and the 1:1 reference on mdpi screens.
+        if (checking) desired = Math.max(desired, 3 * session.corrections.current.side + dp(16));
+        notification.getLayoutParams().height = desired;
         notification.requestLayout();
         statusPanel.setBackground(shape(ComparisonView.BACKGROUNDS[tone], 22,
                 tone == 1 ? getColor(R.color.line) : 0));
@@ -456,7 +500,7 @@ public final class LabActivity extends Activity {
         state.putBoolean("circular", session.circular);
         state.putBoolean("reviewing", session.reviewing);
         state.putBoolean("fit", session.fit);
-        state.putBoolean("correctSmall", session.correctSmall);
+        session.corrections.save(state);
         state.putParcelable("input", session.input);
         if (session.selected != null) state.putInt("sample", session.selected.ordinal());
         super.onSaveInstanceState(state);

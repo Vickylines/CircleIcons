@@ -1,0 +1,13 @@
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#3281BBAB">
+    <item>
+        <selector>
+            <item android:state_selected="true">
+                <shape android:shape="rectangle">
+                    <corners android:radius="24dp" />
+                    <solid android:color="@color/primary" />
+                </shape>
+            </item>
+            <item android:drawable="@drawable/density_track" />
+        </selector>
+    </item>
+</ripple>

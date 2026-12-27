@@ -15,4 +15,6 @@
     <item type="id" name="correct_small" />
     <item type="id" name="check_map" />
     <item type="id" name="check_detail" />
+    <item type="id" name="densities" />
+    <item type="id" name="apply_densities" />
 </resources>

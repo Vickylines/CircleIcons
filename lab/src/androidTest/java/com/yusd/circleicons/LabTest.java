@@ -18,11 +18,15 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.test.platform.app.InstrumentationRegistry;
+import com.yusd.circleicons.IconAsset.Density;
 import com.yusd.circleicons.lab.R;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -125,16 +129,33 @@ public final class LabTest {
     @Test public void previewAndCorrectionAreMeasuredOnActualAndroidThumbnails() throws Exception {
         select(R.id.modes, 1);
         int fitted = 0, adjusted = 0;
+        StringBuilder counts = new StringBuilder("icon,side,before,after,thinBefore,thinAfter\n");
         for (Samples sample : Samples.values()) {
             select(R.id.samples, sample.ordinal());
             IconPreview art = new IconPreview(target.getResources(), sample.draw(IconPreview.SIZE));
             IconReview result = art.review;
-            Bitmap expected = Bitmap.createScaledBitmap(art.glyph, 24, 24, true);
-            assertTrue(expected.sameAs(result.thumbnail));
-            GlyphProof g = result.glyph;
-            assertTrue(g.after.preserves(g.before));
-            assertArrayEquals(g.output, IconReview.alpha(result.suggested));
-            if (g.improved()) adjusted++;
+            for (Density d : Density.values()) {
+                NotificationTile tile = result.notifications.get(d);
+                Bitmap expected = Bitmap.createScaledBitmap(art.glyph, d.side, d.side, true);
+                assertTrue(expected.sameAs(tile.original));
+                GlyphProof g = tile.proof;
+                assertTrue(g.after.preserves(g.before));
+                assertArrayEquals(g.output, IconReview.alpha(tile.suggested));
+                if (g.improved()) adjusted++;
+                counts.append(sample.name()).append(',').append(d.side).append(',')
+                        .append(g.before.unmatched()).append(',').append(g.after.unmatched()).append(',')
+                        .append(g.before.thin).append(',').append(g.after.thin).append('\n');
+                select(R.id.densities, d.ordinal());
+                driver.runOnMainSync(() -> {
+                    View step = item(R.id.densities, d.ordinal());
+                    assertTrue(step.getContentDescription().toString().contains(d.directory));
+                    assertEquals(g.improved(), activity.findViewById(R.id.correct_small).isShown());
+                    assertFalse(((android.widget.CheckBox) activity.findViewById(R.id.correct_small)).isChecked());
+                });
+                if (sample == Samples.ORBIT) capture("orbit-" + d.directory);
+                expected.recycle();
+            }
+            select(R.id.densities, Density.MDPI.ordinal());
             if (result.scale < 100) {
                 fitted++;
                 for (Bitmap desktop : new Bitmap[]{art.launcher, art.round}) {
@@ -146,11 +167,12 @@ public final class LabTest {
             }
             driver.runOnMainSync(() -> {
                 assertEquals(result.scale < 100, activity.findViewById(R.id.fit_layer).isShown());
-                assertEquals(g.improved(), activity.findViewById(R.id.correct_small).isShown());
                 assertFalse(((android.widget.CheckBox) activity.findViewById(R.id.fit_layer)).isChecked());
-                assertFalse(((android.widget.CheckBox) activity.findViewById(R.id.correct_small)).isChecked());
             });
             capture("proof-" + sample.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        try (FileOutputStream out = new FileOutputStream(new File(target.getFilesDir(), "notification-check.csv"))) {
+            out.write(counts.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
         assertTrue("The sample set exercises launcher resizing", fitted > 0);
         assertTrue("The sample set exercises thumbnail repair", adjusted > 0);
@@ -321,7 +343,7 @@ public final class LabTest {
                 : new Samples[]{Samples.ORBIT, Samples.PAPER, Samples.FLOWER, Samples.FILM};
         for (Samples sample : order) {
             IconPreview art = new IconPreview(target.getResources(), sample.draw(IconPreview.SIZE));
-            if (fit ? art.review.scale < 100 : art.review.glyph.improved()) {
+            if (fit ? art.review.scale < 100 : art.review.notifications.get(Density.MDPI).proof.improved()) {
                 select(R.id.samples, sample.ordinal());
                 return art;
             }
@@ -383,8 +405,8 @@ public final class LabTest {
                     Bitmap desktop = Bitmap.createScaledBitmap(expected.review.round, asset.size, asset.size, true);
                     assertTrue(asset.path, b.sameAs(desktop));
                 } else if (!fit && asset.kind == IconAsset.Kind.NOTIFICATION && asset.size == 24) {
-                    assertTrue(asset.path, a.sameAs(expected.review.thumbnail));
-                    assertTrue(asset.path, b.sameAs(expected.review.suggested));
+                    assertTrue(asset.path, a.sameAs(expected.review.notifications.get(Density.MDPI).original));
+                    assertTrue(asset.path, b.sameAs(expected.review.notifications.get(Density.MDPI).suggested));
                 } else assertTrue("Unrelated changes in " + asset.path, a.sameAs(b));
                 a.recycle();
                 b.recycle();
@@ -409,6 +431,124 @@ public final class LabTest {
 
     @Test public void suggestedGlyphOnlyUpdatesTheMdpiNotification() throws Exception {
         checkSelection(false);
+    }
+
+    private static String notification(Density density) {
+        return "res/drawable-" + density.directory + "/ic_ci_notification.png";
+    }
+
+    private void verifySelection(File file, IconReview review, Set<Density> applied) throws IOException {
+        checkPack(file);
+        try (ZipFile zip = new ZipFile(file)) {
+            for (Density d : Density.values()) {
+                Bitmap actual = resource(zip, notification(d));
+                NotificationTile tile = review.notifications.get(d);
+                Bitmap expected = applied.contains(d) ? tile.suggested : tile.original;
+                assertTrue(notification(d), expected.sameAs(actual));
+                actual.recycle();
+            }
+        }
+    }
+
+    private void pressGroup() {
+        driver.runOnMainSync(() -> {
+            View action = activity.findViewById(R.id.apply_densities);
+            assertTrue(action.isShown() && action.isEnabled());
+            assertTrue(action.performClick());
+        });
+    }
+
+    @Test public void aSingleNonMdpiChoiceSurvivesBulkUndoAndExport() throws Exception {
+        select(R.id.modes, 1);
+        select(R.id.samples, Samples.ORBIT.ordinal());
+        IconReview review = new IconPreview(target.getResources(), Samples.ORBIT.draw(IconPreview.SIZE)).review;
+        EnumSet<Density> fixes = EnumSet.noneOf(Density.class);
+        for (Density d : Density.values()) if (review.notifications.get(d).proof.improved()) fixes.add(d);
+        assertTrue("Orbit has more than one correctable size", fixes.size() > 1);
+        Density selected = Collections.max(fixes);
+        select(R.id.densities, selected.ordinal());
+        toggle(R.id.correct_small, true);
+        pressGroup();
+        select(R.id.modes, 0);
+        recreate();
+        select(R.id.modes, 1);
+        selected(R.id.correct_small);
+        driver.runOnMainSync(() -> assertTrue(item(R.id.densities, selected.ordinal()).isSelected()));
+        File grouped = new File(target.getFilesDir(), "all-densities.zip");
+        document(Intent.ACTION_CREATE_DOCUMENT, R.id.save_pack, grouped, Activity.RESULT_CANCELED);
+        selected(R.id.correct_small);
+        document(Intent.ACTION_CREATE_DOCUMENT, R.id.save_pack, grouped, Activity.RESULT_OK);
+        feedback(R.string.pack_saved);
+        verifySelection(grouped, review, fixes);
+        capture("all-densities");
+        pressGroup();
+        selected(R.id.correct_small);
+        File one = File.createTempFile("one-density", ".zip", target.getCacheDir());
+        document(Intent.ACTION_CREATE_DOCUMENT, R.id.save_pack, one, Activity.RESULT_OK);
+        feedback(R.string.pack_saved);
+        verifySelection(one, review, EnumSet.of(selected));
+        select(R.id.samples, Samples.CLOUD.ordinal());
+        select(R.id.samples, Samples.ORBIT.ordinal());
+        driver.runOnMainSync(() -> assertFalse(((android.widget.CheckBox)
+                activity.findViewById(R.id.correct_small)).isChecked()));
+    }
+
+    @Test public void allSamplePacksContainTheReviewedNotificationPixels() throws Exception {
+        int pixels = 0;
+        for (Samples sample : Samples.values()) {
+            IconPreview art = new IconPreview(target.getResources(), sample.draw(IconPreview.SIZE));
+            NotificationChoices choices = new NotificationChoices();
+            choices.bind(art.review, null);
+            choices.toggleBatch();
+            ResourcePack pack = new ResourcePack(art, true, false, choices);
+            // Export owns the snapshot taken when the user picked Save.
+            choices.toggleBatch();
+            File file = File.createTempFile("selected-", ".zip", target.getCacheDir());
+            pack.save(target.getContentResolver(), Uri.fromFile(file));
+            verifySelection(file, art.review, EnumSet.allOf(Density.class));
+            try (ZipFile zip = new ZipFile(file)) {
+                byte[] master = IconReview.alpha(art.glyph);
+                for (Density d : Density.values()) {
+                    Bitmap image = resource(zip, notification(d));
+                    GlyphDetail.Reading expected = art.review.notifications.get(d).proof.after;
+                    GlyphDetail.Reading actual = new GlyphDetail(master, d.side).read(IconReview.alpha(image));
+                    assertEquals(expected.unmatched(), actual.unmatched());
+                    assertEquals(expected.thin, actual.thin);
+                    pixels += image.getWidth() * image.getHeight();
+                    image.recycle();
+                }
+            }
+        }
+        assertEquals(111456, pixels);
+    }
+
+    @Test public void restoredSelectionAndUndoSurviveADeferredZipResult() throws Exception {
+        IconReview review = new IconPreview(target.getResources(), Samples.ORBIT.draw(IconPreview.SIZE)).review;
+        NotificationChoices choices = new NotificationChoices();
+        choices.bind(review, null);
+        choices.current = Density.HDPI;
+        choices.choose(true);
+        choices.toggleBatch();
+        android.os.Bundle state = new android.os.Bundle();
+        choices.save(state);
+        LabSession session = new LabSession((android.app.Application) target.getApplicationContext());
+        File file = File.createTempFile("restored-", ".zip", target.getCacheDir());
+        try {
+            driver.runOnMainSync(() -> {
+                session.load(Samples.ORBIT, null, state);
+                session.export(Uri.fromFile(file), ExportKind.ANDROID);
+            });
+            waitFor(() -> !session.busy && session.message == R.string.pack_saved);
+            verifySelection(file, review, EnumSet.allOf(Density.class));
+            assertTrue(session.corrections.canUndo());
+            assertEquals(Density.HDPI, session.corrections.current);
+            session.corrections.toggleBatch();
+            for (Density d : Density.values()) {
+                assertEquals(d == Density.HDPI && review.notifications.get(d).proof.improved(), session.corrections.used(d));
+            }
+        } finally {
+            session.close();
+        }
     }
 
     private void completeLabels(View view) {
