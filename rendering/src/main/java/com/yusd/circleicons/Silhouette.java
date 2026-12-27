@@ -25,24 +25,30 @@ final class Silhouette {
             int first = end;
             boolean solid = (alpha[i] & 255) >= 128;
             boolean border = false;
-            pixels[end++] = i;
-            labels[i] = label;
-            for (int j = first; j < end; j++) {
-                int p = pixels[j];
-                int x = p % side, y = p / side;
-                if (x == 0 || y == 0 || x == side - 1 || y == side - 1) border = true;
-                for (int dy = -1; dy <= 1; dy++) {
-                    if (y + dy < 0 || y + dy >= side) continue;
-                    for (int dx = -1; dx <= 1; dx++) {
-                        if (x + dx < 0 || x + dx >= side) continue;
-                        if (!solid && dx != 0 && dy != 0) continue;
-                        int cell = p + dy * side + dx;
-                        if (labels[cell] == 0 && ((alpha[cell] & 255) >= 128) == solid) {
-                            pixels[end++] = cell;
-                            labels[cell] = label;
-                        }
-                    }
+            int row = i - i % side;
+            end = appendRuns(alpha, row, side, i, i + 1, solid, label, end);
+            // Each insertion appends a complete horizontal run. Use the
+            // component's own pixel list as the queue, without a second bitmap.
+            for (int cursor = first; cursor < end;) {
+                int left = pixels[cursor++];
+                row = left - left % side;
+                int right = left + 1;
+                while (cursor < end && right < row + side && pixels[cursor] == right) {
+                    right++;
+                    cursor++;
                 }
+                if (left == row || right == row + side || row == 0 || row + side == alpha.length)
+                    border = true;
+                // Diagonal contact joins ink. An opening in a hole must
+                // share an edge, so transparent runs only use direct overlap.
+                if (solid) {
+                    if (left > row) left--;
+                    if (right < row + side) right++;
+                }
+                if (row > 0)
+                    end = appendRuns(alpha, row - side, side, left - side, right - side, solid, label, end);
+                if (row + side < alpha.length)
+                    end = appendRuns(alpha, row + side, side, left + side, right + side, solid, label, end);
             }
             if ((!solid && border) || end - first < minimumArea) {
                 while (end > first) labels[pixels[--end]] = -1;
@@ -55,6 +61,29 @@ final class Silhouette {
         }
         start[parts + holes + 1] = end;
         for (int i = 0; i < labels.length; i++) if (labels[i] < 0) labels[i] = 0;
+    }
+
+    private int appendRuns(byte[] alpha, int row, int side, int from, int limit,
+                           boolean solid, int label, int end) {
+        int i = from;
+        while (i < limit) {
+            if (labels[i] != 0 || ((alpha[i] & 255) >= 128) != solid) {
+                i++;
+                continue;
+            }
+            // A matching horizontal neighbour always belongs to this run.
+            // Runs are labelled in full, even when only the middle overlaps.
+            int first = i;
+            while (first > row && ((alpha[first - 1] & 255) >= 128) == solid) first--;
+            do {
+                i++;
+            } while (i < row + side && ((alpha[i] & 255) >= 128) == solid);
+            for (int p = first; p < i; p++) {
+                labels[p] = label;
+                pixels[end++] = p;
+            }
+        }
+        return end;
     }
 
     int count() {
