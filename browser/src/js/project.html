@@ -1,0 +1,42 @@
+<dialog id="project" aria-labelledby="project-title">
+  <div class="project-head">
+    <h2 id="project-title" tabindex="-1" autofocus>项目导出</h2>
+    <span id="project-count"></span>
+    <button type="button" id="project-close" class="text-action">关闭</button>
+  </div>
+  <div class="project-home">
+    <div id="project-items" role="group" aria-label="项目图标"></div>
+    <div class="project-work">
+      <select id="project-choice" aria-label="选择项目图标"></select>
+      <div class="project-name">
+        <h3 id="project-name"></h3>
+        <label>资源名 <input id="project-key" type="text" maxlength="32" autocomplete="off"
+          autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="project-id"></label>
+      </div>
+      <div id="project-id"></div>
+      <div class="project-sub">
+        <h3>通知图标</h3>
+        <label><input id="project-light" type="checkbox">浅色状态栏</label>
+      </div>
+      <div id="project-steps" role="group" aria-label="查看不同密度的通知图标"></div>
+      <div class="project-detail">
+        <div class="project-zoom">
+          <figure><canvas id="project-before" role="img" aria-label="原始缩图，橙色表示差异"></canvas><figcaption>原始缩图</figcaption></figure>
+          <figure><canvas id="project-after" role="img" aria-label="对照缩图"></canvas><figcaption id="project-label"></figcaption></figure>
+        </div>
+        <div class="project-info">
+          <h3 id="project-size"></h3>
+          <p id="project-reason"></p>
+          <p id="project-gain"></p>
+          <button type="button" id="project-use" class="soft-action"></button>
+        </div>
+      </div>
+      <p class="project-note">点尺寸查看橙色标出的差异。修正同步到列表和分包，24 px 手工调整优先保留。</p>
+    </div>
+  </div>
+  <div class="project-end">
+    <div id="project-status" role="status"></div>
+    <button type="button" id="project-repair" class="text-action">修正全部</button>
+    <button type="button" id="project-save" class="primary-action">下载项目 ZIP</button>
+  </div>
+</dialog>

@@ -55,13 +55,15 @@ const ProofView = (() => {
 
   function tile(id,record,showFlags) {
     const ctx = byId(id).getContext('2d');
-    ctx.clearRect(0,0,24,24);
+    const size = record.image.width;
+    if (ctx.canvas.width!==size) ctx.canvas.width = ctx.canvas.height = size;
+    ctx.clearRect(0,0,size,size);
     ctx.drawImage(record.image,0,0);
     if (!showFlags) return;
     for (let i=0;i<record.flags.length;i++) {
       if (!record.flags[i]) continue;
       ctx.fillStyle = record.flags[i]&4 ? '#e87841' : '#ffb14e';
-      ctx.fillRect(i%24,Math.floor(i/24),1,1);
+      ctx.fillRect(i%size,Math.floor(i/size),1,1);
     }
   }
 
@@ -89,16 +91,16 @@ const ProofView = (() => {
     tile('tuned-pixel',right,false);
     tile('tuned-mini',right,false);
     byId('tuned-title').textContent = item.manual ? '手动调整'
-      : item.fixed ? '已应用' : g.delta ? '修正预览' : '导出效果';
+      : item.repairs.has(24) ? '已应用' : g.delta ? '修正预览' : '导出效果';
     const caption = byId('detail-message');
-    byId('output-label').textContent = item.manual || item.fixed || !g.delta ? '导出' : '预览';
-    caption.textContent = item.manual || item.fixed ? '调整后，'+describe(right)
+    byId('output-label').textContent = item.manual || item.repairs.has(24) || !g.delta ? '导出' : '预览';
+    caption.textContent = item.manual || item.repairs.has(24) ? '调整后，'+describe(right)
       : left.intact ? describe(left) : '原始缩图中，'+describe(left);
     const apply = byId('apply-glyph');
     apply.disabled = !item.manual && !g.delta;
-    apply.textContent = item.manual ? '撤回手动调整' : item.fixed ? '回到原始缩图' : g.delta
+    apply.textContent = item.manual ? '撤回手动调整' : item.repairs.has(24) ? '回到原始缩图' : g.delta
       ? '应用修正' : left.intact ? '轮廓吻合' : '保留原始缩图';
   }
 
-  return {estimate,launcher,notification};
+  return {estimate,launcher,notification,tile,describe};
 })();

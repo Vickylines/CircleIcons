@@ -49,18 +49,20 @@ const Resources = (() => {
     return Uint8Array.from(content, c => c.charCodeAt(0));
   }
 
-  function entries({ desktop, mark, foreground, background, notification24 }) {
+  function entries({ desktop, mark, foreground, background, tiles }, key) {
     const files = [];
     const images = { LAUNCHER: desktop, NOTIFICATION: mark, BACKGROUND: background,
       FOREGROUND: foreground, THEMED: Studio.layer(mark, .88) };
-    iconAssets((path, kind, size, text) => {
+    const append = (path, kind, size, text) => {
       if (kind === 'TEXT') files.push([path, encoder.encode(text)]);
       else {
-        const image = kind === 'NOTIFICATION' && size === 24 && notification24
-          ? notification24 : images[kind];
+        const thumbnail = tiles?.get(size);
+        const image = kind === 'NOTIFICATION' && thumbnail ? thumbnail : images[kind];
         files.push([path, png(image.width === size && !image.src ? image : Studio.resize(image, size))]);
       }
-    });
+    };
+    if (key) projectAssets(key, append);
+    else iconAssets(append);
     return files;
   }
 
@@ -87,8 +89,12 @@ const Resources = (() => {
       const pct = n => c.ink ? +(100*n/c.ink).toFixed(6) : '';
       rows.push([folder(index),item.label,c.mask==='round'?'圆形':'系统',c.scale,pct(c.outside),pct(c.clipped),
         g.parts,g.holes,g.before.parts,g.before.holes,a.parts,a.holes,g.before.mismatches,a.mismatches,
-        g.before.thin,a.thin,item.manual?'逐格编辑':item.fixed?'已修正':'原始缩图']);
+        g.before.thin,a.thin,item.manual?'逐格编辑':item.repairs.has(24)?'已修正':'原始缩图']);
     }
+    return csv(rows);
+  }
+
+  function csv(rows) {
     return encoder.encode('\uFEFF' + rows.map(row=>row.map(cell).join(',')).join('\r\n'));
   }
 
@@ -102,5 +108,5 @@ const Resources = (() => {
     return archive(files);
   }
 
-  return { build, batch, report };
+  return { build, batch, report, entries, archive, csv };
 })();

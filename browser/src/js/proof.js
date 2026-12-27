@@ -2,6 +2,10 @@
 // never change a finding or the white asset shipped to Android.
 const Proof = (() => {
   const apertures = new WeakMap();
+  const steps = [];
+  iconAssets((path, kind, size) => {
+    if (kind === 'NOTIFICATION') steps.push({ size, label: path.split('/')[1].slice('drawable-'.length) });
+  });
 
   function alpha(canvas) {
     const side = canvas.width;
@@ -13,9 +17,9 @@ const Proof = (() => {
 
   function white(alphaValues) {
     const image = document.createElement('canvas');
-    image.width = image.height = 24;
+    const side = image.width = image.height = Math.sqrt(alphaValues.length);
     const ctx = image.getContext('2d');
-    const pixels = ctx.createImageData(24,24);
+    const pixels = ctx.createImageData(side,side);
     for (let i=0;i<alphaValues.length;i++) {
       const j = i*4;
       pixels.data[j] = pixels.data[j+1] = pixels.data[j+2] = 255;
@@ -32,15 +36,18 @@ const Proof = (() => {
       intact: !mismatches && !thin};
   }
 
-  function notification(mark) {
-    const raw = Studio.resize(mark,24);
+  function density(item, size) {
+    if (item.proofs.has(size)) return item.proofs.get(size);
+    const raw = Studio.resize(item.mark,size);
     const small = alpha(raw);
     const flags = new Int8Array(small.length*2), values = new Int32Array(17);
-    proofGlyph(alpha(Studio.resize(mark,256)),small,flags,values);
+    proofGlyph(item.master,small,flags,values);
     const [parts,holes,delta] = values;
-    const before = reading(values.subarray(3,10),flags.subarray(0,576),raw);
-    const after = delta ? reading(values.subarray(10),flags.subarray(576),white(small)) : before;
-    return {parts,holes,delta,before,after};
+    const before = reading(values.subarray(3,10),flags.subarray(0,small.length),raw);
+    const after = delta ? reading(values.subarray(10),flags.subarray(small.length),white(small)) : before;
+    const record = {parts,holes,delta,before,after};
+    item.proofs.set(size,record);
+    return record;
   }
 
   // Match the 72 dp viewport used by Studio.desktop to 108 dp resource layers.
@@ -85,18 +92,26 @@ const Proof = (() => {
   }
 
   function prepare(data, mask='round', scale=100) {
-    const item = { ...data, fixed:false, glyph:notification(data.mark) };
+    const item = { ...data, repairs:new Set(), master:alpha(Studio.resize(data.mark,256)), proofs:new Map() };
+    item.glyph = density(item,24);
     evaluate(item,scale,mask);
     item.initial = item.current;
     return item;
   }
 
-  function active(item) {
-    return item.manual || (item.fixed ? item.glyph.after : item.glyph.before);
+  function setRepair(item, size, enabled) {
+    if (enabled) item.repairs.add(size);
+    else item.repairs.delete(size);
+  }
+
+  function active(item, size=24) {
+    if (size===24 && item.manual) return item.manual;
+    const proof = density(item,size);
+    return item.repairs.has(size) ? proof.after : proof.before;
   }
 
   function editor(item) {
-    const check = inspectGlyph(alpha(Studio.resize(item.mark,256)),24);
+    const check = inspectGlyph(item.master,24);
     return pixels => {
       const flags = new Int8Array(576), counters = new Int32Array(7);
       check(new Int8Array(pixels.buffer,pixels.byteOffset,pixels.length),flags,counters);
@@ -110,8 +125,10 @@ const Proof = (() => {
     const {background} = item.plan;
     const desktop = item.android && scale===100 ? item.android[mask]
       : Studio.desktop(background,foreground,item.masks[mask]);
-    return {desktop,background,foreground,mark:item.mark,notification24:active(item).image};
+    const tiles = new Map();
+    for (const side of item.proofs.keys()) tiles.set(side,active(item,side).image);
+    return {desktop,background,foreground,mark:item.mark,tiles};
   }
 
-  return {prepare, measure, evaluate, active, render, aperture, editor, alpha, white};
+  return {prepare, measure, evaluate, setRepair, active, render, aperture, editor, alpha, white, density, steps};
 })();

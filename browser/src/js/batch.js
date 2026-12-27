@@ -14,7 +14,7 @@ const Batch = (() => {
 
   function page(mode) {
     byId('single').hidden = byId('bundle').hidden = mode==='many';
-    byId('batch').hidden = byId('bundle-all').hidden = mode==='one';
+    byId('batch').hidden = byId('exports').hidden = mode==='one';
     document.body.classList.toggle('checking',mode==='many');
     select('views',mode);
   }
@@ -24,7 +24,8 @@ const Batch = (() => {
     cancelled = false;
     byId('batch').inert = on;
     byId('batch').setAttribute('aria-busy',on);
-    byId('bundle-all').textContent = on ? '取消操作' : '导出整组';
+    byId('bundle-all').textContent = on ? '取消操作' : '按图分包';
+    byId('project-start').hidden = on;
     byId('bundle-all').disabled = !on && !items.length;
     byId('views').inert = on;
   }
@@ -39,10 +40,10 @@ const Batch = (() => {
     return list;
   }
 
-  const modified = item => item.manual || item.fixed || item.current.scale!==item.initial.scale
+  const modified = item => item.manual || item.repairs.size || ProjectPack.renamed(item) || item.current.scale!==item.initial.scale
     || item.current.mask!==item.initial.mask;
   const adjustable = item => item.suggestion.scale<item.current.scale ||
-    (item.glyph.delta && !item.fixed && !item.manual);
+    (item.glyph.delta && !item.repairs.has(24) && !item.manual);
 
   function list() {
     const n = items.filter(i=>warnings(i).length).length;
@@ -53,6 +54,7 @@ const Batch = (() => {
     byId('fix-all').disabled = !undoGroup && !items.some(adjustable);
     byId('table').disabled = !items.length;
     byId('bundle-all').disabled = !busy && !items.length;
+    byId('project-start').disabled = !items.length;
     byId('samples-back').disabled = samplesOnly && !items.some(modified);
     collect.disabled = !samplesOnly && items.length===limit;
     byId('remove-item').hidden = samplesOnly;
@@ -120,7 +122,9 @@ const Batch = (() => {
     if (!currentItem) return;
     const item=currentItem, c=item.current;
     byId('asset-name').textContent=item.label;
-    const via = item.manual?'已采用手动调整':item.fixed?'已采用 24 px 修正':'导出原始缩图';
+    const sizes = [...item.repairs].filter(size=>!(size===24 && item.manual)).sort((a,b)=>a-b);
+    const via = [item.manual && '已采用手动调整', sizes.length && (sizes.length===5?'已修正五档通知图标':
+      '已修正 '+sizes.join('、')+' px')].filter(Boolean).join('，') || '导出原始缩图';
     byId('asset-status').textContent=(item.dimensions || 'Android 样例')+'，'+via;
     byId('reset-item').disabled=!modified(item);
     ProofView.launcher(item,check || Proof.measure(item,c.scale,c.mask));
@@ -169,7 +173,7 @@ const Batch = (() => {
   }
 
   async function add(files) {
-    if (busy || byId('editor').open) return;
+    if (busy || byId('editor').open || byId('project').open) return;
     page('many');
     const originals = samplesOnly ? [] : items;
     const room = limit-originals.length;
@@ -233,16 +237,20 @@ const Batch = (() => {
 
   function fixGroup() {
     if (undoGroup) {
-      items.forEach((item,i)=>Object.assign(item,undoGroup[i]));
+      items.forEach((item,i)=>{
+        const {current,suggestion,fixed}=undoGroup[i];
+        Object.assign(item,{current,suggestion});
+        Proof.setRepair(item,24,fixed);
+      });
       undoGroup=null;
       message('已撤销整组修正。');
     } else {
       let adjusted=0;
-      undoGroup=items.map(({current,suggestion,fixed})=>({current,suggestion,fixed}));
+      undoGroup=items.map(({current,suggestion,repairs})=>({current,suggestion,fixed:repairs.has(24)}));
       for (const item of items) {
         if (!adjustable(item)) continue;
         if (item.suggestion.scale<item.current.scale) item.current=item.suggestion;
-        if (item.glyph.delta && !item.manual) item.fixed=true;
+        if (item.glyph.delta && !item.manual) item.repairs.add(24);
         adjusted++;
       }
       message('已调整 '+adjusted+' 张。');
@@ -312,7 +320,7 @@ const Batch = (() => {
     undoGroup=null;
     message('');
     if (currentItem.manual) currentItem.manual=null;
-    else currentItem.fixed=!currentItem.fixed;
+    else Proof.setRepair(currentItem,24,!currentItem.repairs.has(24));
     refresh();
   };
   byId('retouch').onclick=()=>{
@@ -324,7 +332,8 @@ const Batch = (() => {
     });
   };
   byId('reset-item').onclick=()=>{
-    currentItem.fixed=false;
+    currentItem.repairs.clear();
+    ProjectPack.resetName(currentItem);
     currentItem.manual=null;
     changeScale(currentItem.initial.scale,currentItem.initial.mask);
   };
@@ -342,6 +351,14 @@ const Batch = (() => {
   byId('table').onclick=()=>release(new Blob([Resources.report(items)],{type:'text/csv;charset=utf-8'}),
     'circleicons-report.csv');
   byId('bundle-all').onclick=exportAll;
+  byId('project-start').onclick=()=>{
+    const previous=items.map(item=>Proof.active(item));
+    byId('project').addEventListener('close',()=>{
+      if (items.some((item,i)=>Proof.active(item)!==previous[i])) undoGroup=null;
+      refresh();
+    },{once:true});
+    ProjectView.open(items,currentItem,release);
+  };
   refresh();
   return { add };
 })();

@@ -46,10 +46,13 @@ def main():
     html = (ROOT / "lab/preview.html").read_text(encoding="utf-8")
     folder = ROOT / "browser/src/js"
     html = html.replace("<!-- BATCH -->", (folder / "batch.html").read_text(encoding="utf-8"))
+    html = html.replace("<!-- PROJECT -->", (folder / "project.html").read_text(encoding="utf-8"))
     files = {"KERNEL": args.kernel, "LAB_CSS": folder / "lab.css",
              "STUDIO": folder / "studio.js", "PROOF": folder / "proof.js", "RESOURCES": folder / "resources.js",
              "CONTROLS": folder / "controls.js", "BATCH_CSS": folder / "batch.css",
              "PROOF_VIEW": folder / "proof-view.js",
+             "PROJECT_CSS": folder / "project.css", "PROJECT_JS": folder / "project.js",
+             "PROJECT_PACK": folder / "project-pack.js", "PROJECT_SHEET": folder / "project-sheet.js",
              "PIXEL_EDITOR": folder / "editor.js", "BATCH_JS": folder / "batch.js"}
     for marker, path in files.items():
         code = path.read_text(encoding="utf-8").replace("</script", r"<\/script")

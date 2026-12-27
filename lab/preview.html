@@ -9,6 +9,7 @@
 <style>
 /* LAB_CSS */
 /* BATCH_CSS */
+/* PROJECT_CSS */
 </style>
 </head>
 <body>
@@ -17,7 +18,10 @@
     <button data-key="one" aria-pressed="true" aria-controls="single">单图预览</button>
     <button data-key="many" aria-pressed="false" aria-controls="batch">批量检查</button>
   </div>
-  <button hidden id="bundle-all" class="primary-action" aria-describedby="archive-note">导出整组</button>
+  <div hidden id="exports">
+    <button id="bundle-all" class="text-action" aria-describedby="archive-note">按图分包</button>
+    <button id="project-start" class="primary-action" aria-haspopup="dialog">项目导出</button>
+  </div>
   <button id="bundle" disabled aria-describedby="bundleInfo">
     <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>导出资源包
   </button></header>
@@ -88,6 +92,7 @@
 </div>
 </main>
 <!-- BATCH -->
+<!-- PROJECT -->
 <footer>
   <span>六组样本来自 Android <!-- ANDROID_VERSION -->。本机图片使用相同的 Java 分析代码，由浏览器绘制。</span>
   <details><summary>开源许可</summary><pre><!-- NOTICE --></pre></details>
@@ -103,6 +108,9 @@ const images=/* ANDROID_RENDERS */;
 /* CONTROLS */
 /* PROOF_VIEW */
 /* PIXEL_EDITOR */
+/* PROJECT_PACK */
+/* PROJECT_SHEET */
+/* PROJECT_JS */
 /* BATCH_JS */
 </script>
 </body>

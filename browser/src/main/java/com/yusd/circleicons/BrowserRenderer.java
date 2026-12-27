@@ -18,7 +18,16 @@ public final class BrowserRenderer {
 
     @JSExport
     public static void iconAssets(AssetReceiver receiver) {
-        for (IconAsset asset : IconAsset.files()) {
+        emit(IconAsset.files(), receiver);
+    }
+
+    @JSExport
+    public static void projectAssets(String name, AssetReceiver receiver) {
+        emit(IconAsset.named(name), receiver);
+    }
+
+    private static void emit(java.util.List<IconAsset> assets, AssetReceiver receiver) {
+        for (IconAsset asset : assets) {
             receiver.add(asset.path, asset.kind.name(), asset.size, asset.text);
         }
     }
