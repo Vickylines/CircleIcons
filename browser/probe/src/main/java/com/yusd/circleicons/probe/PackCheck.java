@@ -24,62 +24,96 @@ public final class PackCheck extends Instrumentation {
         start();
     }
 
+    static final class Icon {
+        final String stem;
+        final int launcher;
+        final int notification;
+
+        Icon(String stem, int launcher, int notification) {
+            this.stem = stem;
+            this.launcher = launcher;
+            this.notification = notification;
+        }
+    }
+
     @Override public void onStart() {
         Context context = getTargetContext();
-        Bundle result = new Bundle();
-        Drawable launcher = context.getDrawable(R.mipmap.ic_ci_launcher);
-        result.putInt("launcher", coverage(launcher, "launcher", 35, 100));
-        if (Build.VERSION.SDK_INT >= 26) {
-            AdaptiveIconDrawable layers = (AdaptiveIconDrawable) launcher;
-            result.putInt("background", coverage(layers.getBackground(), "background", 100, 100));
-            result.putInt("foreground", coverage(layers.getForeground(), "foreground", 1, 85));
-            if (Build.VERSION.SDK_INT >= 33)
-                result.putInt("monochrome", coverage(layers.getMonochrome(), "monochrome", 1, 85));
+        int alphaPixels = 0, layerPixels = 0;
+        for (Icon icon : BuildConfig.ICONS) {
+            layerPixels += checkLauncher(context, icon);
+            alphaPixels += checkNotification(context, icon);
         }
-        Notification.Builder builder = Build.VERSION.SDK_INT >= 26
-                ? new Notification.Builder(context, "icons") : new Notification.Builder(context);
-        Notification notification = builder.setSmallIcon(R.drawable.ic_ci_notification).build();
-        Drawable status = notification.getSmallIcon().loadDrawable(context);
-        result.putInt("notification", coverage(status, "notification", 1, 80));
-        result.putInt("matchedAlphaPixels", checkDensities(context));
+        Bundle result = new Bundle();
+        result.putInt("icons", BuildConfig.ICONS.length);
+        result.putInt("matchedAlphaPixels", alphaPixels);
+        result.putInt("matchedLayerPixels", layerPixels);
         result.putString("resources", "PASS");
         finish(Activity.RESULT_OK, result);
     }
 
-    // AAPT can transcode PNGs. Compare decoded pixels after real resource selection
-    // with the exact files from the download, held as assets only by this probe.
-    private static int checkDensities(Context context) {
+    private static int checkLauncher(Context context, Icon icon) {
+        Drawable launcher = context.getDrawable(icon.launcher);
+        coverage(launcher, icon.stem + " launcher", 35, 100);
+        if (Build.VERSION.SDK_INT < 26) return 0;
+        AdaptiveIconDrawable layers = (AdaptiveIconDrawable) launcher;
+        String prefix = "res/drawable-nodpi/" + icon.stem;
+        int matched = compare(context, layers.getBackground(), prefix + "_background.png", 432, false)
+                + compare(context, layers.getForeground(), prefix + "_foreground.png", 432, false);
+        coverage(layers.getBackground(), icon.stem + " background", 100, 100);
+        coverage(layers.getForeground(), icon.stem + " foreground", 1, 85);
+        if (Build.VERSION.SDK_INT >= 33) {
+            matched += compare(context, layers.getMonochrome(), prefix + "_themed.png", 432, false);
+            coverage(layers.getMonochrome(), icon.stem + " monochrome", 1, 85);
+        }
+        return matched;
+    }
+
+    private static int checkNotification(Context context, Icon icon) {
+        Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(context, "icons") : new Notification.Builder(context);
+        Notification notification = builder.setSmallIcon(icon.notification).build();
+        Drawable status = notification.getSmallIcon().loadDrawable(context);
+        coverage(status, icon.stem + " notification", 1, 80);
+
         int matched = 0;
         int density = 160;
         for (String label : new String[]{"mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"}) {
             Configuration config = new Configuration(context.getResources().getConfiguration());
             config.densityDpi = density;
             Resources resources = context.createConfigurationContext(config).getResources();
-            Bitmap actual = ((BitmapDrawable) resources.getDrawable(R.drawable.ic_ci_notification, null)).getBitmap();
-            String path = "res/drawable-" + label + "/ic_ci_notification.png";
-            try (InputStream file = context.getAssets().open(path)) {
-                Bitmap expected = BitmapFactory.decodeStream(file);
-                int side = 24 * density / 160;
-                if (expected.getWidth() != side || expected.getHeight() != side
-                        || actual.getWidth() != side || actual.getHeight() != side)
-                    throw new AssertionError(label + " density mismatch, loaded " + actual.getWidth());
-                for (int y = 0; y < side; y++) {
-                    for (int x = 0; x < side; x++) {
-                        if ((actual.getPixel(x, y) >>> 24) != (expected.getPixel(x, y) >>> 24))
-                            throw new AssertionError(label + " alpha mismatch at " + x + "," + y);
-                        matched++;
-                    }
-                }
-                expected.recycle();
-            } catch (IOException error) {
-                throw new AssertionError(error);
-            }
+            String path = "res/drawable-" + label + "/ic_" + icon.stem + "_notification.png";
+            matched += compare(context, resources.getDrawable(icon.notification, null), path, 24 * density / 160, true);
             density += density < 320 ? 80 : 160;
         }
         return matched;
     }
 
-    private static int coverage(Drawable icon, String label, int lower, int upper) {
+    // AAPT may re-encode PNGs. Read the selected ARGB pixels in bulk, then
+    // compare with the original PNGs kept as assets only by this test application.
+    private static int compare(Context context, Drawable selected, String path, int side, boolean alphaOnly) {
+        Bitmap actual = ((BitmapDrawable) selected).getBitmap();
+        try (InputStream file = context.getAssets().open(path)) {
+            Bitmap source = BitmapFactory.decodeStream(file);
+            if (source.getWidth() != side || source.getHeight() != side
+                    || actual.getWidth() != side || actual.getHeight() != side)
+                throw new AssertionError(path + " size mismatch: " + actual.getWidth());
+            int[] packed = new int[side * side];
+            int[] original = new int[side * side];
+            source.getPixels(original, 0, side, 0, 0, side, side);
+            actual.getPixels(packed, 0, side, 0, 0, side, side);
+            source.recycle();
+            int channels = alphaOnly ? 0xff000000 : 0xffffffff;
+            for (int i = 0; i < original.length; i++) {
+                if (((packed[i] ^ original[i]) & channels) != 0)
+                    throw new AssertionError(path + " pixel mismatch at " + (i % side) + "," + (i / side));
+            }
+            return original.length;
+        } catch (IOException error) {
+            throw new AssertionError(error);
+        }
+    }
+
+    private static void coverage(Drawable icon, String label, int lower, int upper) {
         int size = 192;
         Bitmap image = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         icon.setBounds(0, 0, size, size);
@@ -92,6 +126,5 @@ public final class PackCheck extends Instrumentation {
         int percent = Math.round(100f * total / (255 * colors.length));
         if (percent < lower || percent > upper)
             throw new AssertionError(label + " coverage was " + percent + "%");
-        return percent;
     }
 }

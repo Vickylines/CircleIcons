@@ -6,6 +6,7 @@ import tempfile
 
 from check_batch import check
 from check_pack import ROOT, run_device, verify
+from check_project import verify_project
 
 
 def main():
@@ -16,7 +17,7 @@ def main():
     args = parser.parse_args()
     page = args.html.resolve()
     output = page.parent / "browser"
-    for suite in ("lab", "batch"):
+    for suite in ("lab", "batch", "project"):
         subprocess.run(["node", f"browser/test/{suite}.mjs", str(page), str(output),
                         "both" if args.both else "chromium"], check=True, cwd=ROOT)
 
@@ -25,6 +26,9 @@ def main():
             fixture = output / f"{engine}-{name}.zip"
             verify(fixture)
             run_device(fixture, args.serial)
+        for suffix in ("project", "project-full"):
+            fixture = output / f"{engine}-{suffix}.zip"
+            run_device(fixture, args.serial, verify_project(fixture))
         with tempfile.TemporaryDirectory() as folder:
             check(output / f"{engine}-proofs.zip", Path(folder), args.serial)
             check(output / f"{engine}-all-24.zip", Path(folder))

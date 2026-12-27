@@ -3,37 +3,20 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { unzip } from './zip.mjs';
 
 const input=resolve(process.argv[2] || '../artifacts/icon-lab.html');
 const out=resolve(process.argv[3] || '../artifacts/browser');
 const engines=process.argv[4]==='both'?[chromium,webkit]:[process.argv[4]==='webkit'?webkit:chromium];
 await mkdir(out,{recursive:true});
 
-// Walk every local entry independently. ResourcePack uses STORE with no data descriptors.
-function unzip(zip) {
-  const result=new Map();
-  let head=0;
-  while (zip.readUInt32LE(head)===0x04034b50) {
-    assert.equal(zip.readUInt16LE(head+8),0);
-    const nameLength=zip.readUInt16LE(head+26), extra=zip.readUInt16LE(head+28);
-    const start=head+30+nameLength+extra;
-    const name=zip.toString('utf8',head+30,head+30+nameLength);
-    assert.ok(!result.has(name) && !name.includes('..') && !name.startsWith('/'));
-    const finish=start+zip.readUInt32LE(head+18);
-    result.set(name,zip.subarray(start,finish));
-    head=finish;
-  }
-  assert.equal(zip.readUInt32LE(head),0x02014b50);
-  assert.equal(zip.readUInt32LE(zip.length-22),0x06054b50);
-  assert.equal(zip.readUInt16LE(zip.length-12),result.size);
-  return result;
-}
 const notification='res/drawable-mdpi/ic_ci_notification.png';
 for (const engine of engines) {
   const name=engine.name(), browser=await engine.launch(engine===chromium && process.env.CHROME_CHANNEL
     ? {channel:process.env.CHROME_CHANNEL} : {});
   const page=await browser.newPage({viewport:{width:1440,height:956},acceptDownloads:true,locale:'zh-CN'});
   page.setDefaultTimeout(20000);
+  page.setDefaultNavigationTimeout(60000);
   const seen=[];
   page.on('pageerror',error=>seen.push(error.message));
   page.on('console',m=>{ if(m.type()==='error') seen.push(m.text().slice(0,150)); });

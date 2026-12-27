@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:icon="@mipmap/ic_ci_launcher" android:label="CircleIcons resource probe" />
+    <application android:icon="${probeLauncher}" android:label="CircleIcons resource probe" />
     <instrumentation
         android:name=".PackCheck"
         android:targetPackage="com.yusd.circleicons.probe" />

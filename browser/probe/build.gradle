@@ -2,10 +2,23 @@ plugins {
     id 'com.android.application' version '8.13.2'
 }
 
+def pack = file(providers.gradleProperty('pack').get())
+// Compile a direct R reference for each exported icon. One XML represents one
+// resource family, including the single-icon pack with the original ci stem.
+def stems = new java.util.zip.ZipFile(pack).withCloseable { archive ->
+    archive.entries().findResults { entry ->
+        def match = entry.name =~ /^res\/mipmap-anydpi-v26\/ic_(ci(?:_[a-z][a-z0-9_]{0,31})?)_launcher\.xml$/
+        match.matches() ? match.group(1) : null
+    }.sort()
+}
+def icons = stems.collect { key ->
+    "new PackCheck.Icon(\"${key}\", R.mipmap.ic_${key}_launcher, R.drawable.ic_${key}_notification)"
+}.join(', ')
+
 def importArtwork = tasks.register('importArtwork', Sync) {
-    from(zipTree(file(providers.gradleProperty('pack').get()))) { include 'res/**' }
-    from(zipTree(file(providers.gradleProperty('pack').get()))) {
-        include 'res/drawable-*/ic_ci_notification.png'
+    from(zipTree(pack)) { include 'res/**' }
+    from(zipTree(pack)) {
+        include 'res/drawable-*/*_notification.png', 'res/drawable-nodpi/*.png'
         into 'originals'
     }
     into layout.buildDirectory.dir('imported')
@@ -14,12 +27,15 @@ def importArtwork = tasks.register('importArtwork', Sync) {
 android {
     namespace = 'com.yusd.circleicons.probe'
     compileSdk 36
+    buildFeatures { buildConfig = true }
     defaultConfig {
         applicationId 'com.yusd.circleicons.probe'
         minSdk 23
         targetSdk 36
         versionCode 1
         versionName '1'
+        manifestPlaceholders.probeLauncher = "@mipmap/ic_${stems.first()}_launcher"
+        buildConfigField 'PackCheck.Icon[]', 'ICONS', "new PackCheck.Icon[] { ${icons} }"
     }
     sourceSets.main.res.srcDir layout.buildDirectory.dir('imported/res')
     sourceSets.main.assets.srcDir layout.buildDirectory.dir('imported/originals')
