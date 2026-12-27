@@ -3,14 +3,10 @@ package com.yusd.circleicons;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.Insets;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
-import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.FrameLayout;
@@ -18,7 +14,6 @@ import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.yusd.circleicons.lab.R;
@@ -49,8 +44,7 @@ public final class LabActivity extends Activity {
     private TextView name, caption, feedback;
     private Button open, saveLauncher, saveGlyph, savePack;
     private LabViews ui;
-    private boolean stackControls, wide, shallow;
-    private int sampleSize;
+    private LabPage page;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -59,53 +53,14 @@ public final class LabActivity extends Activity {
         if (session == null) session = new LabSession(getApplication());
         session.onChange = this::refresh;
         if (state != null) restoreInspection = state.getBundle("inspection");
-        ScrollView scroll = new ScrollView(this);
-        scroll.setId(R.id.lab_scroll);
-        scroll.setFillViewport(true);
-        android.content.res.Configuration config = getResources().getConfiguration();
-        wide = config.screenWidthDp >= 720 && config.fontScale <= 1.25f;
-        shallow = wide && config.screenHeightDp < 510;
-        // The current window can be narrower than the display after cutouts and side bars.
-        LinearLayout body = new LinearLayout(this) {
-            @Override protected void onMeasure(int widthSpec, int heightSpec) {
-                int available = Math.min(MeasureSpec.getSize(widthSpec), ui.dp(wide ? 1060 : 600));
-                super.onMeasure(MeasureSpec.makeMeasureSpec(available, MeasureSpec.EXACTLY), heightSpec);
-            }
-        };
-        body.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        body.setBaselineAligned(false);
-        int margin = config.screenWidthDp < 365 || shallow ? 14 : 20;
-        int content = config.screenWidthDp - 2 * margin;
-        if (wide) content = (int) ((content - 24) * .46f);
-        stackControls = content < 208 * config.fontScale;
-        sampleSize = shallow ? 48 : Math.max(48, Math.min(56, content / thumbnails.length));
-        body.setPadding(ui.dp(margin), ui.dp(shallow ? 6 : 15), ui.dp(margin), ui.dp(shallow ? 10 : 18));
-        FrameLayout frame = new FrameLayout(this);
-        frame.addView(body, new FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
-        scroll.addView(frame, new ScrollView.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
-        if (Build.VERSION.SDK_INT >= 35) {
-            scroll.setOnApplyWindowInsetsListener((view, insets) -> {
-                Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
-                return insets;
-            });
-        }
-        LinearLayout tools = body, display = body;
-        if (wide) {
-            tools = ui.vertical();
-            display = ui.vertical();
-            body.addView(tools, new LinearLayout.LayoutParams(0, WRAP_CONTENT, .46f));
-            LinearLayout.LayoutParams column = new LinearLayout.LayoutParams(0, WRAP_CONTENT, .54f);
-            column.setMarginStart(ui.dp(24));
-            body.addView(display, column);
-        }
-        header(tools);
-        modes(tools);
-        comparisons(display);
-        samples(tools);
-        actions(tools);
-        if (shallow) ui.add(tools, caption, 5);
-        setContentView(scroll);
+        page = new LabPage(this, ui, thumbnails.length);
+        header(page.tools);
+        modes(page.tools);
+        comparisons(page.display);
+        samples(page.tools);
+        actions();
+        if (page.shallow) ui.add(page.tools, caption, 5);
+        setContentView(page.root);
         if (session.preview == null && !session.busy) {
             int index = state == null ? 0 : state.getInt("sample");
             session.tone = state == null ? 0 : state.getInt("tone");
@@ -121,9 +76,9 @@ public final class LabActivity extends Activity {
         LinearLayout title = ui.vertical();
         TextView brand = ui.label("CIRCLEICONS", 11, ui.primary, true);
         brand.setLetterSpacing(.16f);
-        if (!shallow) title.addView(brand);
-        title.addView(ui.label(getString(R.string.lab_name), shallow ? 21 : 26, ui.ink, true));
-        if (stackControls) {
+        if (!page.shallow) title.addView(brand);
+        title.addView(ui.label(getString(R.string.lab_name), page.shallow ? 21 : 26, ui.ink, true));
+        if (page.stackControls) {
             row = ui.vertical();
             row.addView(title);
         } else row.addView(title, ui.weighted());
@@ -133,7 +88,7 @@ public final class LabActivity extends Activity {
         open.setCompoundDrawablePadding(ui.dp(6));
         open.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), OPEN));
-        if (stackControls) ui.add(row, open, 8);
+        if (page.stackControls) ui.add(row, open, 8);
         else row.addView(open);
         ui.add(body, row, 0);
     }
@@ -152,11 +107,11 @@ public final class LabActivity extends Activity {
             });
             row.addView(option, ui.weighted());
         }
-        ui.add(body, row, shallow ? 6 : 13);
+        ui.add(body, row, page.shallow ? 6 : 10);
     }
 
     private CheckBox choice(int id) {
-        CheckBox option = ui.check(id, shallow ? 14 : 15);
+        CheckBox option = ui.check(id, page.shallow ? 14 : 15);
         option.setOnClickListener(v -> {
             if (id == R.id.fit_layer) session.fit = option.isChecked();
             else session.corrections.choose(option.isChecked());
@@ -204,7 +159,7 @@ public final class LabActivity extends Activity {
             session.corrections.current = density;
             refresh();
         });
-        row.addView(shallow ? densities : detailTitle, ui.weighted());
+        row.addView(page.shallow ? densities : detailTitle, ui.weighted());
         groupFix = ui.button(R.string.undo_densities, ui.primary, ui.tint);
         groupFix.setId(R.id.apply_densities);
         groupFix.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
@@ -216,8 +171,8 @@ public final class LabActivity extends Activity {
         end.setMarginStart(ui.dp(6));
         row.addView(groupFix, end);
         ui.add(densityControls, row, 0);
-        if (!shallow) ui.add(densityControls, densities, 6);
-        ui.add(body, densityControls, shallow ? 3 : 10);
+        if (!page.shallow) ui.add(densityControls, densities, 6);
+        ui.add(body, densityControls, page.shallow || page.docked ? 3 : 10);
     }
 
     private void reviewNotification(IconReview check) {
@@ -255,10 +210,10 @@ public final class LabActivity extends Activity {
     }
 
     private void options(LinearLayout body, int title, int id, Button[] buttons, int... labels) {
-        LinearLayout row = stackControls ? ui.vertical() : ui.horizontal();
+        LinearLayout row = page.stackControls ? ui.vertical() : ui.horizontal();
         if (id == R.id.tones) toneOptions = row;
         TextView heading = ui.label(getString(title), 17, ui.ink, true);
-        if (stackControls) row.addView(heading);
+        if (page.stackControls) row.addView(heading);
         else row.addView(heading, ui.weighted());
         LinearLayout choices = ui.horizontal();
         choices.setId(id);
@@ -273,16 +228,16 @@ public final class LabActivity extends Activity {
                 else session.circular = index == 0;
                 refresh();
             });
-            if (stackControls) choices.addView(option, ui.weighted());
+            if (page.stackControls) choices.addView(option, ui.weighted());
             else choices.addView(option);
         }
-        if (stackControls) ui.add(row, choices, 5);
+        if (page.stackControls) ui.add(row, choices, 5);
         else row.addView(choices);
-        ui.add(body, row, shallow ? 2 : 12);
+        ui.add(body, row, page.shallow ? 2 : 12);
     }
 
     private void finding(LinearLayout body, TextView report, CheckBox choice) {
-        if (shallow) {
+        if (page.shallow || page.docked) {
             LinearLayout row = ui.horizontal();
             row.setBaselineAligned(false);
             row.addView(report, new LinearLayout.LayoutParams(0, WRAP_CONTENT, .42f));
@@ -298,13 +253,13 @@ public final class LabActivity extends Activity {
         options(body, R.string.desktop, R.id.shapes, shapes, R.string.round, R.string.system);
         LinearLayout plate = ui.vertical();
         plate.setBackground(ui.shape(getColor(R.color.hero), 22, 0));
-        plate.setPadding(0, ui.dp(4), 0, ui.dp(shallow ? 5 : 13));
+        plate.setPadding(0, ui.dp(4), 0, ui.dp(page.shallow ? 5 : 10));
         launcher = new ComparisonView(this);
         launcher.setLauncher();
         launcher.setId(R.id.launcher);
-        plate.addView(launcher, MATCH_PARENT, ui.dp(shallow ? 70 : 132));
+        plate.addView(launcher, MATCH_PARENT, ui.dp(page.shallow ? 70 : page.docked ? 110 : 132));
         plate.addView(labels(R.string.source, R.string.adaptive, ui.ink, desktopLabels));
-        ui.add(body, plate, shallow ? 3 : 8);
+        ui.add(body, plate, page.shallow ? 3 : 8);
         layerReport = ui.label("", 14, ui.secondary, false);
         layerReport.setId(R.id.check_map);
         fit = choice(R.id.fit_layer);
@@ -314,7 +269,7 @@ public final class LabActivity extends Activity {
 
         options(body, R.string.notification, R.id.tones, tones, R.string.moon, R.string.sun, R.string.wall);
         statusPanel = ui.vertical();
-        statusPanel.setPadding(0, ui.dp(3), 0, ui.dp(shallow ? 5 : 13));
+        statusPanel.setPadding(0, ui.dp(3), 0, ui.dp(page.shallow ? 5 : 10));
         notification = new ComparisonView(this);
         notification.setId(R.id.notification);
         FrameLayout stage = new FrameLayout(this);
@@ -327,7 +282,7 @@ public final class LabActivity extends Activity {
         stage.addView(inspect, new FrameLayout.LayoutParams(ui.dp(48), ui.dp(48), Gravity.CENTER));
         ui.add(statusPanel, stage, 0);
         statusPanel.addView(labels(R.string.before, R.string.after, ui.ink, tintLabels));
-        ui.add(body, statusPanel, shallow ? 4 : 8);
+        ui.add(body, statusPanel, page.shallow ? 4 : 8);
         detailReport = ui.label("", 14, ui.secondary, false);
         detailReport.setId(R.id.check_detail);
         correct = choice(R.id.correct_small);
@@ -351,7 +306,7 @@ public final class LabActivity extends Activity {
         titles.addView(ui.label(getString(R.string.choose), 17, ui.ink, true), ui.weighted());
         name = ui.label("", 14, ui.primary, true);
         titles.addView(name);
-        ui.add(body, titles, shallow ? 7 : 18);
+        ui.add(body, titles, page.shallow ? 7 : 12);
         HorizontalScrollView strip = new HorizontalScrollView(this);
         strip.setHorizontalScrollBarEnabled(false);
         strip.setFillViewport(true);
@@ -366,47 +321,33 @@ public final class LabActivity extends Activity {
             option.setPadding(ui.dp(7), ui.dp(7), ui.dp(7), ui.dp(7));
             option.setOnClickListener(v -> session.load(sample, null));
             FrameLayout slot = new FrameLayout(this);
-            int side = ui.dp(Math.min(sampleSize, 54));
+            int side = ui.dp(Math.min(page.sampleSize, 54));
             slot.addView(option, new FrameLayout.LayoutParams(side, side, Gravity.CENTER));
-            row.addView(slot, new LinearLayout.LayoutParams(ui.dp(sampleSize), ui.dp(58), 1f));
+            row.addView(slot, new LinearLayout.LayoutParams(ui.dp(page.sampleSize), ui.dp(58), 1f));
         }
         strip.addView(row, new HorizontalScrollView.LayoutParams(WRAP_CONTENT, WRAP_CONTENT));
-        ui.add(body, strip, shallow ? 3 : 8);
+        ui.add(body, strip, page.shallow ? 3 : 8);
         caption = ui.label("", 14, ui.secondary, false);
         caption.setLineSpacing(ui.dp(2), 1);
-        caption.setMinLines(2);
-        if (!shallow) ui.add(body, caption, 7);
+        if (!page.docked) caption.setMinLines(2);
+        if (!page.shallow) ui.add(body, caption, 7);
     }
 
-    private void actions(LinearLayout body) {
-        LinearLayout row = ui.horizontal();
-        row.setBaselineAligned(false);
+    private void actions() {
         saveLauncher = ui.button(R.string.save_icon, ui.primary, ui.tint);
         saveLauncher.setId(R.id.save_launcher);
         saveLauncher.setOnClickListener(v -> save(ExportKind.LAUNCHER));
         saveGlyph = ui.button(R.string.save_glyph, ui.primary, ui.tint);
         saveGlyph.setId(R.id.save_notification);
         saveGlyph.setOnClickListener(v -> save(ExportKind.NOTIFICATION));
-        if (stackControls) {
-            row = ui.vertical();
-            ui.add(row, saveLauncher, 0);
-            ui.add(row, saveGlyph, 8);
-        } else {
-            row.addView(saveLauncher, new LinearLayout.LayoutParams(0, MATCH_PARENT, 1f));
-            LinearLayout.LayoutParams next = new LinearLayout.LayoutParams(0, MATCH_PARENT, 1f);
-            next.setMarginStart(ui.dp(10));
-            row.addView(saveGlyph, next);
-        }
-        ui.add(body, row, shallow ? 3 : 13);
         savePack = ui.button(R.string.save_pack, ui.onPrimary, ui.primary);
         savePack.setId(R.id.save_pack);
         savePack.setOnClickListener(v -> save(ExportKind.ANDROID));
-        ui.add(body, savePack, shallow ? 5 : 8);
         feedback = ui.label("", 12, ui.secondary, false);
         feedback.setId(R.id.feedback);
         feedback.setGravity(Gravity.CENTER);
         feedback.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        ui.add(body, feedback, 9);
+        page.addExports(saveLauncher, saveGlyph, savePack, feedback);
     }
 
     private void highlight(Button[] group, int current) {
@@ -433,7 +374,11 @@ public final class LabActivity extends Activity {
         detailReport.setVisibility(visibility);
         fit.setVisibility(View.GONE);
         correct.setVisibility(View.GONE);
-        int desired = ui.dp(shallow ? 66 : checking ? 114 : 87);
+        if (page.docked) {
+            launcher.getLayoutParams().height = ui.dp(checking ? 82 : 110);
+            launcher.requestLayout();
+        }
+        int desired = ui.dp(page.shallow ? 66 : checking ? 114 : page.docked ? 78 : 87);
         // Leave enough vertical space for the zoom and the 1:1 reference on mdpi screens.
         if (checking) desired = Math.max(desired, 3 * session.corrections.current.side + ui.dp(16));
         notification.getLayoutParams().height = desired;

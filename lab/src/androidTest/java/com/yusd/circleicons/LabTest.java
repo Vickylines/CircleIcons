@@ -10,9 +10,11 @@ import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ScrollView;
 import com.yusd.circleicons.IconAsset.Density;
 import com.yusd.circleicons.lab.R;
 import java.io.File;
@@ -476,7 +478,7 @@ public final class LabTest extends LabFixture {
                 assertTrue("Two columns in landscape", save[0] + pack.getWidth() <= launch[0]);
                 int available = scroll.getHeight() - scroll.getPaddingTop() - scroll.getPaddingBottom();
                 View choice = activity.findViewById(R.id.correct_small);
-                android.graphics.Rect bounds = new android.graphics.Rect();
+                Rect bounds = new Rect();
                 assertTrue("Save action visible", pack.getGlobalVisibleRect(bounds));
                 if (available >= activity.getResources().getDisplayMetrics().density * 365) {
                     assertEquals("Save action height", pack.getHeight(), bounds.height());
@@ -488,6 +490,60 @@ public final class LabTest extends LabFixture {
         selected(R.id.correct_small);
         driver.runOnMainSync(() -> activity.setRequestedOrientation(
                 android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
+    }
+
+    private Rect visibleBounds(View view) {
+        Rect bounds = new Rect();
+        assertTrue(view.getGlobalVisibleRect(bounds));
+        assertEquals(view.getWidth(), bounds.width());
+        assertEquals(view.getHeight(), bounds.height());
+        return bounds;
+    }
+
+    @Test public void allExportsStayInReachWhenScrollingThroughDensities() throws Exception {
+        LabRunner fixture = (LabRunner) driver;
+        try {
+            for (Locale language : new Locale[]{Locale.US, Locale.SIMPLIFIED_CHINESE}) {
+                fixture.compact(language, language == Locale.US);
+                fixture.preview.fontScale = 1f;
+                fixture.preview.screenHeightDp = 640;
+                recreate();
+                waitFor(() -> ready() && activity.findViewById(R.id.save_pack).getWidth() > 0);
+                select(R.id.modes, 0);
+                select(R.id.samples, Samples.ORBIT.ordinal());
+                int[] ids = {R.id.save_launcher, R.id.save_notification, R.id.save_pack};
+                Rect[] position = new Rect[ids.length];
+                driver.runOnMainSync(() -> {
+                    View footer = activity.findViewById(R.id.export_bar);
+                    assertNotNull(footer);
+                    completeLabels(footer);
+                    int target = Math.round(48 * activity.getResources().getDisplayMetrics().density);
+                    for (int i = 0; i < ids.length; i++) {
+                        View button = activity.findViewById(ids[i]);
+                        position[i] = visibleBounds(button);
+                        assertTrue(button.isEnabled());
+                        assertTrue(position[i].height() >= target);
+                        if (i > 0) assertTrue(position[i].left >= position[i - 1].right);
+                    }
+                });
+                select(R.id.modes, 1);
+                select(R.id.densities, Density.XXXHDPI.ordinal());
+                ScrollView scroll = activity.findViewById(R.id.lab_scroll);
+                driver.runOnMainSync(() -> scroll.scrollTo(0, scroll.getChildAt(0).getHeight()));
+                driver.waitForIdleSync();
+                driver.runOnMainSync(() -> {
+                    completeLabels(scroll);
+                    assertTrue(visibleBounds(scroll).bottom <= position[0].top);
+                    for (int i = 0; i < ids.length; i++) {
+                        assertEquals(position[i], visibleBounds(activity.findViewById(ids[i])));
+                    }
+                    visibleBounds(item(R.id.samples, Samples.ORBIT.ordinal()));
+                });
+                capture("actions-" + language.getLanguage());
+            }
+        } finally {
+            fixture.preview = null;
+        }
     }
 
     @Test public void localeAndThemeChangesPreserveDensityAndGroupUndo() throws Exception {
@@ -566,11 +622,18 @@ public final class LabTest extends LabFixture {
             ViewGroup root = (ViewGroup) ((ViewGroup) scroll).getChildAt(0);
             View body = root.getChildAt(0);
             assertTrue("content fits visible area", body.getLeft() >= 0 && body.getRight() <= root.getWidth());
-            Bitmap image = Bitmap.createBitmap(root.getWidth(), root.getHeight(), Bitmap.Config.ARGB_8888);
+            View footer = activity.findViewById(R.id.export_bar);
+            int height = root.getHeight() + (footer == null ? 0 : footer.getHeight());
+            Bitmap image = Bitmap.createBitmap(root.getWidth(), height, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(image);
             canvas.drawColor(activity.getColor(R.color.page));
             root.jumpDrawablesToCurrentState();
             root.draw(canvas);
+            if (footer != null) {
+                canvas.translate(0, root.getHeight());
+                footer.jumpDrawablesToCurrentState();
+                footer.draw(canvas);
+            }
             shot.set(image);
         });
         png(name, shot.get());

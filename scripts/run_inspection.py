@@ -67,5 +67,5 @@ if args.with_lab:
                  'compact-en-0', 'compact-en-1', 'compact-zh-0', 'compact-zh-1',
                  'pixels-24', 'pixels-96', 'pixels-mask', 'pixels-rotated', 'pixels-en', 'pixels-zh',
                  'paper-zh', 'proof-orbit-zh', 'proof-ticket-zh',
-                 'paper-en', 'proof-orbit-en', 'proof-ticket-en'):
+                 'paper-en', 'proof-orbit-en', 'proof-ticket-en', 'actions-en', 'actions-zh'):
         (output / f'{name}-api{api}.png').write_bytes(read_file(name + '.png'))
