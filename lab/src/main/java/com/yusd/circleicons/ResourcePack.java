@@ -26,10 +26,21 @@ final class ResourcePack {
         desktop = source.desktop(circular, fit);
         foreground = fit ? source.review.foreground : null;
         // Snapshot the chosen images before the worker opens the document.
+        for (Density d : Density.values()) notifications.put(d.side, selected(d, corrections));
+    }
+
+    private Bitmap selected(Density d, NotificationChoices corrections) {
+        NotificationTile tile = source.review.notifications.get(d);
+        return corrections.used(d) ? tile.suggested : tile.original;
+    }
+
+    // The preview owns immutable bitmaps. An undo selects the same objects as the last export.
+    boolean matches(boolean circular, boolean fit, NotificationChoices corrections) {
+        if (desktop != source.desktop(circular, fit)) return false;
         for (Density d : Density.values()) {
-            NotificationTile tile = source.review.notifications.get(d);
-            notifications.put(d.side, corrections.used(d) ? tile.suggested : tile.original);
+            if (notifications.get(d.side) != selected(d, corrections)) return false;
         }
+        return true;
     }
 
     void save(ContentResolver files, Uri target) throws IOException {

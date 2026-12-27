@@ -19,6 +19,8 @@ final class LabSession {
     private int generation;
     private Uri pendingOutput;
     private ExportKind pendingKind;
+    private ResourcePack written;
+    private ExportKind writtenAs;
 
     Uri input;
     boolean circular = true;
@@ -59,6 +61,8 @@ final class LabSession {
                     input = document;
                     selected = sample;
                     preview = result;
+                    written = null;
+                    writtenAs = null;
                     fit = saved != null && saved.getBoolean("fit") && result.review.scale < 100;
                     corrections.bind(result.review, saved);
                     if (pendingOutput != null) {
@@ -76,6 +80,23 @@ final class LabSession {
         });
     }
 
+    int feedback() {
+        if (message == R.string.pack_saved && !written.matches(circular, fit, corrections)) {
+            return R.string.changed_pack;
+        }
+        if (message == R.string.saved && writtenAs == ExportKind.LAUNCHER
+                && written.desktop != preview.desktop(circular, fit)) {
+            return R.string.changed_launcher;
+        }
+        return message;
+    }
+
+    private void saved(ExportKind kind, ResourcePack pack) {
+        written = pack;
+        writtenAs = kind;
+        update(kind == ExportKind.ANDROID ? R.string.pack_saved : R.string.saved, false);
+    }
+
     void export(Uri document, ExportKind kind) {
         if (preview == null) {
             // The system can recreate this process while the document picker is open.
@@ -90,12 +111,11 @@ final class LabSession {
             try {
                 if (kind == ExportKind.ANDROID) {
                     pack.save(app.getContentResolver(), document);
-                    main.post(() -> update(R.string.pack_saved, false));
                 } else {
                     Bitmap image = kind == ExportKind.LAUNCHER ? pack.desktop : result.glyph;
                     ImageFiles.save(app.getContentResolver(), document, image);
-                    main.post(() -> update(R.string.saved, false));
                 }
+                main.post(() -> saved(kind, pack));
             } catch (IOException | SecurityException | IllegalArgumentException error) {
                 main.post(() -> update(R.string.bad_output, false));
             }

@@ -214,6 +214,43 @@ public final class LabTest extends LabFixture {
         }
     }
 
+    @Test public void saveMessageTracksContentRatherThanTheVisibleSize() throws Exception {
+        select(R.id.samples, Samples.ORBIT.ordinal());
+        select(R.id.modes, 1);
+        File zip = File.createTempFile("choices", ".zip", target.getCacheDir());
+        document(Intent.ACTION_CREATE_DOCUMENT, R.id.save_pack, zip, Activity.RESULT_OK);
+        feedback(R.string.pack_saved);
+        select(R.id.densities, Density.XXXHDPI.ordinal());
+        feedback(R.string.pack_saved);
+        pressGroup();
+        feedback(R.string.changed_pack);
+        recreate();
+        feedback(R.string.changed_pack);
+        pressGroup();
+        feedback(R.string.pack_saved);
+        select(R.id.shapes, 1);
+        feedback(R.string.changed_pack);
+        document(Intent.ACTION_CREATE_DOCUMENT, R.id.save_pack, zip, Activity.RESULT_CANCELED);
+        feedback(R.string.changed_pack);
+        select(R.id.shapes, 0);
+        feedback(R.string.pack_saved);
+
+        File file = File.createTempFile("launcher", ".png", target.getCacheDir());
+        document(Intent.ACTION_CREATE_DOCUMENT, R.id.save_launcher, file, Activity.RESULT_OK);
+        feedback(R.string.saved);
+        pressGroup();
+        feedback(R.string.saved);
+        select(R.id.shapes, 1);
+        feedback(R.string.changed_launcher);
+        select(R.id.shapes, 0);
+        feedback(R.string.saved);
+        document(Intent.ACTION_CREATE_DOCUMENT, R.id.save_notification, file, Activity.RESULT_OK);
+        feedback(R.string.saved);
+        select(R.id.shapes, 1);
+        pressGroup();
+        feedback(R.string.saved);
+    }
+
     @Test public void packExportPreservesSelectionOnCancelAndRecreation() throws Exception {
         select(R.id.samples, 1);
         File pack = new File(target.getFilesDir(), "android-resources.zip");

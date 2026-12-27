@@ -44,6 +44,8 @@
     <string name="system">System</string>
     <string name="rounded">Round preview</string>
     <string name="save_pack">Export Android resources</string>
+    <string name="changed_pack">Choices changed. Export the ZIP again to save them.</string>
+    <string name="changed_launcher">Launcher changed. Save the icon again.</string>
     <string name="pack_saved">ZIP saved with five densities and adaptive layers</string>
     <string name="preview">Preview</string>
     <string name="review">Check export</string>

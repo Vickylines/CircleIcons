@@ -420,7 +420,8 @@ public final class LabActivity extends Activity {
                 caption.setText(sample != null ? sample.hint : R.string.pick_image);
             }
         }
-        if (session.message != 0) feedback.setText(session.message);
+        int status = session.feedback();
+        if (status != 0) feedback.setText(status);
         else if (result != null) feedback.setText(getString(R.string.done, result.coverage, getString(result.explanation)));
     }
 

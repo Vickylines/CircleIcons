@@ -44,6 +44,8 @@
     <string name="system">系统</string>
     <string name="rounded">圆形预览</string>
     <string name="save_pack">导出 Android 资源包</string>
+    <string name="changed_pack">选择已更改，再次导出可保存当前资源包</string>
+    <string name="changed_launcher">桌面图标已更改，可重新导出 PNG</string>
     <string name="pack_saved">资源包已保存，包含五种密度和自适应图层</string>
     <string name="preview">图标预览</string>
     <string name="review">导出检查</string>
