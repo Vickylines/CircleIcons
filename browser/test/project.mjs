@@ -171,7 +171,15 @@ for (const engine of engines) {
     await click('project-zoom');
     assert.ok(await q('#pixel-apply').isHidden());
     assert.match(await q('#pixel-new').innerText(),/手调/);
-    await click('pixel-close');
+    const active=await page.evaluate(async()=>{
+      const byId=id=>document.getElementById(id);
+      const closed=new Promise(done=>byId('pixel-inspector').addEventListener('close',done,{once:true}));
+      byId('pixel-close').click();
+      byId('project-key').focus();
+      await closed;
+      return document.activeElement.id;
+    });
+    assert.equal(active,'project-key','closing the inspector must not interrupt a new rename');
     if (await q('#project-repair').isEnabled()) await click('project-repair');
     await selected.fill('night_service');
     await page.keyboard.press('Escape');

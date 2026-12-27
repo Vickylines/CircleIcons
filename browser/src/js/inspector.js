@@ -139,7 +139,6 @@ const PixelInspector = (() => {
   dialog.onclose = ()=>{
     if (dialog.open) return;
     original = candidate = flags = points = null;
-    byId('project-zoom').focus({preventScroll:true});
   };
 
   function open(tile,use) {
@@ -171,6 +170,8 @@ const PixelInspector = (() => {
     if (n>1) dialog.querySelector('.pixel-info').append(help);
     else dialog.querySelector('.pixel-nav').prepend(help);
     jump(0);
+    // Let the modal restore its opener before the next edit starts.
+    byId('project-zoom').focus({preventScroll:true});
     dialog.showModal();
     dialog.scrollTop = 0;
   }

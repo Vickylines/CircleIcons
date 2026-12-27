@@ -155,6 +155,7 @@ const PixelEditor = (() => {
     dialog.close();
   };
   dialog.onclose=()=>{
+    if (dialog.open) return;
     cancelAnimationFrame(refresh);
     pointer = readTile = save = null;
   };

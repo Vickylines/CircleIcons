@@ -146,7 +146,14 @@ for (const engine of engines) {
     await page.keyboard.press('Escape');
     await q('#editor').waitFor({state:'hidden'});
     assert.deepEqual(await read('#tuned-mini'),preview);
-    await action('#retouch');
+    await page.evaluate(async()=>{
+      const byId=id=>document.getElementById(id);
+      const closed=new Promise(done=>byId('editor').addEventListener('close',done,{once:true}));
+      byId('retouch').click();
+      byId('cancel-pixels').click();
+      byId('retouch').click();
+      await closed;
+    });
     const bounds=await q('#cells').boundingBox();
     const point=(x,y)=>[bounds.x+(x+.5)*bounds.width/24,bounds.y+(y+.5)*bounds.height/24];
     await page.mouse.move(...point(1,1));
