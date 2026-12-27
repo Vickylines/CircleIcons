@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { unzip } from './zip.mjs';
+import { checkInspector, checkTouch } from './inspector.mjs';
 import { inspect, names, pathFor, report, sheet, steps, widths } from './project-proof.mjs';
 
 const input=resolve(process.argv[2] || '../artifacts/icon-lab.html');
@@ -139,6 +140,7 @@ for (const engine of engines) {
     console.log('PASS '+name+' 90 PNGs, corrections by density, undo and recheck',
       [before,mdpi,complete].map(v=>[total(v,'errors'),total(v,'thin')]));
     await sheet(context,all,out,errors,name);
+    await checkInspector(page,original,all,out,name);
     await close();
     const separate=await save('project-separate','bundle-all');
     for (const [index,key] of names.entries()) {
@@ -166,6 +168,10 @@ for (const engine of engines) {
     await strip.first().click();
     assert.equal(await q('#project-label').innerText(),'手工调整');
     assert.ok(await q('#project-use').isHidden());
+    await click('project-zoom');
+    assert.ok(await q('#pixel-apply').isHidden());
+    assert.match(await q('#pixel-new').innerText(),/手调/);
+    await click('pixel-close');
     if (await q('#project-repair').isEnabled()) await click('project-repair');
     await selected.fill('night_service');
     await page.keyboard.press('Escape');
@@ -236,6 +242,7 @@ for (const engine of engines) {
     assert.equal(await selected.inputValue(),'ocean');
     await close();
     console.log('PASS '+name+' 24 sources, collision suffixes, cancellation, 363 ZIP entries, remove and reopen');
+    await checkTouch(browser,pathToFileURL(input).href,out,name,errors);
     assert.deepEqual(errors,[]);
   } catch (error) {
     console.error(name,errors);

@@ -22,6 +22,11 @@
       <div class="project-detail">
         <div class="project-zoom">
           <figure><canvas id="project-before" role="img" aria-label="原始缩图，橙色表示差异"></canvas><figcaption>原始缩图</figcaption></figure>
+          <button type="button" id="project-zoom" aria-haspopup="dialog" aria-controls="pixel-inspector" title="像素对照">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="7.5"/><path d="M16 16l5 5M7.5 10.5h6m-3-3v6"/>
+            </svg>
+          </button>
           <figure><canvas id="project-after" role="img" aria-label="对照缩图"></canvas><figcaption id="project-label"></figcaption></figure>
         </div>
         <div class="project-info">
@@ -38,5 +43,44 @@
     <div id="project-status" role="status"></div>
     <button type="button" id="project-repair" class="text-action">修正全部</button>
     <button type="button" id="project-save" class="primary-action">下载项目 ZIP</button>
+  </div>
+</dialog>
+<dialog id="pixel-inspector" aria-labelledby="pixel-title" aria-describedby="pixel-help">
+  <div class="pixel-head">
+    <h2 id="pixel-title"></h2>
+    <button id="pixel-close" type="button" class="text-action">关闭</button>
+  </div>
+  <div class="pixel-view">
+    <div class="pixel-info">
+      <div class="pixel-context">
+        <canvas id="pixel-map" tabindex="0" role="button" aria-label="移动查看区域" aria-describedby="pixel-help" autofocus></canvas>
+        <div class="pixel-state">
+          <strong id="pixel-coords"></strong>
+          <p id="pixel-reason"></p>
+          <label title="只显示不透明度达到 128 的像素">
+            <input type="checkbox" id="pixel-mask" aria-label="只显示不透明度达到 128 的像素">轮廓 ≥ 128
+          </label>
+        </div>
+      </div>
+      <p id="pixel-help">拖动图标移动选区。点格子或按方向键，对照同一像素的不透明度。</p>
+    </div>
+    <div class="pixel-pair" aria-live="polite" aria-atomic="true">
+      <figure>
+        <canvas id="pixel-before" tabindex="0" role="button" aria-describedby="pixel-help"></canvas>
+        <figcaption id="pixel-old"></figcaption>
+      </figure>
+      <figure>
+        <canvas id="pixel-after" tabindex="0" role="button" aria-describedby="pixel-help"></canvas>
+        <figcaption id="pixel-new"></figcaption>
+      </figure>
+    </div>
+    <div class="pixel-actions">
+      <div class="pixel-nav">
+        <button id="pixel-prev" type="button" class="soft-action">上一处</button>
+        <span id="pixel-region"></span>
+        <button id="pixel-next" type="button" class="soft-action">下一处</button>
+      </div>
+      <button type="button" id="pixel-apply" class="primary-action"></button>
+    </div>
   </div>
 </dialog>

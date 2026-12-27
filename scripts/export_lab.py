@@ -51,6 +51,7 @@ def main():
              "STUDIO": folder / "studio.js", "PROOF": folder / "proof.js", "RESOURCES": folder / "resources.js",
              "CONTROLS": folder / "controls.js", "BATCH_CSS": folder / "batch.css",
              "PROOF_VIEW": folder / "proof-view.js",
+             "INSPECTOR_CSS": folder / "inspector.css", "INSPECTOR_JS": folder / "inspector.js",
              "PROJECT_CSS": folder / "project.css", "PROJECT_JS": folder / "project.js",
              "PROJECT_PACK": folder / "project-pack.js", "PROJECT_SHEET": folder / "project-sheet.js",
              "PIXEL_EDITOR": folder / "editor.js", "BATCH_JS": folder / "batch.js"}

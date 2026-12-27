@@ -88,9 +88,9 @@ body:has(#project[open]){overflow:hidden}
 #project-steps button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--chosen);background:#76b99b1c}
 #project-steps button:focus-visible{outline-offset:1px}
 .project-detail{display:grid;grid-template-columns:minmax(280px,1.3fr) minmax(190px,1fr);gap:22px;margin-top:18px}
-.project-zoom{background:var(--stage);border-radius:16px;display:grid;align-items:center;grid-template-columns:1fr 1fr;color:white;padding:12px}
+.project-zoom{background:var(--stage);border-radius:16px;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);color:white;padding:12px}
 .project-zoom figure{margin:0;text-align:center;font-size:13px}
-.project-zoom canvas{width:min(144px,93%);height:auto;aspect-ratio:1;image-rendering:pixelated;margin:0 auto 6px}
+.project-zoom canvas{width:min(144px,100%);height:auto;aspect-ratio:1;image-rendering:pixelated;margin:0 auto 6px}
 .project-info{align-self:center;font-size:14px}
 .project-info p{margin-top:5px;line-height:1.5}
 #project-gain{color:var(--muted)}

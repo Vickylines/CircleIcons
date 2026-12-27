@@ -31,6 +31,7 @@ const ProjectView = (() => {
     const label=manual?'手工调整':picked?'已采用':proof.delta?'修正预览':'导出效果';
     byId('project-size').textContent=size+' px  '+step.label;
     byId('project-label').textContent=label;
+    byId('project-zoom').setAttribute('aria-label','查看 '+size+' px 图标的像素');
     ProofView.tile('project-before',proof.before,true);
     ProofView.tile('project-after',target,false);
     byId('project-reason').textContent=ProofView.describe(proof.before);
@@ -152,6 +153,7 @@ const ProjectView = (() => {
       drawStrip();
       summary();
     };
+    byId('project-zoom').onclick=()=>PixelInspector.open(ProjectPack.tile(row,size),use);
     save.onclick=download;
     byId('project-close').onclick=()=>dialog.close();
     dialog.addEventListener('close',()=>{
