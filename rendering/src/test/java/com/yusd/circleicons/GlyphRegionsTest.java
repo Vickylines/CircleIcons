@@ -40,6 +40,29 @@ public final class GlyphRegionsTest {
         assertArrayEquals(new int[]{47 * 96 + 47}, GlyphRegions.locate(flags, raw, raw));
     }
 
+    @Test public void visitsTheEdgeThatSeparatesAnOtherwiseUnchangedStroke() {
+        byte[] flags = new byte[96 * 96], raw = new byte[flags.length], tuned = raw.clone();
+        int dot = 19 * 96 + 60, bridge = dot + 97;
+        flags[dot] = GlyphDetail.LOST;
+        raw[dot] = tuned[dot] = -1;
+        raw[bridge] = -120;
+        tuned[bridge] = 111;
+        raw[bridge + 1] = -1;
+        assertArrayEquals(new int[]{bridge}, GlyphRegions.locate(flags, raw, tuned));
+        assertArrayEquals(new int[]{bridge}, GlyphRegions.locate(flags, tuned, raw));
+        tuned[dot] = 127;
+        assertArrayEquals(new int[]{dot}, GlyphRegions.locate(flags, raw, tuned));
+    }
+
+    @Test public void sharedBoundaryIsVisitedOnceAndNeverWrapsRows() {
+        byte[] flags = new byte[24 * 24], raw = new byte[flags.length], tuned = raw.clone();
+        flags[10] = flags[12] = flags[23] = GlyphDetail.CLOSED;
+        tuned[11] = tuned[24] = tuned[13] = -1;
+        assertArrayEquals(new int[]{11, 23}, GlyphRegions.locate(flags, raw, tuned));
+        tuned[11] = 7;
+        assertArrayEquals(new int[]{10, 13, 23}, GlyphRegions.locate(flags, raw, tuned));
+    }
+
     @Test public void preservesAFlaggedCellWhenTheCentreIsTransparent() {
         byte[] flags = new byte[72 * 72], raw = new byte[flags.length];
         for (int i : new int[]{10, 81, 83, 154}) flags[i] = GlyphDetail.EXTRA;

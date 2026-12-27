@@ -1,0 +1,222 @@
+package com.yusd.circleicons;
+
+import android.app.Dialog;
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.Window;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import com.yusd.circleicons.lab.R;
+
+import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+
+/** Synchronized crops of the two PNG alternatives. Navigation does not edit the source. */
+final class PixelDialog extends Dialog {
+    private final LabViews ui;
+    private final PixelSelection selection;
+    private final PixelGrid map, before, after;
+    private final TextView coords, oldAlpha, newAlpha, reason, position, hint;
+    private final Button previous, next;
+    private final Context context;
+
+    PixelDialog(Context owner, NotificationTile tile, boolean selected, Runnable apply, Bundle saved) {
+        super(owner);
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        context = owner;
+        ui = new LabViews(owner);
+        selection = new PixelSelection(tile);
+        if (saved != null) {
+            selection.region = saved.getInt("region");
+            selection.silhouette = saved.getBoolean("mask");
+            selection.left = saved.getInt("left");
+            selection.top = saved.getInt("top");
+            selection.select(saved.getInt("x"), saved.getInt("y"), false);
+        }
+        android.content.res.Configuration config = owner.getResources().getConfiguration();
+        boolean wide = config.screenWidthDp >= 660 && config.fontScale <= 1.3f;
+        int pad = ui.dp(config.screenWidthDp < 360 ? 12 : 18);
+        LinearLayout root = ui.vertical();
+        root.setId(R.id.inspection_root);
+        root.setBackground(ui.shape(ui.surface, 22, 0));
+        root.setPadding(pad, ui.dp(6), pad, ui.dp(10));
+        LinearLayout header = ui.horizontal();
+        String title = owner.getString(R.string.pixel_check) + "   " +
+                owner.getString(R.string.pixel_width, selection.side);
+        setTitle(title);
+        header.addView(ui.label(title, config.fontScale > 1.35f ? 16 : 19, ui.ink, true), ui.weighted());
+        Button done = ui.button(R.string.pixel_close, ui.primary, ui.surface);
+        done.setId(R.id.pixel_done);
+        done.setOnClickListener(v -> dismiss());
+        header.addView(done);
+        ui.add(root, header, 0);
+
+        ScrollView scroll = new ScrollView(owner);
+        LinearLayout content = wide ? ui.horizontal() : ui.vertical();
+        content.setBaselineAligned(false);
+        LinearLayout plots = ui.vertical(), panel = ui.vertical();
+        if (wide) {
+            content.addView(plots, ui.weighted());
+            LinearLayout.LayoutParams right = ui.weighted();
+            right.setMarginStart(ui.dp(20));
+            content.addView(panel, right);
+        } else {
+            ui.add(content, panel, 0);
+            ui.add(content, plots, 10);
+        }
+        scroll.addView(content, new ScrollView.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
+        root.addView(scroll, new LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1));
+
+        LinearLayout info = ui.horizontal();
+        map = grid(PixelGrid.Image.MAP, R.id.pixel_map);
+        map.setContentDescription(owner.getString(R.string.pixel_map));
+        int mapWidth = ui.dp(config.screenWidthDp < 360 ? 90 : 110);
+        info.addView(map, mapWidth, mapWidth);
+        LinearLayout explanation = ui.vertical();
+        coords = ui.label("", 16, ui.ink, true);
+        coords.setId(R.id.pixel_coords);
+        reason = ui.label("", 14, ui.primary, true);
+        reason.setId(R.id.pixel_reason);
+        ui.add(explanation, coords, 0);
+        ui.add(explanation, reason, 3);
+        CheckBox mask = ui.check(R.id.pixel_mask, 14);
+        mask.setText(R.string.pixel_mask);
+        mask.setContentDescription(owner.getString(R.string.pixel_mask_label));
+        mask.setChecked(selection.silhouette);
+        mask.setOnCheckedChangeListener((button, checked) -> {
+            selection.silhouette = checked;
+            refresh();
+        });
+        ui.add(explanation, mask, 2);
+        LinearLayout.LayoutParams notes = ui.weighted();
+        notes.setMarginStart(ui.dp(12));
+        info.addView(explanation, notes);
+        ui.add(panel, info, 4);
+
+        before = grid(PixelGrid.Image.ORIGINAL, R.id.pixel_before);
+        after = grid(PixelGrid.Image.CANDIDATE, R.id.pixel_after);
+        oldAlpha = caption(R.id.pixel_before_alpha);
+        newAlpha = caption(R.id.pixel_after_alpha);
+        LinearLayout charts = ui.horizontal();
+        charts.setGravity(Gravity.TOP);
+        charts.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        charts.setBaselineAligned(false);
+        charts.addView(plot(before, oldAlpha), ui.weighted());
+        LinearLayout.LayoutParams second = ui.weighted();
+        second.setMarginStart(ui.dp(10));
+        charts.addView(plot(after, newAlpha), second);
+        ui.add(plots, charts, 0);
+
+        LinearLayout buttons = ui.horizontal();
+        previous = ui.button(R.string.pixel_prev, ui.primary, ui.tint);
+        previous.setId(R.id.pixel_prev);
+        next = ui.button(R.string.pixel_next, ui.primary, ui.tint);
+        next.setId(R.id.pixel_next);
+        position = caption(R.id.pixel_region);
+        for (Button button : new Button[]{previous, next}) button.setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4));
+        position.setPadding(ui.dp(10), 0, ui.dp(10), 0);
+        hint = ui.label(owner.getString(R.string.pixel_hint), 13, ui.secondary, false);
+        hint.setGravity(Gravity.CENTER);
+        if (selection.points.length > 1) ui.add(panel, hint, 5);
+        else buttons.addView(hint, ui.weighted());
+        buttons.setMinimumHeight(ui.dp(48));
+        buttons.addView(previous, ui.weighted());
+        buttons.addView(position);
+        buttons.addView(next, ui.weighted());
+        previous.setOnClickListener(v -> jump(-1));
+        next.setOnClickListener(v -> jump(1));
+        ui.add(wide ? panel : plots, buttons, 12);
+        if (tile.proof.improved()) {
+            int action = selected ? R.string.pixel_withdraw : R.string.pixel_accept;
+            Button confirm = ui.button(action, ui.onPrimary, ui.primary);
+            confirm.setId(R.id.pixel_apply);
+            confirm.setText(owner.getString(action, selection.side));
+            confirm.setOnClickListener(v -> {
+                apply.run();
+                dismiss();
+            });
+            ui.add(wide ? panel : plots, confirm, 8);
+        }
+        setContentView(root);
+        getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        getWindow().setLayout(ui.dp(Math.min(wide ? 840 : 480, config.screenWidthDp - 20)), WRAP_CONTENT);
+        refresh();
+    }
+
+    private PixelGrid grid(PixelGrid.Image image, int id) {
+        PixelGrid grid = new PixelGrid(context, selection, image, this::refresh);
+        grid.setId(id);
+        return grid;
+    }
+
+    private TextView caption(int id) {
+        TextView text = ui.label("", 14, ui.ink, true);
+        text.setId(id);
+        text.setGravity(Gravity.CENTER);
+        return text;
+    }
+
+    private LinearLayout plot(PixelGrid plot, TextView caption) {
+        LinearLayout column = ui.vertical();
+        ui.add(column, plot, 0);
+        ui.add(column, caption, 6);
+        return column;
+    }
+
+    private void jump(int direction) {
+        selection.visit(selection.atRegion() ? direction : 0);
+        refresh();
+    }
+
+    private int category(int i) {
+        int flags = selection.tile.proof.before.flags[i];
+        if ((flags & GlyphDetail.THIN) != 0) return R.string.pixel_thin;
+        if ((flags & GlyphDetail.LOST) != 0) return R.string.pixel_lost;
+        if ((flags & GlyphDetail.CLOSED) != 0) return R.string.pixel_closed;
+        if ((flags & GlyphDetail.EXTRA) != 0) return R.string.pixel_extra;
+        if (((selection.original[i] ^ selection.candidate[i]) & 128) != 0) return R.string.pixel_edge;
+        return selection.original[i] == selection.candidate[i] ? R.string.pixel_equal : R.string.pixel_changed;
+    }
+
+    private void refresh() {
+        int i = selection.index();
+        int count = selection.points.length;
+        String location = context.getString(R.string.pixel_point, selection.x, selection.y);
+        coords.setText(location);
+        reason.setText(category(i));
+        oldAlpha.setText(context.getString(R.string.pixel_old, selection.original[i] & 255));
+        newAlpha.setText(context.getString(R.string.pixel_new, selection.candidate[i] & 255));
+        before.setContentDescription(location + "  " + oldAlpha.getText());
+        after.setContentDescription(location + "  " + newAlpha.getText());
+        boolean free = !selection.atRegion();
+        previous.setVisibility(count > 1 && !free ? View.VISIBLE : View.GONE);
+        position.setVisibility(count > 1 && !free ? View.VISIBLE : View.GONE);
+        boolean locate = count > 0 && free;
+        next.setVisibility(count > 1 || locate ? View.VISIBLE : View.GONE);
+        next.setText(locate ? R.string.pixel_back : R.string.pixel_next);
+        hint.setVisibility(count == 1 && locate ? View.GONE : View.VISIBLE);
+        if (count > 0) position.setText(context.getString(R.string.pixel_places, selection.region + 1, count));
+        map.invalidate();
+        before.invalidate();
+        after.invalidate();
+    }
+
+    Bundle position() {
+        Bundle state = new Bundle();
+        state.putInt("x", selection.x);
+        state.putInt("y", selection.y);
+        state.putInt("region", selection.region);
+        state.putBoolean("mask", selection.silhouette);
+        state.putInt("left", selection.left);
+        state.putInt("top", selection.top);
+        return state;
+    }
+}

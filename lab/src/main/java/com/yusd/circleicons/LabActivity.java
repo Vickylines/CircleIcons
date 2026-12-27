@@ -2,11 +2,8 @@ package com.yusd.circleicons;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Color;
 import android.graphics.Insets;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
-import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -40,6 +37,9 @@ public final class LabActivity extends Activity {
     private LinearLayout densityControls;
     private DensityPicker densities;
     private Button groupFix;
+    private ImageButton inspect;
+    private PixelDialog pixelDialog;
+    private Bundle restoreInspection;
     private View toneOptions;
     private final TextView[] desktopLabels = new TextView[2];
     private final TextView[] tintLabels = new TextView[2];
@@ -48,21 +48,17 @@ public final class LabActivity extends Activity {
     private ComparisonView launcher, notification;
     private TextView name, caption, feedback;
     private Button open, saveLauncher, saveGlyph, savePack;
-    private int ink, secondary, primary, surface, tint, onPrimary;
+    private LabViews ui;
     private boolean stackControls, wide, shallow;
     private int sampleSize;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        ink = getColor(R.color.ink);
-        secondary = getColor(R.color.secondary);
-        primary = getColor(R.color.primary);
-        surface = getColor(R.color.surface);
-        tint = getColor(R.color.tint);
-        onPrimary = getColor(R.color.primary_ink);
+        ui = new LabViews(this);
         session = (LabSession) getLastNonConfigurationInstance();
         if (session == null) session = new LabSession(getApplication());
         session.onChange = this::refresh;
+        if (state != null) restoreInspection = state.getBundle("inspection");
         ScrollView scroll = new ScrollView(this);
         scroll.setId(R.id.lab_scroll);
         scroll.setFillViewport(true);
@@ -72,7 +68,7 @@ public final class LabActivity extends Activity {
         // The current window can be narrower than the display after cutouts and side bars.
         LinearLayout body = new LinearLayout(this) {
             @Override protected void onMeasure(int widthSpec, int heightSpec) {
-                int available = Math.min(MeasureSpec.getSize(widthSpec), dp(wide ? 1060 : 600));
+                int available = Math.min(MeasureSpec.getSize(widthSpec), ui.dp(wide ? 1060 : 600));
                 super.onMeasure(MeasureSpec.makeMeasureSpec(available, MeasureSpec.EXACTLY), heightSpec);
             }
         };
@@ -83,7 +79,7 @@ public final class LabActivity extends Activity {
         if (wide) content = (int) ((content - 24) * .46f);
         stackControls = content < 208 * config.fontScale;
         sampleSize = shallow ? 48 : Math.max(48, Math.min(56, content / thumbnails.length));
-        body.setPadding(dp(margin), dp(shallow ? 6 : 15), dp(margin), dp(shallow ? 10 : 18));
+        body.setPadding(ui.dp(margin), ui.dp(shallow ? 6 : 15), ui.dp(margin), ui.dp(shallow ? 10 : 18));
         FrameLayout frame = new FrameLayout(this);
         frame.addView(body, new FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
         scroll.addView(frame, new ScrollView.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
@@ -96,11 +92,11 @@ public final class LabActivity extends Activity {
         }
         LinearLayout tools = body, display = body;
         if (wide) {
-            tools = vertical();
-            display = vertical();
+            tools = ui.vertical();
+            display = ui.vertical();
             body.addView(tools, new LinearLayout.LayoutParams(0, WRAP_CONTENT, .46f));
             LinearLayout.LayoutParams column = new LinearLayout.LayoutParams(0, WRAP_CONTENT, .54f);
-            column.setMarginStart(dp(24));
+            column.setMarginStart(ui.dp(24));
             body.addView(display, column);
         }
         header(tools);
@@ -108,7 +104,7 @@ public final class LabActivity extends Activity {
         comparisons(display);
         samples(tools);
         actions(tools);
-        if (shallow) add(tools, caption, 5);
+        if (shallow) ui.add(tools, caption, 5);
         setContentView(scroll);
         if (session.preview == null && !session.busy) {
             int index = state == null ? 0 : state.getInt("sample");
@@ -121,53 +117,46 @@ public final class LabActivity extends Activity {
     }
 
     private void header(LinearLayout body) {
-        LinearLayout row = horizontal();
-        LinearLayout title = vertical();
-        TextView brand = label("CIRCLEICONS", 11, primary, true);
+        LinearLayout row = ui.horizontal();
+        LinearLayout title = ui.vertical();
+        TextView brand = ui.label("CIRCLEICONS", 11, ui.primary, true);
         brand.setLetterSpacing(.16f);
         if (!shallow) title.addView(brand);
-        title.addView(label(getString(R.string.lab_name), shallow ? 21 : 26, ink, true));
+        title.addView(ui.label(getString(R.string.lab_name), shallow ? 21 : 26, ui.ink, true));
         if (stackControls) {
-            row = vertical();
+            row = ui.vertical();
             row.addView(title);
-        } else row.addView(title, weighted());
-        open = button(R.string.open, primary, tint);
+        } else row.addView(title, ui.weighted());
+        open = ui.button(R.string.open, ui.primary, ui.tint);
         open.setId(R.id.open);
         open.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_import, 0, 0, 0);
-        open.setCompoundDrawablePadding(dp(6));
+        open.setCompoundDrawablePadding(ui.dp(6));
         open.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), OPEN));
-        if (stackControls) add(row, open, 8);
+        if (stackControls) ui.add(row, open, 8);
         else row.addView(open);
-        add(body, row, 0);
+        ui.add(body, row, 0);
     }
 
     private void modes(LinearLayout body) {
-        LinearLayout row = horizontal();
+        LinearLayout row = ui.horizontal();
         row.setId(R.id.modes);
-        row.setBackground(shape(getColor(R.color.subtle), 24, 0));
+        row.setBackground(ui.shape(getColor(R.color.subtle), 24, 0));
         for (int i = 0; i < modes.length; i++) {
             boolean checking = i == 1;
-            Button option = button(checking ? R.string.review : R.string.preview, secondary, surface);
+            Button option = ui.button(checking ? R.string.review : R.string.preview, ui.secondary, ui.surface);
             modes[i] = option;
             option.setOnClickListener(v -> {
                 session.reviewing = checking;
                 refresh();
             });
-            row.addView(option, weighted());
+            row.addView(option, ui.weighted());
         }
-        add(body, row, shallow ? 6 : 13);
+        ui.add(body, row, shallow ? 6 : 13);
     }
 
     private CheckBox choice(int id) {
-        CheckBox option = new CheckBox(this);
-        option.setId(id);
-        option.setTextColor(primary);
-        option.setButtonTintList(ColorStateList.valueOf(primary));
-        option.setMinHeight(dp(48));
-        option.setTextSize(shallow ? 14 : 15);
-        option.setPaddingRelative(dp(6), dp(2), dp(4), dp(2));
-        option.setSaveEnabled(false);
+        CheckBox option = ui.check(id, shallow ? 14 : 15);
         option.setOnClickListener(v -> {
             if (id == R.id.fit_layer) session.fit = option.isChecked();
             else session.corrections.choose(option.isChecked());
@@ -207,27 +196,28 @@ public final class LabActivity extends Activity {
     }
 
     private void densityOptions(LinearLayout body) {
-        densityControls = vertical();
-        LinearLayout row = horizontal();
-        detailTitle = label("", 17, ink, true);
-        densities = new DensityPicker(this, density -> {
+        densityControls = ui.vertical();
+        LinearLayout row = ui.horizontal();
+        detailTitle = ui.label("", 17, ui.ink, true);
+        densities = new DensityPicker(this);
+        densities.onSelect(density -> {
             session.corrections.current = density;
             refresh();
         });
-        row.addView(shallow ? densities : detailTitle, weighted());
-        groupFix = button(R.string.undo_densities, primary, tint);
+        row.addView(shallow ? densities : detailTitle, ui.weighted());
+        groupFix = ui.button(R.string.undo_densities, ui.primary, ui.tint);
         groupFix.setId(R.id.apply_densities);
-        groupFix.setPadding(dp(10), dp(4), dp(10), dp(4));
+        groupFix.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
         groupFix.setOnClickListener(v -> {
             session.corrections.toggleBatch();
             refresh();
         });
         LinearLayout.LayoutParams end = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
-        end.setMarginStart(dp(6));
+        end.setMarginStart(ui.dp(6));
         row.addView(groupFix, end);
-        add(densityControls, row, 0);
-        if (!shallow) add(densityControls, densities, 6);
-        add(body, densityControls, shallow ? 3 : 10);
+        ui.add(densityControls, row, 0);
+        if (!shallow) ui.add(densityControls, densities, 6);
+        ui.add(body, densityControls, shallow ? 3 : 10);
     }
 
     private void reviewNotification(IconReview check) {
@@ -245,6 +235,7 @@ public final class LabActivity extends Activity {
         groupFix.setVisibility(choices.canUndo() || choices.remaining() > 0 ? View.VISIBLE : View.GONE);
         groupFix.setEnabled(!session.busy);
         notification.showDetail(tile);
+        inspect.setContentDescription(getString(R.string.pixel_open, bucket.side));
         tintLabels[0].setText(R.string.raw_thumbnail);
         tintLabels[1].setText(used ? R.string.applied
                 : glyph.improved() ? R.string.preview_fixed : R.string.preview_as_is);
@@ -264,57 +255,57 @@ public final class LabActivity extends Activity {
     }
 
     private void options(LinearLayout body, int title, int id, Button[] buttons, int... labels) {
-        LinearLayout row = stackControls ? vertical() : horizontal();
+        LinearLayout row = stackControls ? ui.vertical() : ui.horizontal();
         if (id == R.id.tones) toneOptions = row;
-        TextView heading = label(getString(title), 17, ink, true);
+        TextView heading = ui.label(getString(title), 17, ui.ink, true);
         if (stackControls) row.addView(heading);
-        else row.addView(heading, weighted());
-        LinearLayout choices = horizontal();
+        else row.addView(heading, ui.weighted());
+        LinearLayout choices = ui.horizontal();
         choices.setId(id);
-        choices.setBackground(shape(getColor(R.color.subtle), 24, 0));
+        choices.setBackground(ui.shape(getColor(R.color.subtle), 24, 0));
         for (int i = 0; i < buttons.length; i++) {
             int index = i;
-            Button option = buttons[i] = button(labels[i], secondary, surface);
-            option.setPadding(dp(10), 0, dp(10), 0);
+            Button option = buttons[i] = ui.button(labels[i], ui.secondary, ui.surface);
+            option.setPadding(ui.dp(10), 0, ui.dp(10), 0);
             option.setTextSize(13);
             option.setOnClickListener(v -> {
                 if (id == R.id.tones) session.tone = index;
                 else session.circular = index == 0;
                 refresh();
             });
-            if (stackControls) choices.addView(option, weighted());
+            if (stackControls) choices.addView(option, ui.weighted());
             else choices.addView(option);
         }
-        if (stackControls) add(row, choices, 5);
+        if (stackControls) ui.add(row, choices, 5);
         else row.addView(choices);
-        add(body, row, shallow ? 2 : 12);
+        ui.add(body, row, shallow ? 2 : 12);
     }
 
     private void finding(LinearLayout body, TextView report, CheckBox choice) {
         if (shallow) {
-            LinearLayout row = horizontal();
+            LinearLayout row = ui.horizontal();
             row.setBaselineAligned(false);
             row.addView(report, new LinearLayout.LayoutParams(0, WRAP_CONTENT, .42f));
             row.addView(choice, new LinearLayout.LayoutParams(0, WRAP_CONTENT, .58f));
-            add(body, row, 3);
+            ui.add(body, row, 3);
         } else {
-            add(body, report, 7);
-            add(body, choice, 0);
+            ui.add(body, report, 7);
+            ui.add(body, choice, 0);
         }
     }
 
     private void comparisons(LinearLayout body) {
         options(body, R.string.desktop, R.id.shapes, shapes, R.string.round, R.string.system);
-        LinearLayout plate = vertical();
-        plate.setBackground(shape(getColor(R.color.hero), 22, 0));
-        plate.setPadding(0, dp(4), 0, dp(shallow ? 5 : 13));
+        LinearLayout plate = ui.vertical();
+        plate.setBackground(ui.shape(getColor(R.color.hero), 22, 0));
+        plate.setPadding(0, ui.dp(4), 0, ui.dp(shallow ? 5 : 13));
         launcher = new ComparisonView(this);
         launcher.setLauncher();
         launcher.setId(R.id.launcher);
-        plate.addView(launcher, MATCH_PARENT, dp(shallow ? 70 : 132));
-        plate.addView(labels(R.string.source, R.string.adaptive, ink, desktopLabels));
-        add(body, plate, shallow ? 3 : 8);
-        layerReport = label("", 14, secondary, false);
+        plate.addView(launcher, MATCH_PARENT, ui.dp(shallow ? 70 : 132));
+        plate.addView(labels(R.string.source, R.string.adaptive, ui.ink, desktopLabels));
+        ui.add(body, plate, shallow ? 3 : 8);
+        layerReport = ui.label("", 14, ui.secondary, false);
         layerReport.setId(R.id.check_map);
         fit = choice(R.id.fit_layer);
         finding(body, layerReport, fit);
@@ -322,100 +313,108 @@ public final class LabActivity extends Activity {
         densityOptions(body);
 
         options(body, R.string.notification, R.id.tones, tones, R.string.moon, R.string.sun, R.string.wall);
-        statusPanel = vertical();
-        statusPanel.setPadding(0, dp(3), 0, dp(shallow ? 5 : 13));
+        statusPanel = ui.vertical();
+        statusPanel.setPadding(0, ui.dp(3), 0, ui.dp(shallow ? 5 : 13));
         notification = new ComparisonView(this);
         notification.setId(R.id.notification);
-        statusPanel.addView(notification, MATCH_PARENT, dp(87));
-        statusPanel.addView(labels(R.string.before, R.string.after, ink, tintLabels));
-        add(body, statusPanel, shallow ? 4 : 8);
-        detailReport = label("", 14, secondary, false);
+        FrameLayout stage = new FrameLayout(this);
+        stage.addView(notification, MATCH_PARENT, ui.dp(87));
+        inspect = new ImageButton(this);
+        inspect.setId(R.id.inspect_pixels);
+        inspect.setImageResource(R.drawable.ic_magnify);
+        inspect.setBackground(ui.touch(Color.TRANSPARENT, 24, 0));
+        inspect.setOnClickListener(v -> openPixels(null));
+        stage.addView(inspect, new FrameLayout.LayoutParams(ui.dp(48), ui.dp(48), Gravity.CENTER));
+        ui.add(statusPanel, stage, 0);
+        statusPanel.addView(labels(R.string.before, R.string.after, ui.ink, tintLabels));
+        ui.add(body, statusPanel, shallow ? 4 : 8);
+        detailReport = ui.label("", 14, ui.secondary, false);
         detailReport.setId(R.id.check_detail);
         correct = choice(R.id.correct_small);
         finding(body, detailReport, correct);
     }
 
     private LinearLayout labels(int left, int right, int color, TextView[] refs) {
-        LinearLayout row = horizontal();
+        LinearLayout row = ui.horizontal();
         row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         for (int i = 0; i < 2; i++) {
-            TextView title = label(getString(i == 0 ? left : right), 13, color, false);
+            TextView title = ui.label(getString(i == 0 ? left : right), 13, color, false);
             title.setGravity(Gravity.CENTER);
-            row.addView(title, weighted());
+            row.addView(title, ui.weighted());
             refs[i] = title;
         }
         return row;
     }
 
     private void samples(LinearLayout body) {
-        LinearLayout titles = horizontal();
-        titles.addView(label(getString(R.string.choose), 17, ink, true), weighted());
-        name = label("", 14, primary, true);
+        LinearLayout titles = ui.horizontal();
+        titles.addView(ui.label(getString(R.string.choose), 17, ui.ink, true), ui.weighted());
+        name = ui.label("", 14, ui.primary, true);
         titles.addView(name);
-        add(body, titles, shallow ? 7 : 18);
+        ui.add(body, titles, shallow ? 7 : 18);
         HorizontalScrollView strip = new HorizontalScrollView(this);
         strip.setHorizontalScrollBarEnabled(false);
         strip.setFillViewport(true);
-        LinearLayout row = horizontal();
+        LinearLayout row = ui.horizontal();
         row.setId(R.id.samples);
         for (int i = 0; i < examples.length; i++) {
             Samples sample = examples[i];
             ImageButton option = thumbnails[i] = new ImageButton(this);
             option.setContentDescription(getString(sample.title));
             option.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            option.setImageBitmap(sample.draw(dp(42)));
-            option.setPadding(dp(7), dp(7), dp(7), dp(7));
+            option.setImageBitmap(sample.draw(ui.dp(42)));
+            option.setPadding(ui.dp(7), ui.dp(7), ui.dp(7), ui.dp(7));
             option.setOnClickListener(v -> session.load(sample, null));
             FrameLayout slot = new FrameLayout(this);
-            int side = dp(Math.min(sampleSize, 54));
+            int side = ui.dp(Math.min(sampleSize, 54));
             slot.addView(option, new FrameLayout.LayoutParams(side, side, Gravity.CENTER));
-            row.addView(slot, new LinearLayout.LayoutParams(dp(sampleSize), dp(58), 1f));
+            row.addView(slot, new LinearLayout.LayoutParams(ui.dp(sampleSize), ui.dp(58), 1f));
         }
         strip.addView(row, new HorizontalScrollView.LayoutParams(WRAP_CONTENT, WRAP_CONTENT));
-        add(body, strip, shallow ? 3 : 8);
-        caption = label("", 14, secondary, false);
-        caption.setLineSpacing(dp(2), 1);
+        ui.add(body, strip, shallow ? 3 : 8);
+        caption = ui.label("", 14, ui.secondary, false);
+        caption.setLineSpacing(ui.dp(2), 1);
         caption.setMinLines(2);
-        if (!shallow) add(body, caption, 7);
+        if (!shallow) ui.add(body, caption, 7);
     }
 
     private void actions(LinearLayout body) {
-        LinearLayout row = horizontal();
+        LinearLayout row = ui.horizontal();
         row.setBaselineAligned(false);
-        saveLauncher = button(R.string.save_icon, primary, tint);
+        saveLauncher = ui.button(R.string.save_icon, ui.primary, ui.tint);
         saveLauncher.setId(R.id.save_launcher);
         saveLauncher.setOnClickListener(v -> save(ExportKind.LAUNCHER));
-        saveGlyph = button(R.string.save_glyph, primary, tint);
+        saveGlyph = ui.button(R.string.save_glyph, ui.primary, ui.tint);
         saveGlyph.setId(R.id.save_notification);
         saveGlyph.setOnClickListener(v -> save(ExportKind.NOTIFICATION));
         if (stackControls) {
-            row = vertical();
-            add(row, saveLauncher, 0);
-            add(row, saveGlyph, 8);
+            row = ui.vertical();
+            ui.add(row, saveLauncher, 0);
+            ui.add(row, saveGlyph, 8);
         } else {
             row.addView(saveLauncher, new LinearLayout.LayoutParams(0, MATCH_PARENT, 1f));
             LinearLayout.LayoutParams next = new LinearLayout.LayoutParams(0, MATCH_PARENT, 1f);
-            next.setMarginStart(dp(10));
+            next.setMarginStart(ui.dp(10));
             row.addView(saveGlyph, next);
         }
-        add(body, row, shallow ? 3 : 13);
-        savePack = button(R.string.save_pack, onPrimary, primary);
+        ui.add(body, row, shallow ? 3 : 13);
+        savePack = ui.button(R.string.save_pack, ui.onPrimary, ui.primary);
         savePack.setId(R.id.save_pack);
         savePack.setOnClickListener(v -> save(ExportKind.ANDROID));
-        add(body, savePack, shallow ? 5 : 8);
-        feedback = label("", 12, secondary, false);
+        ui.add(body, savePack, shallow ? 5 : 8);
+        feedback = ui.label("", 12, ui.secondary, false);
         feedback.setId(R.id.feedback);
         feedback.setGravity(Gravity.CENTER);
         feedback.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        add(body, feedback, 9);
+        ui.add(body, feedback, 9);
     }
 
     private void highlight(Button[] group, int current) {
         for (int i = 0; i < group.length; i++) {
             boolean active = i == current;
             group[i].setSelected(active);
-            group[i].setTextColor(active ? onPrimary : secondary);
-            group[i].setBackground(touch(active ? primary : getColor(R.color.subtle), 24, 0));
+            group[i].setTextColor(active ? ui.onPrimary : ui.secondary);
+            group[i].setBackground(ui.touch(active ? ui.primary : getColor(R.color.subtle), 24, 0));
         }
     }
 
@@ -434,23 +433,25 @@ public final class LabActivity extends Activity {
         detailReport.setVisibility(visibility);
         fit.setVisibility(View.GONE);
         correct.setVisibility(View.GONE);
-        int desired = dp(shallow ? 66 : checking ? 114 : 87);
+        int desired = ui.dp(shallow ? 66 : checking ? 114 : 87);
         // Leave enough vertical space for the zoom and the 1:1 reference on mdpi screens.
-        if (checking) desired = Math.max(desired, 3 * session.corrections.current.side + dp(16));
+        if (checking) desired = Math.max(desired, 3 * session.corrections.current.side + ui.dp(16));
         notification.getLayoutParams().height = desired;
         notification.requestLayout();
-        statusPanel.setBackground(shape(ComparisonView.BACKGROUNDS[tone], 22,
+        statusPanel.setBackground(ui.shape(ComparisonView.BACKGROUNDS[tone], 22,
                 tone == 1 ? getColor(R.color.line) : 0));
         for (TextView text : tintLabels) text.setTextColor(ComparisonView.FOREGROUNDS[tone]);
         for (int i = 0; i < examples.length; i++) {
             boolean active = examples[i] == session.selected;
             ImageButton button = thumbnails[i];
             button.setSelected(active);
-            button.setBackground(touch(active ? tint : getColor(R.color.subtle), 14, active ? primary : 0));
+            button.setBackground(ui.touch(active ? ui.tint : getColor(R.color.subtle), 14, active ? ui.primary : 0));
             button.setEnabled(session.message != R.string.saving);
         }
         open.setEnabled(!session.busy);
         IconPreview result = session.preview;
+        inspect.setVisibility(checking && result != null ? View.VISIBLE : View.GONE);
+        inspect.setEnabled(!session.busy);
         for (Button button : new Button[]{saveLauncher, saveGlyph, savePack}) {
             button.setEnabled(!session.busy && result != null);
             button.setAlpha(button.isEnabled() ? 1f : .55f);
@@ -458,8 +459,13 @@ public final class LabActivity extends Activity {
         if (result != null) {
             Samples sample = session.selected;
             name.setText(sample != null ? sample.title : R.string.imported);
-            if (checking) review(result);
-            else {
+            if (checking) {
+                review(result);
+                if (!session.busy && restoreInspection != null) {
+                    openPixels(restoreInspection);
+                    restoreInspection = null;
+                }
+            } else {
                 desktopLabels[0].setText(R.string.source);
                 desktopLabels[1].setText(session.circular ? R.string.rounded : R.string.adaptive);
                 tintLabels[0].setText(R.string.before);
@@ -471,6 +477,24 @@ public final class LabActivity extends Activity {
         }
         if (session.message != 0) feedback.setText(session.message);
         else if (result != null) feedback.setText(getString(R.string.done, result.coverage, getString(result.explanation)));
+    }
+
+    PixelDialog inspector() {
+        return pixelDialog;
+    }
+
+    private void openPixels(Bundle position) {
+        NotificationChoices choices = session.corrections;
+        boolean used = choices.used(choices.current);
+        NotificationTile tile = session.preview.review.notifications.get(choices.current);
+        pixelDialog = new PixelDialog(this, tile, used, () -> {
+            choices.choose(!used);
+            refresh();
+        }, position);
+        pixelDialog.setOnDismissListener(dialog -> {
+            if (dialog == pixelDialog) pixelDialog = null;
+        });
+        pixelDialog.show();
     }
 
     private void save(ExportKind kind) {
@@ -501,6 +525,8 @@ public final class LabActivity extends Activity {
         state.putBoolean("reviewing", session.reviewing);
         state.putBoolean("fit", session.fit);
         session.corrections.save(state);
+        if (pixelDialog != null && pixelDialog.isShowing()) state.putBundle("inspection", pixelDialog.position());
+        else if (restoreInspection != null) state.putBundle("inspection", restoreInspection);
         state.putParcelable("input", session.input);
         if (session.selected != null) state.putInt("sample", session.selected.ordinal());
         super.onSaveInstanceState(state);
@@ -512,70 +538,8 @@ public final class LabActivity extends Activity {
 
     @Override protected void onDestroy() {
         session.onChange = null;
+        if (pixelDialog != null) pixelDialog.dismiss();
         if (!isChangingConfigurations()) session.close();
         super.onDestroy();
-    }
-
-    private void add(LinearLayout parent, View child, int top) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT);
-        params.topMargin = dp(top);
-        parent.addView(child, params);
-    }
-
-    private LinearLayout.LayoutParams weighted() {
-        return new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f);
-    }
-
-    private LinearLayout horizontal() {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        return row;
-    }
-
-    private LinearLayout vertical() {
-        LinearLayout column = new LinearLayout(this);
-        column.setOrientation(LinearLayout.VERTICAL);
-        return column;
-    }
-
-    private TextView label(String value, int size, int color, boolean strong) {
-        TextView label = new TextView(this);
-        label.setText(value);
-        label.setTextSize(size);
-        label.setTextColor(color);
-        label.setIncludeFontPadding(false);
-        if (strong) label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        return label;
-    }
-
-    private Button button(int title, int color, int background) {
-        Button button = new Button(this, null, android.R.attr.borderlessButtonStyle);
-        button.setText(title);
-        button.setAllCaps(false);
-        button.setTextColor(color);
-        button.setTextSize(14);
-        button.setMinWidth(dp(48));
-        button.setMinimumWidth(dp(48));
-        button.setMinHeight(dp(48));
-        button.setPadding(dp(14), dp(8), dp(14), dp(8));
-        button.setStateListAnimator(null);
-        button.setBackground(touch(background, 24, 0));
-        return button;
-    }
-
-    private GradientDrawable shape(int color, int radius, int stroke) {
-        GradientDrawable fill = new GradientDrawable();
-        fill.setColor(color);
-        fill.setCornerRadius(dp(radius));
-        if (stroke != 0) fill.setStroke(dp(2), stroke);
-        return fill;
-    }
-
-    private RippleDrawable touch(int color, int radius, int stroke) {
-        return new RippleDrawable(ColorStateList.valueOf(0x3281bbab), shape(color, radius, stroke), null);
-    }
-
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 }

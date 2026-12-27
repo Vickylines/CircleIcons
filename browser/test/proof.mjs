@@ -54,7 +54,17 @@ function compareGlyph(master, small, side) {
   const count=renderer.locateRegions(changes.subarray(0,small.length),small,sample,points);
   compareInts([count]);
   compareInts(points.subarray(0,count));
-  for (let i=0;i<count;i++) assert.ok(changes[points[i]]);
+  assert.equal(new Set(points.subarray(0,count)).size,count);
+  for (const i of points.subarray(0,count)) {
+    if (changes[i]) continue;
+    assert.notEqual(small[i] & 128,sample[i] & 128);
+    const x=i%side, y=Math.floor(i/side);
+    let adjacent=false;
+    for (let row=Math.max(y-1,0);row<=Math.min(y+1,side-1);row++)
+      for (let col=Math.max(x-1,0);col<=Math.min(x+1,side-1);col++)
+        if (changes[row*side+col]) adjacent=true;
+    assert.ok(adjacent,'An edge must touch the original highlighted region');
+  }
   const inspector=renderer.inspectGlyph(master,side);
   for (const [raster,slot] of [[small,0],[sample,1],[small,0]]) {
     const flags=new Int8Array(small.length), counts=new Int32Array(7);

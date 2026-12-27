@@ -28,7 +28,8 @@ android {
 dependencies {
     implementation project(':rendering')
     implementation 'androidx.exifinterface:exifinterface:1.4.2'
-    compileOnly 'androidx.annotation:annotation:1.8.1'
+    // Use the annotation version already selected by ExifInterface at runtime.
+    compileOnly 'androidx.annotation:annotation'
     androidTestImplementation 'androidx.test:runner:1.7.0'
     androidTestImplementation 'junit:junit:4.13.2'
 }

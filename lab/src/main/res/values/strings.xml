@@ -65,10 +65,33 @@
     <string name="check_lines">Gaps in fine lines %1$d → %2$d px.</string>
     <string name="apply_densities">Fix %1$d</string>
     <string name="undo_densities">Undo group</string>
-    <string name="density_status">%1$d pixels, %2$s, %3$s</string>
-    <string name="pixel_width">%1$d px</string>
+    <string name="density_status">%1$d px, %2$s, %3$s</string>
+    <string name="pixel_width">%1$d\u00a0px</string>
     <string name="suggestion">Fix available</string>
     <string name="consistent">Matches the original</string>
     <string name="difference">Differences found</string>
     <string name="short_width" translatable="false">%1$d</string>
+    <string name="pixel_check">Pixels</string>
+    <string name="pixel_open">Inspect the %1$d px icon</string>
+    <string name="pixel_close">Close</string>
+    <string name="pixel_point">X %1$d\u2003Y %2$d</string>
+    <string name="pixel_old">Original %1$d\u00a0/\u00a0255</string>
+    <string name="pixel_new">Preview %1$d\u00a0/\u00a0255</string>
+    <string name="pixel_hint">Drag the icon. Tap a cell to compare opacity.</string>
+    <string name="pixel_map">Move the inspection window</string>
+    <string name="pixel_places">%1$d / %2$d</string>
+    <string name="pixel_next">Next</string>
+    <string name="pixel_prev">Previous</string>
+    <string name="pixel_back">Locate difference</string>
+    <string name="pixel_accept">Use the %1$d px fix</string>
+    <string name="pixel_withdraw">Revert the %1$d px fix</string>
+    <string name="pixel_thin">Gap in a thin line</string>
+    <string name="pixel_lost">Merged or missing stroke</string>
+    <string name="pixel_closed">Merged or closed hole</string>
+    <string name="pixel_extra">Extra contour</string>
+    <string name="pixel_changed">Opacity changes</string>
+    <string name="pixel_equal">Same opacity</string>
+    <string name="pixel_edge">Contour edge changes</string>
+    <string name="pixel_mask">Mask ≥ 128</string>
+    <string name="pixel_mask_label">Show only pixels with an opacity of 128 or above</string>
 </resources>

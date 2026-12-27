@@ -16,7 +16,7 @@ import java.util.function.Consumer;
 final class DensityPicker extends LinearLayout {
     private final Step[] buttons = new Step[Density.values().length];
 
-    DensityPicker(Context context, Consumer<Density> select) {
+    public DensityPicker(Context context) {
         super(context);
         setId(R.id.densities);
         setOrientation(HORIZONTAL);
@@ -25,9 +25,12 @@ final class DensityPicker extends LinearLayout {
         setBackgroundResource(R.drawable.density_track);
         for (Density d : Density.values()) {
             Step button = buttons[d.ordinal()] = new Step(context, d);
-            button.setOnClickListener(v -> select.accept(d));
             addView(button, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
         }
+    }
+
+    void onSelect(Consumer<Density> select) {
+        for (Density d : Density.values()) buttons[d.ordinal()].setOnClickListener(v -> select.accept(d));
     }
 
     void update(IconReview review, NotificationChoices choices, boolean busy) {

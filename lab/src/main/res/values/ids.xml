@@ -17,4 +17,19 @@
     <item type="id" name="check_detail" />
     <item type="id" name="densities" />
     <item type="id" name="apply_densities" />
+    <item type="id" name="inspect_pixels" />
+    <item type="id" name="inspection_root" />
+    <item type="id" name="pixel_map" />
+    <item type="id" name="pixel_before" />
+    <item type="id" name="pixel_after" />
+    <item type="id" name="pixel_coords" />
+    <item type="id" name="pixel_before_alpha" />
+    <item type="id" name="pixel_after_alpha" />
+    <item type="id" name="pixel_region" />
+    <item type="id" name="pixel_next" />
+    <item type="id" name="pixel_prev" />
+    <item type="id" name="pixel_apply" />
+    <item type="id" name="pixel_done" />
+    <item type="id" name="pixel_reason" />
+    <item type="id" name="pixel_mask" />
 </resources>
