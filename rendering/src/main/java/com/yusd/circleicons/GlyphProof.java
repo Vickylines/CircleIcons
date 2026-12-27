@@ -1,10 +1,10 @@
 package com.yusd.circleicons;
 
-import static com.yusd.circleicons.GlyphDetail.SIZE;
+import static com.yusd.circleicons.GlyphDetail.MDPI;
 import static com.yusd.circleicons.GlyphDetail.SOURCE;
 
 /**
- * Keep the native downsizer's 24 px result when its structure survives.
+ * Keep the native downsizer's result when its structure survives.
  * Search only on demand. The 256 px master and other density buckets are immutable.
  */
 final class GlyphProof {
@@ -17,9 +17,10 @@ final class GlyphProof {
     final int delta;
 
     GlyphProof(byte[] master, byte[] exported) {
-        if (master.length != AREA || exported.length != SIZE * SIZE)
-            throw new IllegalArgumentException("Expected a 256 px master and a 24 px export");
-        GlyphDetail detail = new GlyphDetail(master);
+        int side = (int) Math.sqrt(exported.length);
+        if (master.length != AREA || side * side != exported.length || side < MDPI || side > 4 * MDPI)
+            throw new IllegalArgumentException("Expected a 256 px master and a square 24 to 96 px export");
+        GlyphDetail detail = new GlyphDetail(master, side);
         parts = detail.source.parts;
         holes = detail.source.holes;
         before = detail.read(exported);
@@ -29,7 +30,7 @@ final class GlyphProof {
             delta = 0;
             return;
         }
-        byte[] reference = average(master);
+        byte[] reference = average(master, side);
         Search search = new Search(detail, exported, reference, before);
         boolean isolated = before.unmatched() + before.thin == 1;
         if (isolated) search.repairEdges(reference);
@@ -57,21 +58,21 @@ final class GlyphProof {
     }
 
     /** Exact pixel overlap in a common integer grid. Each output pixel has area 256^2. */
-    static byte[] average(byte[] master) {
-        byte[] out = new byte[SIZE * SIZE];
-        for (int y = 0; y < SIZE; y++) {
+    static byte[] average(byte[] master, int side) {
+        byte[] out = new byte[side * side];
+        for (int y = 0; y < side; y++) {
             int y0 = y * SOURCE, y1 = y0 + SOURCE;
-            for (int x = 0; x < SIZE; x++) {
+            for (int x = 0; x < side; x++) {
                 int x0 = x * SOURCE, x1 = x0 + SOURCE;
                 int total = 0;
-                for (int j = y0 / SIZE; j * SIZE < y1; j++) {
-                    int dy = Math.min(y1, (j + 1) * SIZE) - Math.max(y0, j * SIZE);
-                    for (int i = x0 / SIZE; i * SIZE < x1; i++) {
-                        int dx = Math.min(x1, (i + 1) * SIZE) - Math.max(x0, i * SIZE);
+                for (int j = y0 / side; j * side < y1; j++) {
+                    int dy = Math.min(y1, (j + 1) * side) - Math.max(y0, j * side);
+                    for (int i = x0 / side; i * side < x1; i++) {
+                        int dx = Math.min(x1, (i + 1) * side) - Math.max(x0, i * side);
                         total += dx * dy * (master[j * SOURCE + i] & 255);
                     }
                 }
-                out[y * SIZE + x] = (byte) ((total + AREA / 2) / AREA);
+                out[y * side + x] = (byte) ((total + AREA / 2) / AREA);
             }
         }
         return out;
@@ -143,10 +144,11 @@ final class GlyphProof {
         }
 
         private boolean nearIssue(int i) {
-            int x = i % SIZE, y = i / SIZE;
-            for (int row = Math.max(0, y - 1); row <= Math.min(y + 1, SIZE - 1); row++) {
-                for (int col = Math.max(0, x - 1); col <= Math.min(x + 1, SIZE - 1); col++) {
-                    if (best.flags[row * SIZE + col] != 0) return true;
+            int side = detail.side;
+            int x = i % side, y = i / side;
+            for (int row = Math.max(0, y - 1); row <= Math.min(y + 1, side - 1); row++) {
+                for (int col = Math.max(0, x - 1); col <= Math.min(x + 1, side - 1); col++) {
+                    if (best.flags[row * side + col] != 0) return true;
                 }
             }
             return false;

@@ -8,6 +8,7 @@ const fill = (n, fn) => Int8Array.from({length:n*n}, (_,p)=>fn(p%n,Math.floor(p/
 const raw = a => Buffer.from(a.buffer,a.byteOffset,a.byteLength);
 let seed = 432;
 const byte = () => (seed = Math.imul(seed,1664525) + 1013904223 | 0) >>> 24;
+const sides = [24,36,48,72,96];
 const cases = Array.from({length:32},(_,n)=>{
   const width = n % 9 + 2;
   const master = fill(256,(x,y)=>{
@@ -20,15 +21,16 @@ const cases = Array.from({length:32},(_,n)=>{
     const arm = x>=180 && x<230 && y>=99 && y<99+width;
     return (center && !hole) || dot || arm ? 255 : 0;
   });
-  const small = fill(24,(x,y)=>master[Math.floor((y+.5)*256/24)*256+Math.floor((x+.5)*256/24)]);
+  const tiles = sides.map(side=>fill(side,(x,y)=>
+    master[Math.floor((y+.5)*256/side)*256+Math.floor((x+.5)*256/side)]));
   const foreground = fill(432,(x,y)=>Math.hypot(x-215.5,y-215.5)<n*8 ? byte() : 0);
   const mask = fill(432,(x,y)=>Math.min(255,Math.max(0,Math.round(255*(144.5-Math.hypot(x-215.5,y-215.5))))));
-  return {master,small,foreground,mask};
+  return {master,tiles,foreground,mask};
 });
 const oracle = spawnSync('java',['-cp',['main','test'].map(v=>'build/classes/java/'+v).join(delimiter),
   'com.yusd.circleicons.ProofOracle'],{
   cwd:fileURLToPath(new URL('..',import.meta.url)),maxBuffer:32*1024*1024,
-  input:Buffer.concat([Buffer.from([cases.length]),...cases.flatMap(c=>Object.values(c).map(raw))]),
+  input:Buffer.concat([Buffer.from([cases.length]),...cases.flatMap(c=>[c.master,...c.tiles,c.foreground,c.mask].map(raw))]),
 });
 assert.equal(oracle.status,0, String(oracle.stderr));
 let offset = 0, improved = 0;
@@ -42,19 +44,19 @@ const compareBytes = a => {
     ', byte '+original.findIndex((v,i)=>v!==expected[i]));
   offset += a.byteLength;
 };
-for (const {master,small,foreground,mask} of cases) {
-  const sample = small.slice(), changes = new Int8Array(2*24*24), glyph = new Int32Array(17);
+function compareGlyph(master, small, side) {
+  const sample = small.slice(), changes = new Int8Array(2*small.length), glyph = new Int32Array(17);
   renderer.proofGlyph(master,sample,changes,glyph);
   compareInts(glyph);
   compareBytes(sample);
   compareBytes(changes);
-  const inspector=renderer.inspectGlyph(master);
+  const inspector=renderer.inspectGlyph(master,side);
   for (const [raster,slot] of [[small,0],[sample,1],[small,0]]) {
-    const flags=new Int8Array(576), counts=new Int32Array(7);
+    const flags=new Int8Array(small.length), counts=new Int32Array(7);
     const copy=raster.slice();
     inspector(raster,flags,counts);
     assert.deepEqual(counts,glyph.subarray(3+slot*7,10+slot*7));
-    assert.deepEqual(flags,changes.subarray(slot*576,slot*576+576));
+    assert.deepEqual(flags,changes.subarray(slot*small.length,slot*small.length+small.length));
     assert.deepEqual(raster,copy);
   }
   if (glyph[2]) {
@@ -68,6 +70,10 @@ for (const {master,small,foreground,mask} of cases) {
     const cost = sample.reduce((sum,a,i)=>sum+Math.abs((a&255)-(small[i]&255)),0);
     assert.equal(glyph[2],cost);
   } else assert.deepEqual(sample,small);
+}
+
+for (const {master,tiles,foreground,mask} of cases) {
+  for (const [i,tile] of tiles.entries()) compareGlyph(master,tile,sides[i]);
 
   const flags = new Int8Array(432*432), info = new Int32Array(4);
   renderer.measureMask(foreground,mask,flags,info);
@@ -88,4 +94,5 @@ for (const {master,small,foreground,mask} of cases) {
 }
 assert.ok(improved>0);
 assert.equal(offset,oracle.stdout.length);
-console.log(cases.length+' JVM/browser proofs matched, '+offset+' bytes; '+improved+' improved 24 px assets.');
+console.log((cases.length*sides.length)+' notification proofs and '+cases.length+
+  ' launcher masks matched JVM/TeaVM, '+offset+' bytes, '+improved+' improved notifications.');

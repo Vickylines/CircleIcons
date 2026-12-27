@@ -57,7 +57,7 @@ final class ResourcePack {
             case LAUNCHER:
                 return Bitmap.createScaledBitmap(desktop, size, size, true);
             case NOTIFICATION:
-                if (size == GlyphDetail.SIZE) return small.copy(Bitmap.Config.ARGB_8888, false);
+                if (size == GlyphDetail.MDPI) return small.copy(Bitmap.Config.ARGB_8888, false);
                 return Bitmap.createScaledBitmap(source.glyph, size, size, true);
             case BACKGROUND:
                 return IconPreview.render(source.layers.getBackground(), size);

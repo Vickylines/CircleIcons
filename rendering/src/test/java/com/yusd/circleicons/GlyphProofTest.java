@@ -25,11 +25,11 @@ public final class GlyphProofTest {
         byte[] source = canvas();
         for (int value : new int[]{0, 1, 87, 127, 128, 254, 255}) {
             Arrays.fill(source, (byte) value);
-            for (byte a : GlyphProof.average(source)) assertEquals(value, a & 255);
+            for (byte a : GlyphProof.average(source, 24)) assertEquals(value, a & 255);
         }
         source = canvas();
         box(source, 0, 0, 16, 256, 255);
-        byte[] avg = GlyphProof.average(source);
+        byte[] avg = GlyphProof.average(source, 24);
         for (int i = 0; i < 24; i++) {
             assertEquals(255, avg[i * 24] & 255);
             assertEquals(128, avg[i * 24 + 1] & 255);
@@ -103,7 +103,7 @@ public final class GlyphProofTest {
         box(source, 22, 96, 160, 120, 255);
         box(source, 55, 120, 7, 6, 0);
         box(source, 205, 77, 7, 6, 255);
-        byte[] thumbnail = GlyphProof.average(source);
+        byte[] thumbnail = GlyphProof.average(source, 24);
         GlyphProof proof = new GlyphProof(source, thumbnail);
         assertEquals(1, proof.before.lost);
         assertEquals(1, proof.before.closed);
@@ -119,7 +119,7 @@ public final class GlyphProofTest {
             Arrays.fill(source, (byte) polarity);
             box(source, 50, 32, 96, 31, 255 - polarity);
             box(source, 50, 66, 96, 31, 255 - polarity);
-            byte[] small = GlyphProof.average(source);
+            byte[] small = GlyphProof.average(source, 24);
             GlyphDetail detail = new GlyphDetail(source);
             assertEquals(1,detail.read(small).unmatched());
             for (boolean side : new boolean[]{false,true}) {
@@ -136,7 +136,7 @@ public final class GlyphProofTest {
         byte[] source = canvas();
         box(source, 50, 72, 112, 112, 255);
         box(source, 160, 117, 70, 4, 255);
-        GlyphProof proof = new GlyphProof(source, GlyphProof.average(source));
+        GlyphProof proof = new GlyphProof(source, GlyphProof.average(source, 24));
         assertEquals(0, proof.before.unmatched());
         assertTrue(proof.before.thin > 0);
         assertTrue(proof.after.thin < proof.before.thin);
@@ -148,7 +148,7 @@ public final class GlyphProofTest {
             byte[] source = canvas();
             Arrays.fill(source, (byte) a);
             source[33500] = (byte) (255 - a);
-            byte[] small = GlyphProof.average(source);
+            byte[] small = GlyphProof.average(source, 24);
             GlyphProof p = new GlyphProof(source,small);
             assertEquals(0, p.delta);
             assertFalse(p.improved());
@@ -166,7 +166,7 @@ public final class GlyphProofTest {
                 box(source, r.nextInt(205), r.nextInt(205), 1 + r.nextInt(50), 1 + r.nextInt(50),
                         r.nextInt(3) == 0 ? 0 : 255);
             byte[] original = source.clone();
-            byte[] small = GlyphProof.average(source);
+            byte[] small = GlyphProof.average(source, 24);
             int amount = 0;
             for (byte a : small) amount += a & 255;
             byte[] copy = small.clone();
@@ -191,6 +191,6 @@ public final class GlyphProofTest {
         GlyphDetail d = new GlyphDetail(source);
         assertEquals(1,d.source.parts);
         assertEquals(0,d.source.holes);
-        assertEquals(0,d.read(GlyphProof.average(source)).closed);
+        assertEquals(0,d.read(GlyphProof.average(source, 24)).closed);
     }
 }

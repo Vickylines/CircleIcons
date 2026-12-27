@@ -23,13 +23,13 @@ final class IconReview {
     final int scale;
 
     IconReview(Resources resources, IconPreview source) {
-        thumbnail = Bitmap.createScaledBitmap(source.glyph, GlyphDetail.SIZE, GlyphDetail.SIZE, true);
+        thumbnail = Bitmap.createScaledBitmap(source.glyph, GlyphDetail.MDPI, GlyphDetail.MDPI, true);
         glyph = new GlyphProof(alpha(source.glyph), alpha(thumbnail));
         suggested = glyph.improved() ? white(glyph.output) : thumbnail;
         marked = thumbnail.copy(Bitmap.Config.ARGB_8888, true);
         for (int i = 0; i < glyph.before.flags.length; i++) {
             int flag = glyph.before.flags[i];
-            if (flag != 0) marked.setPixel(i % GlyphDetail.SIZE, i / GlyphDetail.SIZE,
+            if (flag != 0) marked.setPixel(i % GlyphDetail.MDPI, i / GlyphDetail.MDPI,
                     (flag & GlyphDetail.EXTRA) == 0 ? 0xffffb14e : 0xffe87841);
         }
 
@@ -140,6 +140,6 @@ final class IconReview {
     private static Bitmap white(byte[] alpha) {
         int[] pixels = new int[alpha.length];
         for (int i = 0; i < alpha.length; i++) pixels[i] = (alpha[i] << 24) | 0xffffff;
-        return Bitmap.createBitmap(pixels, GlyphDetail.SIZE, GlyphDetail.SIZE, Bitmap.Config.ARGB_8888);
+        return Bitmap.createBitmap(pixels, GlyphDetail.MDPI, GlyphDetail.MDPI, Bitmap.Config.ARGB_8888);
     }
 }

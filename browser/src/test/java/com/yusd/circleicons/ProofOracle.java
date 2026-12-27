@@ -22,23 +22,26 @@ public final class ProofOracle {
         DataInputStream in = new DataInputStream(new BufferedInputStream(System.in));
         DataOutputStream out = new DataOutputStream(new BufferedOutputStream(System.out));
         int cases = in.readUnsignedByte();
-        byte[] master = new byte[256 * 256], thumbnail = new byte[24 * 24];
+        byte[] master = new byte[256 * 256];
         byte[] fg = new byte[432 * 432], mask = new byte[fg.length], flags = new byte[fg.length];
         for (int i = 0; i < cases; i++) {
             in.readFully(master);
-            in.readFully(thumbnail);
+            for (int side : new int[] {24, 36, 48, 72, 96}) {
+                byte[] thumbnail = new byte[side * side];
+                in.readFully(thumbnail);
+                GlyphProof glyph = new GlyphProof(master, thumbnail);
+                out.writeInt(glyph.parts);
+                out.writeInt(glyph.holes);
+                out.writeInt(glyph.delta);
+                counters(out, glyph.before);
+                counters(out, glyph.after);
+                out.write(glyph.output);
+                out.write(glyph.before.flags);
+                out.write(glyph.after.flags);
+            }
             in.readFully(fg);
             in.readFully(mask);
-            GlyphProof glyph = new GlyphProof(master, thumbnail);
             MaskProof launcher = new MaskProof(fg, mask, flags);
-            out.writeInt(glyph.parts);
-            out.writeInt(glyph.holes);
-            out.writeInt(glyph.delta);
-            counters(out, glyph.before);
-            counters(out, glyph.after);
-            out.write(glyph.output);
-            out.write(glyph.before.flags);
-            out.write(glyph.after.flags);
             out.writeInt(launcher.ink);
             out.writeInt(launcher.outside);
             out.writeInt(launcher.clipped);

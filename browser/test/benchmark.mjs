@@ -36,7 +36,7 @@ try {
       return [counters,flags];
     };
     for (const {master,frames} of cases) {
-      const inspect=inspectGlyph(master);
+      const inspect=inspectGlyph(master,24);
       for (const frame of frames) {
         const expected=full(master,frame), actual=incremental(inspect,frame);
         for (let i=0;i<2;i++) {
@@ -47,7 +47,7 @@ try {
     function trial(reuse) {
       const begin=performance.now();
       for (const {master,frames} of cases) {
-        const inspect=reuse && inspectGlyph(master);
+        const inspect=reuse && inspectGlyph(master,24);
         for (const image of frames) {
           if (reuse) incremental(inspect,image);
           else full(master,image);

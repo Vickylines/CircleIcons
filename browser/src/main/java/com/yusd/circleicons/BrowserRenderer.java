@@ -33,7 +33,7 @@ public final class BrowserRenderer {
         values[3] = p.diameterSquared;
     }
 
-    /** The 24 px input is the actual platform export. Only the chosen alpha values are returned. */
+    /** Each density uses the actual platform export. Only the chosen alpha values are returned. */
     @JSExport
     public static void proofGlyph(Int8Array master, Int8Array small, Int8Array flags, Int32Array info) {
         byte[] target = small.toJavaArray();
@@ -57,8 +57,8 @@ public final class BrowserRenderer {
 
     /** Keep one projection for the lifetime of an open pixel editor. */
     @JSExport
-    public static GlyphReader inspectGlyph(Int8Array master) {
-        GlyphDetail detail = new GlyphDetail(master.toJavaArray());
+    public static GlyphReader inspectGlyph(Int8Array master, int side) {
+        GlyphDetail detail = new GlyphDetail(master.toJavaArray(), side);
         return (pixels, marks, counters) -> {
             GlyphDetail.Reading current = detail.read(pixels.toJavaArray());
             System.arraycopy(current.flags, 0, marks.toJavaArray(), 0, current.flags.length);

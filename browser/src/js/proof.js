@@ -96,7 +96,7 @@ const Proof = (() => {
   }
 
   function editor(item) {
-    const check = inspectGlyph(alpha(Studio.resize(item.mark,256)));
+    const check = inspectGlyph(alpha(Studio.resize(item.mark,256)),24);
     return pixels => {
       const flags = new Int8Array(576), counters = new Int32Array(7);
       check(new Int8Array(pixels.buffer,pixels.byteOffset,pixels.length),flags,counters);

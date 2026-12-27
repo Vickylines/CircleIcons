@@ -1,23 +1,21 @@
 package com.yusd.circleicons;
 
-/** Correspondence between a 256 px notification glyph and its 24 px mdpi asset. */
+/** Correspondence between a 256 px notification glyph and an exported density. */
 final class GlyphDetail {
     static final int SOURCE = 256;
-    static final int SIZE = 24;
-    private static final int N = SIZE * SIZE;
-    // Retain components and holes covering at least a quarter of a destination pixel.
-    static final int MIN_AREA = (SOURCE * SOURCE + 4 * N - 1) / (4 * N);
+    static final int MDPI = 24;
     static final int LOST = 1;
     static final int CLOSED = 2;
     static final int EXTRA = 4;
     static final int THIN = 8;
 
     static final class Reading {
-        final byte[] flags = new byte[N];
+        final byte[] flags;
         final int parts, holes;
         int lost, closed, extraParts, extraHoles, thin;
 
         Reading(Silhouette sample) {
+            flags = new byte[sample.labels.length];
             parts = sample.parts;
             holes = sample.holes;
         }
@@ -37,18 +35,28 @@ final class GlyphDetail {
         }
     }
 
+    final int side;
     final Silhouette source;
     private final int[] start, cells, weights;
-    private final int[] volume = new int[N];
-    private final int[] dominant = new int[N];
+    private final int[] volume, dominant;
 
     GlyphDetail(byte[] alpha) {
-        source = new Silhouette(alpha, SOURCE, MIN_AREA);
+        this(alpha, MDPI);
+    }
+
+    GlyphDetail(byte[] alpha, int side) {
+        this.side = side;
+        int area = side * side;
+        // A quarter of one target pixel is smaller at a higher density.
+        int minimum = (SOURCE * SOURCE + 4 * area - 1) / (4 * area);
+        source = new Silhouette(alpha, SOURCE, minimum);
+        volume = new int[area];
+        dominant = new int[area];
         // Rasterise the overlap table once. Each component contributes at most
-        // one entry per 24 px cell, regardless of its original pixel count.
+        // one entry per target cell, regardless of its original pixel count.
         start = new int[source.count() + 2];
-        int[] counts = new int[N];
-        int[] touched = new int[N], strongest = new int[N];
+        int[] counts = new int[area];
+        int[] touched = new int[area], strongest = new int[area];
         int[] keys = new int[alpha.length], hits = new int[alpha.length];
         int length = 0;
         for (int id = 1; id <= source.count(); id++) {
@@ -56,7 +64,7 @@ final class GlyphDetail {
             int size = 0;
             for (int p = source.start[id]; p < source.start[id + 1]; p++) {
                 int i = source.pixels[p];
-                int t = project(i / SOURCE) * SIZE + project(i % SOURCE);
+                int t = project(i / SOURCE) * side + project(i % SOURCE);
                 if (counts[t]++ == 0) touched[size++] = t;
                 if (source.ink[id]) volume[t]++;
             }
@@ -76,12 +84,12 @@ final class GlyphDetail {
         weights = java.util.Arrays.copyOf(hits, length);
     }
 
-    private static int project(int coordinate) {
-        return (2 * coordinate + 1) * SIZE / (2 * SOURCE);
+    private int project(int coordinate) {
+        return (2 * coordinate + 1) * side / (2 * SOURCE);
     }
 
     Reading read(byte[] alpha) {
-        Silhouette target = new Silhouette(alpha, SIZE, 1);
+        Silhouette target = new Silhouette(alpha, side, 1);
         Reading result = new Reading(target);
         int[] best = new int[source.count() + 1];
         int[] owner = new int[target.count() + 1];
@@ -116,28 +124,28 @@ final class GlyphDetail {
             for (int j = target.start[i]; j < target.start[i + 1]; j++)
                 result.flags[target.pixels[j]] |= EXTRA;
         }
-        for (int i = 0; i < N; i++) {
-            if (volume[i] * 8 * N < SOURCE * SOURCE || nearInk(alpha, i)) continue;
+        for (int i = 0; i < volume.length; i++) {
+            if (volume[i] * 8 * volume.length < SOURCE * SOURCE || nearInk(alpha, i)) continue;
             result.flags[i] |= THIN;
             result.thin++;
         }
         return result;
     }
 
-    /** Two distinct strokes can touch at 24 px. Try removing only the contact
+    /** Two distinct strokes can touch in a thumbnail. Try removing only the contact
      *  cells, once on each side. The same rule can restore a pair of holes. */
     byte[] separate(byte[] image, boolean firstSide) {
         byte[] trial = image.clone();
-        for (int i = 0; i < N; i++) {
+        for (int i = 0; i < volume.length; i++) {
             int id = dominant[i];
             if (id == 0) continue;
             boolean ink = source.ink[id];
             if (ink != ((image[i] & 255) >= 128)) continue;
-            int x = i % SIZE, y = i / SIZE;
-            for (int row = Math.max(y - 1, 0); row <= Math.min(y + 1, SIZE - 1); row++) {
-                for (int col = Math.max(x - 1, 0); col <= Math.min(x + 1, SIZE - 1); col++) {
+            int x = i % side, y = i / side;
+            for (int row = Math.max(y - 1, 0); row <= Math.min(y + 1, side - 1); row++) {
+                for (int col = Math.max(x - 1, 0); col <= Math.min(x + 1, side - 1); col++) {
                     if (!ink && x != col && y != row) continue;
-                    int offset = row * SIZE + col;
+                    int offset = row * side + col;
                     int other = dominant[offset];
                     if (other == 0 || id == other || source.ink[other] != ink) continue;
                     if (ink != ((image[offset] & 255) >= 128)) continue;
@@ -148,11 +156,11 @@ final class GlyphDetail {
         return trial;
     }
 
-    private static boolean nearInk(byte[] alpha, int cell) {
-        int x = cell % SIZE, y = cell / SIZE;
-        for (int row = Math.max(0, y - 1); row <= Math.min(SIZE - 1, y + 1); row++) {
-            for (int col = Math.max(0, x - 1); col <= Math.min(SIZE - 1, x + 1); col++) {
-                if ((alpha[row * SIZE + col] & 255) >= 128) return true;
+    private boolean nearInk(byte[] alpha, int cell) {
+        int x = cell % side, y = cell / side;
+        for (int row = Math.max(0, y - 1); row <= Math.min(side - 1, y + 1); row++) {
+            for (int col = Math.max(0, x - 1); col <= Math.min(side - 1, x + 1); col++) {
+                if ((alpha[row * side + col] & 255) >= 128) return true;
             }
         }
         return false;

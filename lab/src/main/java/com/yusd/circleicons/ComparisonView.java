@@ -59,7 +59,7 @@ final class ComparisonView extends View {
         line.setColor(launcher ? getContext().getColor(R.color.primary) : FOREGROUNDS[tone]);
         if (review && !launcher) {
             // Nearest-neighbour magnification above a 24 physical pixel reference.
-            int small = GlyphDetail.SIZE;
+            int small = GlyphDetail.MDPI;
             int space = Math.round(getHeight() - small - 10 * unit);
             int factor = Math.max(1, (int) (Math.min(width * .38f, space - 4 * unit) / small));
             side = factor * small;
