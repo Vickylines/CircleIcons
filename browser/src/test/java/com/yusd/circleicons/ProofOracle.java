@@ -38,6 +38,9 @@ public final class ProofOracle {
                 out.write(glyph.output);
                 out.write(glyph.before.flags);
                 out.write(glyph.after.flags);
+                int[] indices = GlyphRegions.locate(glyph.before.flags, thumbnail, glyph.output);
+                out.writeInt(indices.length);
+                for (int point : indices) out.writeInt(point);
             }
             in.readFully(fg);
             in.readFully(mask);

@@ -50,6 +50,11 @@ function compareGlyph(master, small, side) {
   compareInts(glyph);
   compareBytes(sample);
   compareBytes(changes);
+  const points=new Int32Array(small.length);
+  const count=renderer.locateRegions(changes.subarray(0,small.length),small,sample,points);
+  compareInts([count]);
+  compareInts(points.subarray(0,count));
+  for (let i=0;i<count;i++) assert.ok(changes[points[i]]);
   const inspector=renderer.inspectGlyph(master,side);
   for (const [raster,slot] of [[small,0],[sample,1],[small,0]]) {
     const flags=new Int8Array(small.length), counts=new Int32Array(7);

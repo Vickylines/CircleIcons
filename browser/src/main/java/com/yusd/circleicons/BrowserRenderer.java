@@ -59,6 +59,14 @@ public final class BrowserRenderer {
         if (p.improved()) System.arraycopy(p.output, 0, target, 0, target.length);
     }
 
+    /** Return the number of representative pixels written into the caller's buffer. */
+    @JSExport
+    public static int locateRegions(Int8Array flags, Int8Array original, Int8Array candidate, Int32Array indices) {
+        int[] points = GlyphRegions.locate(flags.toJavaArray(), original.toJavaArray(), candidate.toJavaArray());
+        System.arraycopy(points, 0, indices.toJavaArray(), 0, points.length);
+        return points.length;
+    }
+
     @JSFunctor
     public interface GlyphReader extends JSObject {
         void read(Int8Array pixels, Int8Array marks, Int32Array counters);
