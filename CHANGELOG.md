@@ -2,9 +2,21 @@
 
 ## Unreleased
 
-- Inspect actual launcher crops, recover 24 px strokes and counters, and opt into each correction separately in Icon Lab 1.2.
+### Icon Lab 1.3
+
+- Inspect and correct notification icons at 24, 36, 48, 72 and 96 px. Compare alpha values or threshold masks at the same coordinates on Android and in the browser.
+- Keep all three exports visible while scrolling through comparisons on a phone.
+- Export up to 24 named icons into a shared Android resource tree with a printable offline sheet, a per-density CSV and code references.
+- Compare compiled notification assets and adaptive layers with the source PNGs in a separate Android app.
+- Reuse the source silhouette across sizes, scan connected runs and stop testing candidates that cannot improve the result.
+
+### Icon Lab 1.2
+
+- Inspect actual launcher crops, recover 24 px strokes and counters, and opt into each correction separately.
 - Batch-check up to 24 images offline. Edit individual pixels, undo grouped adjustments and export a CSV alongside numbered Android resources.
 - Verify the notification alpha values selected by Android at each of the five densities.
+
+### Shared rendering and export
 
 - Share plate fitting, connected background removal, silhouette extraction and contrast adjustment between Android and an offline browser lab.
 - Import local images, inspect adaptive layers and export transparent PNG or Android resources for five density buckets.

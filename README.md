@@ -1,46 +1,53 @@
 # CircleIcons
 
-将带底色的旧图标转换为 Android 自适应图标和可着色的通知图标。在导出前，可以检查桌面上的裁切位置、找回小图里消失的笔画，或直接修改 24 像素缩图。
+把带底色的旧图标变成 Android 自适应图标和可着色的通知图标。导出前可以检查桌面裁切，找出缩图里断开的笔画和闭合的孔洞，逐档选择要保留的修正。
 
-[下载离线实验室](docs/lab/CircleIcons-Lab.zip?raw=true)　[English](README.en.md)　[算法与实测](docs/RENDERING.md)　[系统模块发行版](https://github.com/Vickylines/CircleIcons/releases)
+[下载离线实验室](docs/lab/CircleIcons-Lab.zip?raw=true)　[六图 Android 资源包](docs/lab/CircleIcons-Android.zip?raw=true)　[算法与实测](docs/RENDERING.md)　[English](README.en.md)
 
-## 试一张车票
+## 星环上方的圆点去哪了
 
-解压后打开 `CircleIcons.html`，进入「批量检查」。所有图片都在本机处理。
+解压离线实验室，打开 `CircleIcons.html`，选「批量检查」和「项目导出」。网页在本机处理图像。
 
-1. 选「车票」，观察票根上的虚线。左图用橙色标记差异，右图显示建议结果。放大图下方是原尺寸缩图。
-2. 将前景调到 110%，观察哪些位置会被蒙版裁掉，再点「适配」。
-3. 选「胶片」检查齿孔，选「星环」检查镂空。点「整组修正」后可以一键撤销。浏览器会检查自己实际生成的 PNG，因而各自的修正项目可能不同。
+1. 选「星环」，依次查看 24、36、48、72、96 px。橙色标出与原稿有差异的区域。
+2. 在 96 px 点放大镜，选「轮廓 ≥ 128」。拖动图标或按方向键，在两张网格中比较同一格的不透明度。
+3. 采用这一档修正，再修正其余图片。点「撤销整组修正」，先前单独采用的选择会保留。
 
-![车票的前景安全圆、蒙版预览与 24 像素通知图标](docs/lab/batch.png)
+![从一份 Android 项目中同时检查六枚图标的五档通知缩图](docs/lab/project.png)
 
-## 从图片到 Android 资源
+Chrome 159 生成的 96 px 星环里，圆点与环连成一笔。坐标 (56, 25) 的不透明度从 145 降至 111，圆点与环重新分开，圆点占 105 个像素。各平台会检查自己实际缩放的图片。
 
-单图模式可以查看底板、前景和三种着色效果。拖入或粘贴 PNG、JPEG、WebP 即可检查自己的图标。每批最多 24 张。
+![星环边缘从超过阈值变为低于阈值，圆点与环分开](docs/lab/inspector.png)
 
-「逐格编辑」支持拖动画笔、擦除、取回原值和撤销。用方向键选格，空格落笔。整组修正会保留手工调整的通知图标。
+## 把图标放进应用
 
-![24 像素编辑器，右侧实时显示轮廓与细节统计](docs/lab/pixel-editor.png)
+可拖入、选择或粘贴 PNG、JPEG、WebP，每批最多 24 张。选「车票」，把前景调到 110% 观察裁切，再点「适配」。在[逐格编辑器](docs/lab/pixel-editor.png)中，可用画笔、橡皮或方向键和空格修改 24 px 图。批量修正保留手绘像素。
 
-整组 ZIP 按序号分目录，`report.csv` 记录图名、缩放比例和修正前后的差异。选一个目录，将其中的 `res` 合并到 `app/src/main/res`。导入多套时先给资源改名，并同步更新 XML 引用。
+![车票前景与安全圆、蒙版预览和原尺寸通知图标](docs/lab/batch.png)
 
-- 桌面在清单的 `application` 上设置 `android:icon="@mipmap/ic_ci_launcher"`。
-- 通知使用 `setSmallIcon(R.drawable.ic_ci_notification)`，由系统着色。
-- 每套资源含五档桌面图标与通知图标、三个图层、两份自适应 XML 和使用说明。
+「项目导出」为每枚图标分配独立资源名。可直接编辑，重名时会定位到对应输入框。下载项目 ZIP 后，将 `res` 的内容合并到 `app/src/main/res`，保留子目录。
+
+| 样例文件 | 用途 |
+| --- | --- |
+| `index.html` | 离线切换深浅状态栏，点击原尺寸 PNG，打印 A4 样张 |
+| `report.csv` | 逐尺寸查看笔画、孔洞、细线缺口和导出方式 |
+| `README.txt` | 复制每枚桌面图标和通知图标的引用 |
+| `res/` | 五档桌面及通知图片、自适应图层和 XML |
+
+车票在清单的 `application` 上使用 `android:icon="@mipmap/ic_ci_ticket_launcher"`，通知使用 `setSmallIcon(R.drawable.ic_ci_ticket_notification)`。六图样例在 [Android 验证应用](browser/probe)中编译并加载，逐点对照 111,456 个通知像素和三个自适应图层。
+
+需要分开交付时，选「按图分包」。每个编号目录使用同一套短名称，外层 CSV 记录原文件名。共享项目包只写资源名。
 
 ## 独立 Android 应用
 
-Android 8.1 及以上可直接体验六个样例，或通过系统文件选择器导入图片。「导出检查」可以单独选择前景适配和通知修正。后者只改动资源包中的 mdpi 通知图标，单独导出的 256 像素原稿保持原样。
+Android 8.1 及以上可直接打开图标实验室。选一个样例，或用系统文件选择器导入图片。进入「导出检查」后，可以分别设置桌面适配与五档通知修正。单独保存通知 PNG 时会保留 256 px 原稿。
 
 <p>
-  <img width="31%" src="docs/lab/paper-zh.png" alt="折纸的橙色与蓝色具有相同的 RGB 总和">
-  <img width="31%" src="docs/lab/proof-ticket-zh.png" alt="车票在安全圆外的两个边角">
-  <img width="31%" src="docs/lab/proof-orbit-zh.png" alt="修复星环的断点和镂空">
+  <img width="31%" src="docs/lab/paper-zh.png" alt="从通道总和相同的蓝色和橙色中提取折纸">
+  <img width="31%" src="docs/lab/proof-ticket-zh.png" alt="车票边角与前景安全圆">
+  <img width="31%" src="docs/lab/proof-orbit-zh.png" alt="选择星环的 96 像素修正">
 </p>
 
-横屏时，选图和保存放在左侧，右侧显示当前效果。窄屏与大字号使用纵向布局。
-
-![横屏检查星环并选择 24 像素修正](docs/lab/landscape.png)
+竖屏浏览五档效果时，底部可以直接保存桌面 PNG、通知 PNG 或资源包。在[横屏](docs/lab/landscape.png)下，一边选图和保存，一边查看预览。打开[像素对照](docs/lab/pixels-zh.png)后旋转屏幕，可以继续检查刚才选中的位置。
 
 ## 本地构建
 
@@ -54,6 +61,8 @@ Android 8.1 及以上可直接体验六个样例，或通过系统文件选择�
 网页的图像分析由同一套 Java 代码编译而来，样例图取自 Android Canvas。[复现指南](docs/RENDERING.md)包含源码构建、像素比对和性能测量。[Actions](https://github.com/Vickylines/CircleIcons/actions/workflows/android.yml) 的 `inspection-api-35` 归档提供当前构建的网页、检查报告与下载样例。
 
 ## 系统模块
+
+[下载系统模块发行版](https://github.com/Vickylines/CircleIcons/releases)
 
 `:app` 适用于启用传统 Xposed API 的 AOSP、Pixel 和 LineageOS 等系统。按使用场景选择 SystemUI、桌面、设置、应用安装器、文件管理器或分享面板等作用域。启用后重启对应进程。
 

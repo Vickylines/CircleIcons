@@ -1,36 +1,51 @@
 # CircleIcons
 
-Turn legacy Android artwork into adaptive launcher layers and tintable notification icons. Check how the foreground fits a mask, inspect small details at 24 px, and export a resource tree ready for an Android project.
+Convert legacy icons into adaptive launcher layers and tintable notifications. Check the actual crop, find missing strokes and filled holes, then choose a correction at each Android density.
 
-[Download the offline lab](docs/lab/CircleIcons-Lab.zip?raw=true) | [中文](README.md) | [Rendering and measurements](docs/RENDERING.md) | [Module releases](https://github.com/Vickylines/CircleIcons/releases)
+[Download the offline lab](docs/lab/CircleIcons-Lab.zip?raw=true) | [Six-icon Android resource pack](docs/lab/CircleIcons-Android.zip?raw=true) | [中文](README.md) | [Rendering and measurements](docs/RENDERING.md)
 
-## Try the ticket
+## Where did the little moon go?
 
-Unzip the download and open `CircleIcons.html`. The browser UI is in Chinese. All processing runs locally.
+Unzip the lab and open `CircleIcons.html`. The browser UI is in Chinese. All image processing runs locally.
 
-1. Choose **批量检查** (batch check). The ticket starts selected. Compare the perforated line on the two enlarged thumbnails and the 24 px images beneath them.
-2. Increase the foreground to 110%. Red indicates clipping. **适配** fits the foreground inside the safe circle.
-3. Select **胶片** (film) or **星环** (orbit) to inspect enclosed spaces. Use **整组修正** to apply the suggested fixes. Click again to undo the group.
+1. Choose **批量检查** (batch check), then **项目导出** (project export). Select **星环** (orbit) and compare 24, 36, 48, 72 and 96 px.
+2. At 96 px, open the magnifier. Select **轮廓 ≥ 128** to see which pixels count as ink. Drag the overview or use the arrow keys to compare the same position in both grids.
+3. Apply this correction first, apply the rest as a group, then undo the group. Your individual choice stays in place.
 
-![Launcher geometry and notification detail on the ticket sample](docs/lab/batch.png)
+![Five densities, one resource name and a before and after preview](docs/lab/project.png)
 
-The lab checks the actual pixels produced by each platform. Different resampling filters can give the same icon different findings. Inspect the 24 px suggestion before committing it. **逐格编辑** opens a grid with paint, erase, restore, undo and redo. Group corrections preserve manual pixel edits.
+In Chrome 159, a single pixel joins the moon to the ring in the 96 px image. Changing its alpha at (56, 25) from 145 to 111 separates the 105-pixel moon. Each platform checks its own resampled pixels.
 
-## Export to Android
+![The inspector shows the same pixel in both outlines](docs/lab/inspector.png)
 
-Drop, paste or select up to 24 PNG, JPEG or WebP images. The batch ZIP contains a numbered directory per icon and a `report.csv` mapping each directory to its input name, scale and findings. Merge the selected `res` directory into `app/src/main/res`. Rename resources and update XML references when using multiple sets together.
+## Use the output in an Android app
 
-Set `android:icon="@mipmap/ic_ci_launcher"` on the application and use `setSmallIcon(R.drawable.ic_ci_notification)` on notifications. Each set includes five densities, adaptive layers for Android 8.0+ and a monochrome layer for Android 13+. A separate [probe application](browser/probe) compiles the downloads and compares the resulting notification pixels at all five densities.
+Drop, paste or select up to 24 PNG, JPEG or WebP images. To see where the launcher mask clips the artwork, select **车票** (ticket), set the foreground to 110% and choose **适配** to fit. The [pixel editor](docs/lab/pixel-editor.png) offers a brush, eraser, restore and undo at 24 px. Use the arrows and Space to edit with the keyboard. Batch fixes preserve hand edits.
+
+**项目导出** assigns each icon a separate Android resource name. Edit a name to change both the launcher and notification references. Extract the ZIP and merge its `res` tree into `app/src/main/res`.
+
+| File | Contents |
+| --- | --- |
+| `index.html` | Offline contact sheet with light and dark backgrounds, PNG links and an A4 print layout |
+| `report.csv` | Stroke, hole and thin-line findings for each size and the correction used |
+| `README.txt` | Launcher and notification references for each icon |
+| `res/` | Five launcher and notification sizes, adaptive layers and XML |
+
+For the ticket, set `android:icon="@mipmap/ic_ci_ticket_launcher"` on the application and use `setSmallIcon(R.drawable.ic_ci_ticket_notification)`. A [probe app](browser/probe) builds the six-icon ZIP and compares 111,456 notification alpha values and all three adaptive layers on Android.
+
+To distribute each icon separately, choose **按图分包**. Each numbered folder uses the same short resource names. The outer CSV includes input filenames. The combined project uses only the resource names.
 
 ## Standalone app
 
-Run the independent lab on Android 8.1 or later. Try the six examples or import an image with the system picker. **Check export** offers independent controls for the launcher foreground and the mdpi notification. The 256 px master stays available as a separate PNG.
+On Android 8.1 or later, try one of the six samples or import an image with the system picker. **Check export** controls the launcher fit and each of the five notification sizes independently. Saving a standalone PNG preserves the 256 px notification master.
 
 <p>
-  <img width="31%" src="docs/lab/paper-en.png" alt="Recovering the paper plane from two colors with identical RGB sums">
+  <img width="31%" src="docs/lab/paper-en.png" alt="Recovering a plane from two colors with identical RGB sums">
   <img width="31%" src="docs/lab/proof-ticket-en.png" alt="Fitting the ticket inside the safe area">
-  <img width="31%" src="docs/lab/proof-orbit-en.png" alt="Comparing the orbit glyph before and after repair">
+  <img width="31%" src="docs/lab/proof-orbit-en.png" alt="Inspecting the 96 px orbit icon">
 </p>
+
+On a phone, the three export controls stay visible while you scroll through the previews. The [pixel inspector](docs/lab/pixels-en.png) keeps the selected point on rotation. Large text and narrow screens use a stacked layout.
 
 ## Build
 
@@ -45,6 +60,8 @@ Use JDK 17, Android SDK 36 and the included Gradle wrapper. On Windows, use `gra
 The browser runs the same Java analysis compiled with TeaVM. The `inspection-api-35` artifact from [Actions](https://github.com/Vickylines/CircleIcons/actions/workflows/android.yml) includes the current offline page, screenshots and exports.
 
 ## System module
+
+[Module releases](https://github.com/Vickylines/CircleIcons/releases)
 
 The module in `:app` requires a rooted AOSP, Pixel or LineageOS-style installation with a legacy Xposed-compatible framework. Enable the module for the desired processes, such as SystemUI, Launcher3, Pixel Launcher or Settings. Restart those processes. Existing adaptive launcher drawables and dynamic icons retain their native behavior.
 
