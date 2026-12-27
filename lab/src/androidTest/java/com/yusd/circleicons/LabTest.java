@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -20,6 +21,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -62,7 +64,7 @@ public final class LabTest extends LabFixture {
     @Test public void samplesAndTints() throws Exception {
         for (int i = 0; i < Samples.values().length; i++) {
             select(R.id.samples, i);
-            String key = Samples.values()[i].name().toLowerCase(java.util.Locale.ROOT);
+            String key = Samples.values()[i].name().toLowerCase(Locale.ROOT);
             IconPreview reference = new IconPreview(target.getResources(), Samples.values()[i].draw(IconPreview.SIZE));
             assertTrue(key + " lost its silhouette " + reference.coverage, reference.coverage > 2 && reference.coverage < 60);
             png(key + "-source", reference.original);
@@ -119,7 +121,7 @@ public final class LabTest extends LabFixture {
                 assertEquals(result.scale < 100, activity.findViewById(R.id.fit_layer).isShown());
                 assertFalse(((android.widget.CheckBox) activity.findViewById(R.id.fit_layer)).isChecked());
             });
-            capture("proof-" + sample.name().toLowerCase(java.util.Locale.ROOT));
+            capture("proof-" + sample.name().toLowerCase(Locale.ROOT));
         }
         try (FileOutputStream out = new FileOutputStream(new File(target.getFilesDir(), "notification-check.csv"))) {
             out.write(counts.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -457,7 +459,7 @@ public final class LabTest extends LabFixture {
         suggestion(false);
         toggle(R.id.correct_small, true);
         boolean portrait = activity.getResources().getConfiguration().orientation ==
-                android.content.res.Configuration.ORIENTATION_PORTRAIT;
+                Configuration.ORIENTATION_PORTRAIT;
         int landscape = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
         int upright = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
         orientation(portrait ? landscape : upright);
@@ -488,20 +490,62 @@ public final class LabTest extends LabFixture {
                 android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
     }
 
+    @Test public void localeAndThemeChangesPreserveDensityAndGroupUndo() throws Exception {
+        LabRunner fixture = (LabRunner) driver;
+        try {
+            for (Locale language : new Locale[]{Locale.US, Locale.SIMPLIFIED_CHINESE}) {
+                select(R.id.modes, 1);
+                select(R.id.samples, Samples.ORBIT.ordinal());
+                select(R.id.densities, Density.XXXHDPI.ordinal());
+                pressGroup();
+                Configuration display = new Configuration();
+                display.setLocale(language);
+                display.uiMode = language == Locale.US ? Configuration.UI_MODE_NIGHT_YES
+                        : Configuration.UI_MODE_NIGHT_NO;
+                fixture.preview = display;
+                recreate();
+                waitFor(this::ready);
+                driver.runOnMainSync(() -> {
+                    Configuration c = activity.getResources().getConfiguration();
+                    assertEquals(language.getLanguage(), c.getLocales().get(0).getLanguage());
+                    assertEquals(display.uiMode, c.uiMode & Configuration.UI_MODE_NIGHT_MASK);
+                    assertTrue(item(R.id.samples, Samples.ORBIT.ordinal()).isSelected());
+                    assertTrue(item(R.id.densities, Density.XXXHDPI.ordinal()).isSelected());
+                    android.widget.Button undo = activity.findViewById(R.id.apply_densities);
+                    assertEquals(activity.getString(R.string.undo_densities), undo.getText().toString());
+                    completeLabels(activity.findViewById(R.id.lab_scroll));
+                });
+                pressGroup();
+                String suffix = "-" + language.getLanguage();
+                capture("proof-orbit" + suffix);
+                driver.runOnMainSync(() -> assertFalse(((android.widget.CheckBox)
+                        activity.findViewById(R.id.correct_small)).isChecked()));
+                select(R.id.samples, Samples.TICKET.ordinal());
+                select(R.id.densities, Density.MDPI.ordinal());
+                capture("proof-ticket" + suffix);
+                select(R.id.modes, 0);
+                select(R.id.samples, Samples.PAPER.ordinal());
+                capture("paper" + suffix);
+            }
+        } finally {
+            fixture.preview = null;
+        }
+    }
+
     @Test public void largeTextFitsBothModesInEnglishAndChinese() throws Exception {
         LabRunner fixture = (LabRunner) driver;
         try {
             select(R.id.samples, Samples.ORBIT.ordinal());
-            for (java.util.Locale language : new java.util.Locale[]{
-                    java.util.Locale.US, java.util.Locale.SIMPLIFIED_CHINESE}) {
-                fixture.compact(language, language == java.util.Locale.US);
+            for (Locale language : new Locale[]{
+                    Locale.US, Locale.SIMPLIFIED_CHINESE}) {
+                fixture.compact(language, language == Locale.US);
                 recreate();
                 waitFor(this::ready);
                 for (int i = 0; i < 2; i++) {
                     select(R.id.modes, i);
                     capture("compact-" + language.getLanguage() + "-" + i);
                     driver.runOnMainSync(() -> {
-                        android.content.res.Configuration c = activity.getResources().getConfiguration();
+                        Configuration c = activity.getResources().getConfiguration();
                         assertEquals(320, c.screenWidthDp);
                         assertEquals(1.7f, c.fontScale, 0.01f);
                         assertEquals(language.getLanguage(), c.getLocales().get(0).getLanguage());
