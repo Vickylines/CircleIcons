@@ -17,12 +17,16 @@ final class GlyphProof {
     final int delta;
 
     GlyphProof(byte[] master, byte[] exported) {
+        this(new GlyphMaster(master), exported);
+    }
+
+    GlyphProof(GlyphMaster master, byte[] exported) {
         int side = (int) Math.sqrt(exported.length);
-        if (master.length != AREA || side * side != exported.length || side < MDPI || side > 4 * MDPI)
-            throw new IllegalArgumentException("Expected a 256 px master and a square 24 to 96 px export");
+        if (side * side != exported.length || side < MDPI || side > 4 * MDPI)
+            throw new IllegalArgumentException("Expected a square 24 to 96 px export");
         GlyphDetail detail = new GlyphDetail(master, side);
-        parts = detail.source.parts;
-        holes = detail.source.holes;
+        parts = detail.parts;
+        holes = detail.holes;
         before = detail.read(exported);
         if (before.intact()) {
             after = before;
@@ -30,7 +34,7 @@ final class GlyphProof {
             delta = 0;
             return;
         }
-        byte[] reference = average(master, side);
+        byte[] reference = average(master.alpha, side);
         Search search = new Search(detail, exported, reference, before);
         boolean isolated = before.unmatched() + before.thin == 1;
         if (isolated) search.repairEdges(reference);
@@ -155,10 +159,14 @@ final class GlyphProof {
         }
 
         void consider(byte[] candidate) {
+            // Once the silhouette is intact, only a lower alpha cost can win.
+            int limit = best.intact() ? cost - 1 : budget;
             int change = 0;
-            for (int i = 0; i < candidate.length; i++)
+            for (int i = 0; i < candidate.length; i++) {
                 change += Math.abs((baseline[i] & 255) - (candidate[i] & 255));
-            if (change == 0 || change > budget) return;
+                if (change > limit) return;
+            }
+            if (change == 0) return;
             GlyphDetail.Reading trial = detail.read(candidate);
             if (!trial.preserves(original)) return;
             int rank = trial.unmatched() - best.unmatched();

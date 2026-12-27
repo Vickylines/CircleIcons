@@ -189,8 +189,8 @@ public final class GlyphProofTest {
         for (int i = 0; i < source.length; i++)
             if ((i / 256 + i % 256) % 2 == 0) source[i] = -1;
         GlyphDetail d = new GlyphDetail(source);
-        assertEquals(1,d.source.parts);
-        assertEquals(0,d.source.holes);
+        assertEquals(1,d.parts);
+        assertEquals(0,d.holes);
         assertEquals(0,d.read(GlyphProof.average(source, 24)).closed);
     }
 }

@@ -36,18 +36,51 @@ const Proof = (() => {
       intact: !mismatches && !thin};
   }
 
-  function density(item, size) {
-    if (item.proofs.has(size)) return item.proofs.get(size);
-    const raw = Studio.resize(item.mark,size);
-    const small = alpha(raw);
+  function record(item,raw,small) {
     const flags = new Int8Array(small.length*2), values = new Int32Array(17);
-    proofGlyph(item.master,small,flags,values);
+    item.review(small,flags,values);
     const [parts,holes,delta] = values;
     const before = reading(values.subarray(3,10),flags.subarray(0,small.length),raw);
     const after = delta ? reading(values.subarray(10),flags.subarray(small.length),white(small)) : before;
-    const record = {parts,holes,delta,before,after};
-    item.proofs.set(size,record);
-    return record;
+    item.proofs.set(raw.width,{parts,holes,delta,before,after});
+  }
+
+  // Resize at each tile's own origin, then copy 1:1. Scaling the image at
+  // different offsets on a shared canvas changes edge coverage in WebKit.
+  function remaining(item) {
+    const tiles = steps.filter(step=>!item.proofs.has(step.size))
+      .map(step=>Studio.resize(item.mark,step.size));
+    const strip = document.createElement('canvas');
+    strip.width = tiles.reduce((sum,tile)=>sum+tile.width,0);
+    strip.height = Math.max(...tiles.map(tile=>tile.height));
+    const ctx = strip.getContext('2d');
+    let left = 0;
+    for (const tile of tiles) {
+      ctx.drawImage(tile,left,0);
+      left += tile.width;
+    }
+    const pixels = ctx.getImageData(0,0,strip.width,strip.height).data;
+    left = 0;
+    for (const tile of tiles) {
+      const side = tile.width, values = new Int8Array(side*side);
+      for (let y=0;y<side;y++) {
+        const offset = y*strip.width+left;
+        for (let x=0;x<side;x++) values[y*side+x] = pixels[4*(offset+x)+3];
+      }
+      record(item,tile,values);
+      left += side;
+    }
+    item.review = null;
+  }
+
+  function density(item, size) {
+    if (item.proofs.has(size)) return item.proofs.get(size);
+    if (!item.review) item.review = reviewGlyph(item.master);
+    if (size===24) {
+      const raw = Studio.resize(item.mark,size);
+      record(item,raw,alpha(raw));
+    } else remaining(item);
+    return item.proofs.get(size);
   }
 
   // Match the 72 dp viewport used by Studio.desktop to 108 dp resource layers.

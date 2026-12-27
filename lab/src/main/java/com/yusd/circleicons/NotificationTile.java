@@ -11,7 +11,7 @@ final class NotificationTile {
     final Bitmap suggested;
     final Bitmap marked;
 
-    NotificationTile(Bitmap glyph, byte[] master, Density density) {
+    NotificationTile(Bitmap glyph, GlyphMaster master, Density density) {
         int side = density.side;
         original = Bitmap.createScaledBitmap(glyph, side, side, true);
         proof = new GlyphProof(master, IconReview.alpha(original));

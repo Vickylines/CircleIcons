@@ -24,7 +24,7 @@ final class IconReview {
     final int scale;
 
     IconReview(Resources resources, IconPreview source) {
-        byte[] master = alpha(source.glyph);
+        GlyphMaster master = new GlyphMaster(alpha(source.glyph));
         for (Density density : Density.values())
             notifications.put(density, new NotificationTile(source.glyph, master, density));
 

@@ -45,8 +45,19 @@ public final class BrowserRenderer {
     /** Each density uses the actual platform export. Only the chosen alpha values are returned. */
     @JSExport
     public static void proofGlyph(Int8Array master, Int8Array small, Int8Array flags, Int32Array info) {
+        evaluate(new GlyphMaster(master.toJavaArray()), small, flags, info);
+    }
+
+    /** Share just the 256 px component scan. Each call gets its own area cut-off and projection. */
+    @JSExport
+    public static GlyphReader reviewGlyph(Int8Array master) {
+        GlyphMaster source = new GlyphMaster(master.toJavaArray());
+        return (pixels, flags, info) -> evaluate(source, pixels, flags, info);
+    }
+
+    private static void evaluate(GlyphMaster source, Int8Array small, Int8Array flags, Int32Array info) {
         byte[] target = small.toJavaArray();
-        GlyphProof p = new GlyphProof(master.toJavaArray(), target);
+        GlyphProof p = new GlyphProof(source, target);
         int[] values = info.toJavaArray();
         values[0] = p.parts;
         values[1] = p.holes;

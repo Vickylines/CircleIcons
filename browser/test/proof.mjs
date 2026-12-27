@@ -44,9 +44,9 @@ const compareBytes = a => {
     ', byte '+original.findIndex((v,i)=>v!==expected[i]));
   offset += a.byteLength;
 };
-function compareGlyph(master, small, side) {
+function compareGlyph(master, small, side, review) {
   const sample = small.slice(), changes = new Int8Array(2*small.length), glyph = new Int32Array(17);
-  renderer.proofGlyph(master,sample,changes,glyph);
+  review(sample,changes,glyph);
   compareInts(glyph);
   compareBytes(sample);
   compareBytes(changes);
@@ -88,7 +88,10 @@ function compareGlyph(master, small, side) {
 }
 
 for (const {master,tiles,foreground,mask} of cases) {
-  for (const [i,tile] of tiles.entries()) compareGlyph(master,tile,sides[i]);
+  const review=renderer.reviewGlyph(master);
+  const copy=master.slice();
+  for (const [i,tile] of tiles.entries()) compareGlyph(master,tile,sides[i],review);
+  assert.deepEqual(master,copy);
 
   const flags = new Int8Array(432*432), info = new Int32Array(4);
   renderer.measureMask(foreground,mask,flags,info);

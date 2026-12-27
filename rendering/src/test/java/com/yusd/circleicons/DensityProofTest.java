@@ -35,16 +35,56 @@ public final class DensityProofTest {
             int smallest = (int) Math.ceil(.25 * AREA / (side * side));
             Arrays.fill(master, (byte) 255);
             Arrays.fill(master, 32080, 32080 + smallest - 1, (byte) 0);
-            assertEquals(0, new GlyphDetail(master, side).source.holes);
+            assertEquals(0, new GlyphDetail(master, side).holes);
             master[32080 + smallest - 1] = 0;
             GlyphDetail detail = new GlyphDetail(master, side);
-            assertEquals(1, detail.source.holes);
+            assertEquals(1, detail.holes);
             byte[] white = new byte[side * side];
             Arrays.fill(white, (byte) 255);
             GlyphDetail.Reading lost = detail.read(white);
             assertEquals(1, lost.closed);
             assertEquals(0, lost.lost);
             assertEquals(side * side, lost.flags.length);
+        }
+    }
+
+    @Test public void sharedScanAppliesItsOwnMinimumAtEverySizeRegardlessOfOrder() {
+        byte[] source = new byte[AREA];
+        // White rectangle with isolated holes and free-standing dots. Include
+        // regions at and immediately below every target's area cut-off.
+        for (int y = 4; y < 248; y++) Arrays.fill(source, y * 256 + 6, y * 256 + 114, (byte) 255);
+        int[] lengths = {1, 2, 3, 4, 7, 8, 12, 13, 28, 29, 30};
+        for (int i = 0; i < lengths.length; i++) {
+            int row = (16 + i * 20) * 256;
+            Arrays.fill(source, row + 40, row + 40 + lengths[i], (byte) 0);
+            Arrays.fill(source, row + 160, row + 160 + lengths[i], (byte) 255);
+        }
+        GlyphMaster master = new GlyphMaster(source);
+        for (int side : new int[]{96, 24, 72, 48, 24, 36, 96, 72}) {
+            int min = (int) Math.ceil(.25 * AREA / (side * side));
+            int holes = 0;
+            for (int len : lengths) if (len >= min) holes++;
+            GlyphDetail projection = new GlyphDetail(master, side);
+            assertEquals(holes, projection.holes);
+            assertEquals(holes + 1, projection.parts);
+            GlyphDetail.Reading empty = projection.read(new byte[side * side]);
+            assertEquals(holes, empty.closed);
+            assertEquals(holes + 1, empty.lost);
+        }
+    }
+
+    @Test public void candidatesRemainIdenticalWhenAnIconIsRevisited() {
+        byte[] source = new byte[AREA];
+        new Random(7731).nextBytes(source);
+        GlyphMaster master = new GlyphMaster(source);
+        for (int size : new int[]{48, 36, 96, 72, 48, 24}) {
+            byte[] raster = GlyphProof.average(source, size);
+            GlyphProof shared = new GlyphProof(master, raster);
+            GlyphProof single = new GlyphProof(source, raster);
+            assertEquals(single.delta, shared.delta);
+            assertArrayEquals(single.output, shared.output);
+            assertArrayEquals(single.before.flags, shared.before.flags);
+            assertArrayEquals(single.after.flags, shared.after.flags);
         }
     }
 
