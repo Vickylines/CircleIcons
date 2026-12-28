@@ -22,6 +22,14 @@ Choose **逐格看改动** to step through edits, starting with the largest chan
 
 In an [Android SDK comparison](docs/SDK-ICONS.md), Chrome 159 generated 1,440 thumbnails from 288 vector icons. Versions 1.3 and 1.4 both fixed 131 of the 132 contour mismatches. Version 1.4 changed 179 pixels across the set, down from 10,423. The original thumbnails remain the default.
 
+## Try a blind comparison
+
+Choose **盲选** in the project export dialog. Pick the more recognizable icon at its original size, switch backgrounds or zoom in. You can also download a standalone review sheet, send it to a teammate and import their JSON response.
+
+Only a strict majority can suggest a change. Review the totals for each size, apply the changes together or undo them in one step. Hand edits at 24 px take precedence. The [test guide](docs/REVIEW.md) explains the pairing and export checks.
+
+![Two notification icon candidates on the same background](docs/lab/review.png)
+
 ## Use the output in an Android app
 
 Drop, paste or select up to 24 PNG, JPEG or WebP images. To see where the launcher mask clips the artwork, select **车票** (ticket), set the foreground to 110% and choose **适配** to fit. The [pixel editor](docs/lab/pixel-editor.png) offers a brush, eraser, restore and undo at 24 px. Use the arrows and Space to edit with the keyboard. Batch fixes preserve hand edits.

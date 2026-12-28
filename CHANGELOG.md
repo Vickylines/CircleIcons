@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Offline lab 1.5
+
+- Compare the two notification masks in a blind review at their original size, on light and dark surfaces, or magnified.
+- Share a standalone HTML sheet, import JSON responses, and review a strict majority at each density before changing the export. Identical pairs share one question.
+- Resume a partial review within the lab. One undo restores the previous selection across the project. Manual 24 px edits stay in place.
+
 ### Icon Lab 1.4
 
 - Step through every changed pixel in order of the absolute change in opacity. Switch back to the same highlighted region on Android or in the browser.
