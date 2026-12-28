@@ -17,6 +17,7 @@ import android.view.View;
 import android.widget.CheckBox;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.ViewAnimator;
 
 import com.yusd.circleicons.IconAsset.Density;
 import com.yusd.circleicons.lab.R;
@@ -299,6 +300,18 @@ public final class PixelTest extends LabFixture {
         press(R.id.pixel_done);
     }
 
+    private Rect checkReason(int expected) {
+        AtomicReference<Rect> position = new AtomicReference<>();
+        driver.runOnMainSync(() -> {
+            ViewAnimator reasons = activity.inspector().findViewById(R.id.pixel_reason);
+            TextView label = (TextView) reasons.getCurrentView();
+            assertEquals(activity.getString(expected), label.getText().toString());
+            assertTrue(label.isShown());
+            position.set(visibleBounds(reasons));
+        });
+        return position.get();
+    }
+
     private Rect checkAction() {
         AtomicReference<Rect> position = new AtomicReference<>();
         driver.runOnMainSync(() -> {
@@ -337,12 +350,15 @@ public final class PixelTest extends LabFixture {
                 waitFor(this::ready);
                 open();
                 Rect initial = checkAction();
+                Rect caption = checkReason(R.string.pixel_lost);
                 capture(prefix + language.getLanguage());
                 toggle(R.id.pixel_edits);
                 assertEquals(initial, checkAction());
                 toggle(R.id.pixel_edits);
                 drag(R.id.pixel_map, .5f, 1f);
                 capture(prefix + language.getLanguage() + "-free");
+                assertEquals(caption, checkReason(R.string.pixel_equal));
+                assertEquals(initial, checkAction());
                 driver.runOnMainSync(() -> {
                     ScrollView panel = activity.inspector().findViewById(R.id.pixel_scroll);
                     panel.scrollTo(0, panel.getChildAt(0).getHeight());

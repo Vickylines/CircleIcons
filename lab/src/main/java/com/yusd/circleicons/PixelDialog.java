@@ -13,6 +13,7 @@ import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.ViewAnimator;
 
 import com.yusd.circleicons.lab.R;
 
@@ -24,7 +25,8 @@ final class PixelDialog extends Dialog {
     private final LabViews ui;
     private final PixelSelection selection;
     private final PixelGrid map, before, after;
-    private final TextView coords, oldAlpha, newAlpha, reason, position, hint;
+    private final TextView coords, oldAlpha, newAlpha, position, hint;
+    private final ViewAnimator reason;
     private final Button previous, next;
     private final Context context;
     private final String captionGap;
@@ -92,12 +94,15 @@ final class PixelDialog extends Dialog {
         LinearLayout explanation = ui.vertical();
         coords = ui.label("", 16, ui.ink, true);
         coords.setId(R.id.pixel_coords);
-        reason = ui.label("", 14, ui.primary, true);
+        // The CJK fallback font can be taller than TextView's minLines.
+        // Let Android measure every translation at the actual column width.
+        reason = new ViewAnimator(owner);
         reason.setId(R.id.pixel_reason);
-        // A short description can replace a wrapped one during a drag.
-        if (narrow || largeText) {
-            reason.setMinLines(2);
-            reason.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
+        reason.setMeasureAllChildren(true);
+        for (Reason item : Reason.values()) {
+            TextView label = ui.label(owner.getString(item.text), 14, ui.primary, true);
+            label.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
+            reason.addView(label, MATCH_PARENT, WRAP_CONTENT);
         }
         ui.add(explanation, coords, 0);
         ui.add(explanation, reason, 3);
@@ -223,14 +228,23 @@ final class PixelDialog extends Dialog {
         refresh();
     }
 
-    private int category(int i) {
+    private enum Reason {
+        THIN(R.string.pixel_thin), LOST(R.string.pixel_lost), CLOSED(R.string.pixel_closed),
+        EXTRA(R.string.pixel_extra), EDGE(R.string.pixel_edge), EQUAL(R.string.pixel_equal),
+        CHANGED(R.string.pixel_changed);
+
+        final int text;
+        Reason(int text) { this.text = text; }
+    }
+
+    private Reason category(int i) {
         int flags = selection.tile.proof.before.flags[i];
-        if ((flags & GlyphDetail.THIN) != 0) return R.string.pixel_thin;
-        if ((flags & GlyphDetail.LOST) != 0) return R.string.pixel_lost;
-        if ((flags & GlyphDetail.CLOSED) != 0) return R.string.pixel_closed;
-        if ((flags & GlyphDetail.EXTRA) != 0) return R.string.pixel_extra;
-        if (((selection.original[i] ^ selection.candidate[i]) & 128) != 0) return R.string.pixel_edge;
-        return selection.original[i] == selection.candidate[i] ? R.string.pixel_equal : R.string.pixel_changed;
+        if ((flags & GlyphDetail.THIN) != 0) return Reason.THIN;
+        if ((flags & GlyphDetail.LOST) != 0) return Reason.LOST;
+        if ((flags & GlyphDetail.CLOSED) != 0) return Reason.CLOSED;
+        if ((flags & GlyphDetail.EXTRA) != 0) return Reason.EXTRA;
+        if (((selection.original[i] ^ selection.candidate[i]) & 128) != 0) return Reason.EDGE;
+        return selection.original[i] == selection.candidate[i] ? Reason.EQUAL : Reason.CHANGED;
     }
 
     private void updateHint() {
@@ -243,7 +257,8 @@ final class PixelDialog extends Dialog {
         int count = selection.points.length;
         String location = context.getString(R.string.pixel_point, selection.x, selection.y);
         coords.setText(location);
-        reason.setText(category(i));
+        int description = category(i).ordinal();
+        if (description != reason.getDisplayedChild()) reason.setDisplayedChild(description);
         oldAlpha.setText(context.getString(R.string.pixel_old, captionGap, selection.original[i] & 255));
         newAlpha.setText(context.getString(R.string.pixel_new, captionGap, selection.candidate[i] & 255));
         before.setContentDescription(location + "  " + oldAlpha.getText());
