@@ -4,13 +4,15 @@ package com.yusd.circleicons;
 final class PixelSelection {
     static final int CELLS = 11;
     final int side;
-    final int[] points;
+    final int[] regions;
+    final int[] edits;
+    int[] points;
     final byte[] original;
     final byte[] candidate;
     final NotificationTile tile;
     int x, y;
     int left, top;
-    int region;
+    int region, alternate;
     boolean silhouette;
 
     PixelSelection(NotificationTile tile) {
@@ -18,9 +20,24 @@ final class PixelSelection {
         side = tile.original.getWidth();
         original = IconReview.alpha(tile.original);
         candidate = tile.proof.output;
-        points = GlyphRegions.locate(tile.proof.before.flags, original, candidate);
+        regions = GlyphRegions.locate(tile.proof.before.flags, original, candidate);
+        edits = GlyphRegions.changes(original, candidate);
+        points = regions;
         if (points.length == 0) select(side / 2, side / 2, true);
         else visit(0);
+    }
+
+    boolean byEdit() {
+        return points == edits;
+    }
+
+    // Each route keeps its own cursor. Switching back resumes the same finding.
+    void showEdits(boolean enabled) {
+        points = enabled ? edits : regions;
+        int saved = region;
+        region = alternate;
+        alternate = saved;
+        visit(0);
     }
 
     void visit(int delta) {

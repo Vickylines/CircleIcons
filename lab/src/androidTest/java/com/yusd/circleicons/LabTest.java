@@ -529,14 +529,6 @@ public final class LabTest extends LabFixture {
                 android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
     }
 
-    private Rect visibleBounds(View view) {
-        Rect bounds = new Rect();
-        assertTrue(view.getGlobalVisibleRect(bounds));
-        assertEquals(view.getWidth(), bounds.width());
-        assertEquals(view.getHeight(), bounds.height());
-        return bounds;
-    }
-
     @Test public void allExportsStayInReachWhenScrollingThroughDensities() throws Exception {
         LabRunner fixture = (LabRunner) driver;
         try {

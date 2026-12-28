@@ -35,7 +35,9 @@ final class PixelDialog extends Dialog {
         ui = new LabViews(owner);
         selection = new PixelSelection(tile);
         if (saved != null) {
+            if (saved.getBoolean("byEdit")) selection.showEdits(true);
             selection.region = saved.getInt("region");
+            selection.alternate = saved.getInt("alternate");
             selection.silhouette = saved.getBoolean("mask");
             selection.left = saved.getInt("left");
             selection.top = saved.getInt("top");
@@ -60,6 +62,7 @@ final class PixelDialog extends Dialog {
         ui.add(root, header, 0);
 
         ScrollView scroll = new ScrollView(owner);
+        scroll.setId(R.id.pixel_scroll);
         LinearLayout content = wide ? ui.horizontal() : ui.vertical();
         content.setBaselineAligned(false);
         LinearLayout plots = ui.vertical(), panel = ui.vertical();
@@ -85,6 +88,8 @@ final class PixelDialog extends Dialog {
         coords.setId(R.id.pixel_coords);
         reason = ui.label("", 14, ui.primary, true);
         reason.setId(R.id.pixel_reason);
+        // A short description can replace a wrapped one during a drag.
+        if (config.screenWidthDp < 360 || config.fontScale > 1.3f) reason.setMinLines(2);
         ui.add(explanation, coords, 0);
         ui.add(explanation, reason, 3);
         CheckBox mask = ui.check(R.id.pixel_mask, 14);
@@ -96,6 +101,17 @@ final class PixelDialog extends Dialog {
             refresh();
         });
         ui.add(explanation, mask, 2);
+        if (selection.edits.length > 0) {
+            CheckBox edits = ui.check(R.id.pixel_edits, 14);
+            edits.setText(owner.getString(R.string.pixel_edits, selection.edits.length));
+            edits.setContentDescription(owner.getString(R.string.pixel_edits_label, selection.edits.length));
+            edits.setChecked(selection.byEdit());
+            edits.setOnCheckedChangeListener((button, checked) -> {
+                selection.showEdits(checked);
+                refresh();
+            });
+            ui.add(explanation, edits, 0);
+        }
         LinearLayout.LayoutParams notes = ui.weighted();
         notes.setMarginStart(ui.dp(12));
         info.addView(explanation, notes);
@@ -125,7 +141,7 @@ final class PixelDialog extends Dialog {
         position.setPadding(ui.dp(10), 0, ui.dp(10), 0);
         hint = ui.label(owner.getString(R.string.pixel_hint), 13, ui.secondary, false);
         hint.setGravity(Gravity.CENTER);
-        if (selection.points.length > 1) ui.add(panel, hint, 5);
+        if (selection.regions.length > 1 || selection.edits.length > 1) ui.add(panel, hint, 5);
         else buttons.addView(hint, ui.weighted());
         buttons.setMinimumHeight(ui.dp(48));
         buttons.addView(previous, ui.weighted());
@@ -133,7 +149,8 @@ final class PixelDialog extends Dialog {
         buttons.addView(next, ui.weighted());
         previous.setOnClickListener(v -> jump(-1));
         next.setOnClickListener(v -> jump(1));
-        ui.add(wide ? panel : plots, buttons, 12);
+        LinearLayout controls = wide ? panel : plots;
+        ui.add(controls, buttons, 12);
         if (tile.proof.improved()) {
             int action = selected ? R.string.pixel_withdraw : R.string.pixel_accept;
             Button confirm = ui.button(action, ui.onPrimary, ui.primary);
@@ -143,7 +160,10 @@ final class PixelDialog extends Dialog {
                 apply.run();
                 dismiss();
             });
-            ui.add(wide ? panel : plots, confirm, 8);
+            // Keep the action below the scrolling grid on phones. Short
+            // landscape displays need the full viewport for the comparison.
+            boolean pin = !wide && config.screenHeightDp >= 480;
+            ui.add(pin ? root : controls, confirm, 8);
         }
         setContentView(root);
         getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -202,7 +222,9 @@ final class PixelDialog extends Dialog {
         boolean locate = count > 0 && free;
         next.setVisibility(count > 1 || locate ? View.VISIBLE : View.GONE);
         next.setText(locate ? R.string.pixel_back : R.string.pixel_next);
-        hint.setVisibility(count == 1 && locate ? View.GONE : View.VISIBLE);
+        hint.setText(selection.byEdit() ? R.string.pixel_edits_hint : R.string.pixel_hint);
+        boolean inline = selection.regions.length < 2 && selection.edits.length < 2;
+        hint.setVisibility(inline && locate ? View.GONE : View.VISIBLE);
         if (count > 0) position.setText(context.getString(R.string.pixel_places, selection.region + 1, count));
         map.invalidate();
         before.invalidate();
@@ -214,6 +236,8 @@ final class PixelDialog extends Dialog {
         state.putInt("x", selection.x);
         state.putInt("y", selection.y);
         state.putInt("region", selection.region);
+        state.putInt("alternate", selection.alternate);
+        state.putBoolean("byEdit", selection.byEdit());
         state.putBoolean("mask", selection.silhouette);
         state.putInt("left", selection.left);
         state.putInt("top", selection.top);

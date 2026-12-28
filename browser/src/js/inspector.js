@@ -1,11 +1,13 @@
 // Inspect the actual export rasters. The orange overlay belongs only on the map.
 const PixelInspector = (() => {
   const dialog = byId('pixel-inspector'), map = byId('pixel-map'), mask = byId('pixel-mask');
+  const byEdit = byId('pixel-edits');
   const before = byId('pixel-before'), after = byId('pixel-after');
   const previous = byId('pixel-prev'), next = byId('pixel-next'), count = byId('pixel-region');
   const apply = byId('pixel-apply'), cells = 11, unit = 32;
   const clamp = (value,max) => Math.max(0,Math.min(value,max));
   let side, original, candidate, flags, points, region, x, y, left, top, label;
+  let regions, edits, alternate;
 
   function overview() {
     const ctx = map.getContext('2d'), step = map.width/side;
@@ -72,7 +74,9 @@ const PixelInspector = (() => {
     before.setAttribute('aria-label',position+'，'+oldValue);
     after.setAttribute('aria-label',position+'，'+newValue);
     const locate = n>0 && points[region]!==index;
-    byId('pixel-help').hidden = n===1 && locate;
+    // Hide a hint only when the locate button needs the same space. A
+    // hint above the grid must stay put while a pointer crosses the map.
+    byId('pixel-help').hidden = n===1 && locate && regions.length<2 && edits.length<2;
     previous.hidden = count.hidden = n<2 || locate;
     next.hidden = n<2 && !locate;
     next.textContent = locate ? '定位差异' : '下一处';
@@ -133,14 +137,21 @@ const PixelInspector = (() => {
     canvas.onclick = event=>{ if (event.detail===0) navigate(); };
   }
   mask.onchange = show;
+  byEdit.onchange = ()=>{
+    points = byEdit.checked ? edits : regions;
+    [region,alternate] = [alternate,region];
+    byId('pixel-help').textContent = byEdit.checked ? '按不透明度变化从大到小排列。点格子查看原图与修正值。' : helpText;
+    jump(0);
+  };
   previous.onclick = ()=>jump(-1);
   next.onclick = navigate;
   byId('pixel-close').onclick = ()=>dialog.close();
   dialog.onclose = ()=>{
     if (dialog.open) return;
-    original = candidate = flags = points = null;
+    original = candidate = flags = points = regions = edits = null;
   };
 
+  const helpText = byId('pixel-help').textContent;
   function open(tile,use) {
     const {proof,manual,picked} = tile;
     original = Proof.alpha(proof.before.image);
@@ -152,8 +163,14 @@ const PixelInspector = (() => {
     }
     const indices = new Int32Array(flags.length);
     const n = locateRegions(flags,original,candidate,indices);
-    points = indices.subarray(0,n);
-    region = 0;
+    regions = indices.slice(0,n);
+    const changed = locateEdits(original,candidate,indices);
+    edits = indices.slice(0,changed);
+    points = regions;
+    region = alternate = 0;
+    byEdit.checked = false;
+    byEdit.parentElement.hidden = !changed;
+    byId('pixel-edit-label').textContent = '逐格看改动（'+changed+'）';
     side = proof.before.image.width;
     label = manual ? '手调' : picked ? '已采用' : '预览';
     map.width = map.height = side*6;
@@ -167,7 +184,8 @@ const PixelInspector = (() => {
       use.click();
     };
     const help = byId('pixel-help');
-    if (n>1) dialog.querySelector('.pixel-info').append(help);
+    help.textContent = helpText;
+    if (n>1 || changed>1) dialog.querySelector('.pixel-info').append(help);
     else dialog.querySelector('.pixel-nav').prepend(help);
     jump(0);
     // Let the modal restore its opener before the next edit starts.

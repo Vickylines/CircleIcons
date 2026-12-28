@@ -40,7 +40,9 @@
 .pixel-state strong{font-size:18px;white-space:pre-wrap}
 #pixel-reason{font-weight:600;color:var(--green)}
 .pixel-state label{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px}
-#pixel-mask{accent-color:var(--green);width:18px;height:18px;margin:0}
+.pixel-state label[hidden]{display:none}
+.pixel-state input{accent-color:var(--green);width:18px;height:18px;margin:0;flex:none}
+#pixel-edit-label{line-height:1.25}
 #pixel-help{color:var(--muted);font-size:14px;margin-top:10px}
 .pixel-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-self:center;grid-row:1/3;grid-column:1}
 .pixel-pair figure{margin:0;padding:7px 7px 0;text-align:center;min-width:0}

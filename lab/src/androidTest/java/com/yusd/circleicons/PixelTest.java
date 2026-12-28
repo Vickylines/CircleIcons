@@ -8,12 +8,14 @@ import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.CheckBox;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.yusd.circleicons.IconAsset.Density;
@@ -61,13 +63,13 @@ public final class PixelTest extends LabFixture {
         });
     }
 
-    private void toggleMask() {
+    private void toggle(int id) {
         driver.runOnMainSync(() -> {
-            CheckBox mask = activity.inspector().findViewById(R.id.pixel_mask);
-            assertTrue(mask.isShown() && mask.isEnabled());
-            boolean active = mask.isChecked();
-            mask.performClick();
-            assertEquals(!active, mask.isChecked());
+            CheckBox option = activity.inspector().findViewById(id);
+            assertTrue(option.isShown() && option.isEnabled());
+            boolean active = option.isChecked();
+            option.performClick();
+            assertEquals(!active, option.isChecked());
         });
         driver.waitForIdleSync();
     }
@@ -148,11 +150,11 @@ public final class PixelTest extends LabFixture {
                 press(R.id.pixel_next);
             }
             if (d == Density.MDPI || d == Density.XXXHDPI) capture("pixels-" + d.side);
-            toggleMask();
+            toggle(R.id.pixel_mask);
             checkMask(R.id.pixel_before, tile.original);
             checkMask(R.id.pixel_after, tile.suggested);
             if (d == Density.XXXHDPI) capture("pixels-mask");
-            toggleMask();
+            toggle(R.id.pixel_mask);
             drag(R.id.pixel_map, .5f, 1f);
             checkCell(tile, d.side - 1, d.side - 1);
             drag(R.id.pixel_before, 0, 0);
@@ -179,6 +181,55 @@ public final class PixelTest extends LabFixture {
         }
     }
 
+    private static int change(NotificationTile tile, int side, int index) {
+        int x = index % side, y = index / side;
+        return Math.abs((tile.original.getPixel(x, y) >>> 24) - (tile.suggested.getPixel(x, y) >>> 24));
+    }
+
+    @Test public void inspectEveryChangedPixelAndRestoreEachRouteAfterRecreation() throws IOException {
+        for (Samples sample : new Samples[]{Samples.ORBIT, Samples.FILM, Samples.TICKET}) {
+            IconReview item = review(sample);
+            for (Density d : Density.values()) {
+                NotificationTile tile = item.notifications.get(d);
+                if (!tile.proof.improved()) continue;
+                java.util.List<Integer> sorted = new java.util.ArrayList<>();
+                for (int i = 0; i < d.side * d.side; i++) {
+                    if (change(tile,d.side,i) > 0) sorted.add(i);
+                }
+                if (sorted.size() < 2) continue;
+                sorted.sort((a,b) -> change(tile,d.side,b) - change(tile,d.side,a));
+                select(R.id.densities, d.ordinal());
+                open();
+                String firstRegion = label(R.id.pixel_coords);
+                toggle(R.id.pixel_edits);
+                for (int i : sorted) {
+                    checkCell(tile, i % d.side, i / d.side);
+                    press(R.id.pixel_next);
+                }
+                press(R.id.pixel_prev);
+                int last = sorted.get(sorted.size() - 1);
+                checkCell(tile, last % d.side, last / d.side);
+                toggle(R.id.pixel_mask);
+                recreate();
+                awaitDialog();
+                checkCell(tile, last % d.side, last / d.side);
+                driver.runOnMainSync(() -> {
+                    CheckBox mode = activity.inspector().findViewById(R.id.pixel_edits);
+                    assertTrue(mode.isChecked());
+                    assertEquals(activity.getString(R.string.pixel_edits, sorted.size()), mode.getText().toString());
+                });
+                capture("pixel-edits");
+                toggle(R.id.pixel_edits);
+                assertEquals(firstRegion, label(R.id.pixel_coords));
+                toggle(R.id.pixel_edits);
+                checkCell(tile, last % d.side, last / d.side);
+                press(R.id.pixel_done);
+                return;
+            }
+        }
+        fail("Expected at least one multi-pixel repair among the three samples");
+    }
+
     @Test public void rotateAndRecreateThenExportTheInspectedSize() throws IOException {
         IconReview review = review(Samples.ORBIT);
         Density density = Density.MDPI;
@@ -191,7 +242,7 @@ public final class PixelTest extends LabFixture {
         drag(R.id.pixel_before, 0, 0);
         int cell = density.side / 2 - 5;
         checkCell(tile, cell, cell);
-        toggleMask();
+        toggle(R.id.pixel_mask);
         recreate();
         awaitDialog();
         checkCell(tile, cell, cell);
@@ -248,6 +299,20 @@ public final class PixelTest extends LabFixture {
         press(R.id.pixel_done);
     }
 
+    private Rect checkAction() {
+        AtomicReference<Rect> position = new AtomicReference<>();
+        driver.runOnMainSync(() -> {
+            PixelDialog dialog = activity.inspector();
+            View action = dialog.findViewById(R.id.pixel_apply);
+            assertTrue(action.isEnabled());
+            Rect bounds = visibleBounds(action);
+            ScrollView panel = dialog.findViewById(R.id.pixel_scroll);
+            assertTrue(visibleBounds(panel).bottom <= bounds.top);
+            position.set(bounds);
+        });
+        return position.get();
+    }
+
     @Test public void largeTextCanReadTheMapAndTheCaptions() throws IOException {
         LabRunner fixture = (LabRunner) driver;
         try {
@@ -257,9 +322,19 @@ public final class PixelTest extends LabFixture {
                 recreate();
                 waitFor(this::ready);
                 open();
+                Rect initial = checkAction();
                 capture("pixels-" + language.getLanguage());
+                toggle(R.id.pixel_edits);
+                assertEquals(initial, checkAction());
+                toggle(R.id.pixel_edits);
                 drag(R.id.pixel_map, .5f, 1f);
                 capture("pixels-" + language.getLanguage() + "-free");
+                driver.runOnMainSync(() -> {
+                    ScrollView panel = activity.inspector().findViewById(R.id.pixel_scroll);
+                    panel.scrollTo(0, panel.getChildAt(0).getHeight());
+                });
+                driver.waitForIdleSync();
+                assertEquals(initial, checkAction());
                 press(R.id.pixel_done);
             }
         } finally {

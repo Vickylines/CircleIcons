@@ -78,6 +78,14 @@ public final class BrowserRenderer {
         return points.length;
     }
 
+    /** All edited cells, largest alpha shift first, including manual edits. */
+    @JSExport
+    public static int locateEdits(Int8Array original, Int8Array candidate, Int32Array indices) {
+        int[] cells = GlyphRegions.changes(original.toJavaArray(), candidate.toJavaArray());
+        System.arraycopy(cells, 0, indices.toJavaArray(), 0, cells.length);
+        return cells.length;
+    }
+
     @JSFunctor
     public interface GlyphReader extends JSObject {
         void read(Int8Array pixels, Int8Array marks, Int32Array counters);

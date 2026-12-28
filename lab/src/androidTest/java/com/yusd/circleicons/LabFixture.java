@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.SystemClock;
 import android.view.View;
@@ -79,6 +80,14 @@ public abstract class LabFixture {
         } finally {
             driver.removeMonitor(monitor);
         }
+    }
+
+    Rect visibleBounds(View view) {
+        Rect bounds = new Rect();
+        assertTrue(view.getGlobalVisibleRect(bounds));
+        assertEquals(view.getWidth(), bounds.width());
+        assertEquals(view.getHeight(), bounds.height());
+        return bounds;
     }
 
     void completeLabels(View view) {

@@ -48,6 +48,32 @@ async function compare(page, raw, fixed, side, binary) {
   return result;
 }
 
+// Derive the full sequence from the downloaded files, independently of the
+// Java locator. Several changes can belong to a single reported region.
+async function editSequence(page, raw, fixed, side) {
+  const pngs = [raw,fixed].map(data=>data.toString('base64'));
+  return page.evaluate(async ({pngs,side})=>{
+    const [a,b] = await Promise.all(pngs.map(async png=>{
+      const img = new Image();
+      img.src = 'data:image/png;base64,'+png;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = side;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img,0,0);
+      return ctx.getImageData(0,0,side,side).data;
+    }));
+    const edits = [];
+    for (let i=0;i<side*side;i++) {
+      const prev = a[4*i+3], next = b[4*i+3];
+      if (prev===next) continue;
+      if ((prev>=128)===(next>=128)) throw Error('An unaffected edge was repainted');
+      edits.push({point:[i%side,Math.floor(i/side)],prev,next,delta:Math.abs(prev-next)});
+    }
+    return edits.sort((x,y)=>y.delta-x.delta);
+  },{pngs,side});
+}
+
 async function geometry(page, width, height) {
   await page.setViewportSize({width,height});
   const info = await page.evaluate(async ()=>{
@@ -91,6 +117,27 @@ export async function checkInspector(page, original, fixed, out, engine) {
       const result = await compare(page,original.get(path),fixed.get(path),side,binary);
       checked += result.checked;
       assert.deepEqual([result.x,result.y],first);
+    }
+    const changes = await editSequence(page,original.get(path),fixed.get(path),side);
+    assert.equal(await q('#pixel-edits').isVisible(),changes.length>0);
+    if (changes.length) {
+      await click('pixel-edits');
+      assert.equal(await q('#pixel-edit-label').innerText(),'逐格看改动（'+changes.length+'）');
+      for (const change of changes) {
+        assert.deepEqual(await coords(),change.point);
+        const values = await q('#pixel-old,#pixel-new').evaluateAll(items=>
+          items.map(item=>Number(item.textContent.match(/\d+/)[0])));
+        assert.deepEqual(values,[change.prev,change.next]);
+        if (changes.length>1) await click('pixel-next');
+      }
+      assert.deepEqual(await coords(),changes[0].point);
+      if (changes.length>1) await click('pixel-prev');
+      await click('pixel-edits');
+      assert.deepEqual(await coords(),first);
+      await click('pixel-edits');
+      assert.deepEqual(await coords(),changes.at(-1).point);
+      await click('pixel-edits');
+      assert.ok(await q('#pixel-mask').isChecked());
     }
     if (side===96) {
       await image('desktop');
@@ -147,6 +194,7 @@ export async function checkInspector(page, original, fixed, out, engine) {
   await buttons.first().click();
   await click('project-zoom');
   assert.ok(await q('#pixel-apply').isHidden());
+  assert.ok(await q('#pixel-edits').isHidden());
   assert.deepEqual(await coords(),[12,12]);
   await close();
   console.log('PASS '+engine+' pixel inspector, '+checked+' cells against PNGs, '+tours+' region tours');
@@ -196,6 +244,8 @@ export async function checkTouch(browser,url,out,engine,errors) {
       await tap('pixel-next');
       assert.deepEqual(await coords(),initial);
     }
+    await tap('pixel-edits');
+    assert.ok(await q('pixel-edits').isChecked());
     await tap('pixel-mask');
     assert.ok(await q('pixel-mask').isChecked());
     await page.screenshot({path:join(out,engine+'-inspector-touch.png')});
@@ -207,6 +257,7 @@ export async function checkTouch(browser,url,out,engine,errors) {
     assert.match(await q('project-use').innerText(),/撤回/);
     await tap('project-zoom');
     assert.ok(!await q('pixel-mask').isChecked());
+    assert.ok(!await q('pixel-edits').isChecked());
     await tap('pixel-close');
     assert.match(await q('project-use').innerText(),/撤回/);
     console.log('PASS '+engine+' touch selection, both grids, rotation and apply');

@@ -81,7 +81,7 @@
     <string name="pixel_point">X %1$d\u2003Y %2$d</string>
     <string name="pixel_old">原图 %1$d\u00a0/\u00a0255</string>
     <string name="pixel_new">预览 %1$d\u00a0/\u00a0255</string>
-    <string name="pixel_hint">拖动图标，点格子对照不透明度。</string>
+    <string name="pixel_hint">拖动图标或点格子看数值。</string>
     <string name="pixel_map">移动查看区域</string>
     <string name="pixel_places">%1$d / %2$d</string>
     <string name="pixel_next">下一处</string>
@@ -97,5 +97,8 @@
     <string name="pixel_equal">不透明度相同</string>
     <string name="pixel_edge">轮廓边缘变化</string>
     <string name="pixel_mask">轮廓 ≥ 128</string>
+    <string name="pixel_edits">逐格看改动（%1$d）</string>
+    <string name="pixel_edits_hint">按改动从大到小查看。</string>
+    <string name="pixel_edits_label">按不透明度改动从大到小查看，共 %1$d 格</string>
     <string name="pixel_mask_label">只显示不透明度达到 128 的像素</string>
 </resources>

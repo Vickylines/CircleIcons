@@ -31,6 +31,8 @@
     <item type="id" name="pixel_prev" />
     <item type="id" name="pixel_apply" />
     <item type="id" name="pixel_done" />
+    <item type="id" name="pixel_scroll" />
     <item type="id" name="pixel_reason" />
     <item type="id" name="pixel_mask" />
+    <item type="id" name="pixel_edits" />
 </resources>
