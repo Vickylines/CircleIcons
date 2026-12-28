@@ -17,7 +17,7 @@ def main():
     args = parser.parse_args()
     page = args.html.resolve()
     output = page.parent / "browser"
-    for suite in ("lab", "batch", "project", "review"):
+    for suite in ("lab", "batch", "project", "review", "workspace"):
         subprocess.run(["node", f"browser/test/{suite}.mjs", str(page), str(output),
                         "both" if args.both else "chromium"], check=True, cwd=ROOT)
 
@@ -26,7 +26,11 @@ def main():
             fixture = output / f"{engine}-{name}.zip"
             verify(fixture)
             run_device(fixture, args.serial)
-        for suffix in ("project", "project-full", "review-chosen"):
+        projects = ["project", "project-full", "review-chosen", "workspace-restored",
+                    "ticket-restored", "ticket-reverted"]
+        if args.both:
+            projects.append("other-engine-restored")
+        for suffix in projects:
             fixture = output / f"{engine}-{suffix}.zip"
             run_device(fixture, args.serial, verify_project(fixture))
         with tempfile.TemporaryDirectory() as folder:

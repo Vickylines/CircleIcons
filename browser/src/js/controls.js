@@ -106,9 +106,12 @@ const modeText = {
 
 async function importIcon(file) {
   const [{ source, dimensions }, masks] = await Promise.all([Studio.read(file), apertures]);
+  return customIcon(source,dimensions,masks,file.name || '本机图片');
+}
+
+function customIcon(source,dimensions,masks,title) {
   const plan = Studio.arrange(source);
   const { mode, mark } = Studio.glyph(source, plan);
-  const title = file.name || '本机图片';
   const detail = plan.emptyMark ? '整张图是同一种底色。试试带有图案或透明留白的图标。'
     : fillText[plan.fill] + modeText[mode];
   return {key:'custom', source, plan, mark, masks, title, label:title, dimensions,
@@ -137,7 +140,8 @@ function toggleLayers() {
 
 function openFiles(files) {
   if (!files.length) return;
-  if (files.length>1 || !byId('batch').hidden) Batch.add(Array.from(files));
+  if (Array.from(files).some(file=>/\.circleicons$/i.test(file.name))) Batch.openWork(files);
+  else if (files.length>1 || !byId('batch').hidden) Batch.add(Array.from(files));
   else openFile(files[0]);
 }
 

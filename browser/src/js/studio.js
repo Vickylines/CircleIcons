@@ -146,5 +146,5 @@ const Studio = (() => {
     }
   }
 
-  return { arrange, desktop, glyph, layer, load, read, resize, fit };
+  return { arrange, desktop, glyph, layer, load, read, resize, fit, layerSize:LAYER };
 })();

@@ -84,3 +84,52 @@ test('a batch of records is accepted together for the exact set of masks',async(
     assert.deepEqual([...votes.values()],[reply(1,original)]);
   }
 });
+
+test('a saved ballot resumes the displayed pair, completed records and partial choices in the same order',async()=>{
+  const {deck}=await model.create([24,36,48,72,96].map(size=>tile(row('label'),size,size)));
+  const mine=reply(17,deck.pairs.map(p=>p[1].id));
+  const session=ballot.begin(deck);
+  session.light=true;
+  session.zoom=true;
+  session.position=2;
+  for (const {index,options} of session.rounds.slice(0,2)) session.votes[index]=options[1].id;
+  const ledger={id:deck.id,mine,answers:new Map([[mine.key,mine]]),session};
+  const state=JSON.parse(JSON.stringify(model.snapshot(ledger)));
+  assert.ok(!JSON.stringify(state).includes('pixels'));
+  const restored=model.restore(deck,state);
+  assert.deepEqual(restored.answers,ledger.answers);
+  assert.equal(restored.mine,restored.answers.get(mine.key));
+  assert.deepEqual(JSON.parse(JSON.stringify(restored.session)),JSON.parse(JSON.stringify(session)));
+  assert.deepEqual(model.summary(deck,restored.answers),model.summary(deck,ledger.answers));
+  const copy=override=>({...state,session:{...state.session,...override}});
+  const wrong=state.session.order.slice();
+  wrong[1]=wrong[0];
+  for (const changed of [{...state,id:'old'},copy({position:5}),copy({order:wrong}),
+      copy({votes:[]}),copy({votes:['wrong']}),{...state,mine:'unknown'}]) {
+    assert.throws(()=>model.restore(deck,changed));
+  }
+});
+
+const file=await module('workspace-file','WorkspaceFile');
+test('an editable project carries arbitrary alpha and RGBA bytes including typed array views',async()=>{
+  const bytes=Uint8Array.from({length:432*432*4+5},(_,i)=>(i*19+12)%256);
+  const rgba=bytes.subarray(3,-2);
+  const alpha=new Int8Array(bytes.buffer,4,256*256);
+  const project={icons:[{label:'月出',art:file.encode(rgba),master:file.encode(alpha)}],selected:0};
+  const saved=await file.pack(project);
+  assert.ok(saved.size<10000);
+  const opened=await file.unpack(saved,24);
+  assert.deepEqual(opened,project);
+  assert.deepEqual(file.decode(opened.icons[0].art,rgba.length,Uint8Array),rgba);
+  assert.deepEqual(file.decode(opened.icons[0].master,alpha.length),alpha);
+  assert.throws(()=>file.decode(opened.icons[0].master,24*24));
+});
+
+test('only a complete gzip project with a valid selection fits the shelf',async()=>{
+  const project={icons:[{},{}],selected:1};
+  const saved=await file.pack(project);
+  await assert.rejects(file.unpack(saved.slice(0,-3),24));
+  await assert.rejects(file.unpack(saved,1));
+  await assert.rejects(file.unpack(await file.pack({...project,selected:2}),24));
+  await assert.rejects(file.unpack(await file.pack({icons:[],selected:0}),24));
+});

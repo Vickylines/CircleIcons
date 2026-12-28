@@ -6,6 +6,12 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       <span>添加图片 <small>可多选、粘贴或拖入，最多 24 张</small></span>
     </button>
+    <div class="workspace-tools">
+      <input hidden id="workspace-file" type="file" accept=".circleicons">
+      <button class="text-action" id="workspace-open" type="button">打开工程</button>
+      <button class="text-action" id="workspace-save" type="button" aria-describedby="archive-note">保存工程</button>
+      <button class="text-action" id="workspace-ticket" type="button">车票练习</button>
+    </div>
     <p role="status" id="batch-message" aria-live="polite"></p>
     <div class="shelf-row"><strong id="summary"></strong><label><input id="attention" type="checkbox">只看有提示的</label></div>
     <div id="items" role="group" aria-label="图标列表"></div>
@@ -14,7 +20,7 @@
       <button class="text-action" id="table">导出 CSV</button>
       <button class="text-action" id="samples-back">恢复样例</button>
     </div>
-    <p class="batch-caption" id="archive-note">「项目导出」可检查五档通知图标，合并成一份 Android 资源。需要分开使用时选「按图分包」。</p>
+    <p class="batch-caption" id="archive-note">工程包含工作图、手工调整和本组盲选进度。制作 Android 资源时，选「项目导出」合并五档尺寸，或选「按图分包」。</p>
   </section>
 
   <section id="batch-zero">
@@ -90,11 +96,14 @@
 </main>
 <dialog id="editor" aria-labelledby="edit-title">
   <div class="sheet-top">
-    <h2 id="edit-title">逐格编辑</h2><button class="text-action" id="cancel-pixels">取消</button>
+    <h2 id="edit-title">逐格编辑</h2>
+    <button id="locate-edits" class="text-action" type="button" disabled
+      title="定位下一处改动，按住 Shift 回到上一处">定位改动 <span id="delta-count">0</span></button>
+    <button class="text-action" id="cancel-pixels">取消</button>
   </div>
   <div class="edit-body">
     <canvas id="cells" width="480" height="480" tabindex="0" role="application"
-      aria-label="编辑二十四乘二十四像素。方向键移动，空格落笔。" aria-describedby="cursor-hint"></canvas>
+      aria-label="编辑二十四乘二十四像素。方向键移动，空格落笔，左右方括号定位改动。" aria-describedby="cursor-hint"></canvas>
     <div class="edit-tools">
       <div id="brush" role="group" aria-label="像素工具" class="switch">
         <button data-key="ink" aria-pressed="true">补笔</button>
@@ -104,7 +113,10 @@
       <div class="edit-preview"><canvas id="edit-small" width="24" height="24" aria-label="实际尺寸"></canvas>
         <canvas id="edit-large" width="24" height="24" aria-label="放大预览"></canvas></div>
       <p id="pixel-stats" aria-live="polite"></p>
-      <p id="cursor-hint">拖动或用方向键选格，空格落笔。</p>
+      <div class="cursor-position">
+        <p id="cursor-hint" aria-live="polite" aria-atomic="true">拖动或用方向键选格，空格落笔。</p>
+        <button id="revert-cell" class="text-action" type="button" title="恢复选中格的原值，快捷键 Backspace">还原此格</button>
+      </div>
       <div class="history-tools"><button id="pixel-undo">撤销</button><button id="pixel-redo">重做</button></div>
       <button class="primary-action" id="use-pixels">保存调整</button>
     </div>

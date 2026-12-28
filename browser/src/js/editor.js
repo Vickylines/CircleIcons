@@ -2,6 +2,7 @@
 const PixelEditor = (() => {
   const dialog = byId('editor'), board = byId('cells');
   const grid = 24, pitch = board.width/grid;
+  const locate=byId('locate-edits'), revert=byId('revert-cell'), changes=[];
   let readTile, base, pixels, done, future, save, starting, pointer, last, refresh;
   let tool = 'ink', cursor = 11*grid+11;
   const copy = canvas => new Uint8Array(Proof.alpha(canvas).buffer);
@@ -13,7 +14,9 @@ const PixelEditor = (() => {
     ctx.fillStyle = '#1c2a30';
     ctx.fillRect(0,0,board.width,board.height);
     ctx.fillStyle = '#fff';
+    changes.length=0;
     for (let i=0;i<pixels.length;i++) {
+      if (base[i]!==pixels[i]) changes.push(i);
       ctx.globalAlpha = pixels[i]/255;
       ctx.fillRect((i%grid)*pitch, Math.floor(i/grid)*pitch,pitch,pitch);
     }
@@ -31,9 +34,25 @@ const PixelEditor = (() => {
     ctx.lineWidth = 3;
     ctx.strokeStyle = pixels[cursor]>127 ? '#a73d16' : '#ffd36a';
     ctx.strokeRect(x*pitch+1.5,y*pitch+1.5,pitch-3,pitch-3);
-    byId('cursor-hint').textContent = '第 '+(y+1)+' 行，第 '+(x+1)+' 列，透明度 '
-      +Math.round(100*(255-pixels[cursor])/255)+'%。拖动或用方向键选格，空格落笔。';
+    const count=changes.length, index=changes.indexOf(cursor);
+    const prefix=index<0?'共 '+count+' 格':'第 '+(index+1)+' 格，共 '+count+' 格';
+    locate.disabled=!count;
+    byId('delta-count').textContent=index<0?String(count):(index+1)+'/'+count;
+    locate.setAttribute('aria-label','定位改动，'+prefix);
+    const current=pixels[cursor], prior=base[cursor];
+    revert.disabled=prior===current;
+    byId('cursor-hint').textContent='第 '+(y+1)+' 行，第 '+(x+1)+' 列，不透明度'+
+      (prior===current?' '+current+' / 255。空格落笔。':'从 '+prior+' 到 '+current+'。');
   }
+
+  function nextEdit(reverse) {
+    if (!changes.length) return;
+    cursor=reverse ? changes.findLast(i=>i<cursor) ?? changes.at(-1) :
+      changes.find(i=>i>cursor) ?? changes[0];
+    draw();
+    board.focus({preventScroll:true});
+  }
+  locate.onclick=e=>nextEdit(e.shiftKey);
 
   function inspect() {
     cancelAnimationFrame(refresh);
@@ -72,9 +91,22 @@ const PixelEditor = (() => {
     history();
   }
 
-  function paint(i) {
-    pixels[i] = tool==='reset' ? base[i] : tool==='ink' ? 255 : 0;
+  function paint(i,brush=tool) {
+    pixels[i] = brush==='reset' ? base[i] : brush==='ink' ? 255 : 0;
   }
+
+  function mark(brush) {
+    const before = pixels.slice();
+    paint(cursor,brush);
+    commit(before);
+    draw();
+    inspect();
+  }
+
+  revert.onclick=()=>{
+    mark('reset');
+    board.focus({preventScroll:true});
+  };
 
   function point(e) {
     const b = board.getBoundingClientRect();
@@ -127,18 +159,17 @@ const PixelEditor = (() => {
     if (e.target!==board) return;
     const x = cursor%grid, y = Math.floor(cursor/grid);
     switch(e.key) {
+      case '[': case ']': e.preventDefault(); nextEdit(e.key==='['); return;
+      case 'Home': cursor=e.ctrlKey?0:y*grid; break;
+      case 'End': cursor=e.ctrlKey?pixels.length-1:(y+1)*grid-1; break;
       case 'ArrowLeft': cursor=y*grid+clamp(x-1); break;
       case 'ArrowRight': cursor=y*grid+clamp(x+1); break;
       case 'ArrowUp': cursor=clamp(y-1)*grid+x; break;
       case 'ArrowDown': cursor=clamp(y+1)*grid+x; break;
-      case ' ': case 'Enter': {
-        if (e.repeat) break;
-        const before = pixels.slice();
-        paint(cursor);
-        commit(before);
-        inspect();
-        break;
-      }
+      case 'Backspace': case ' ': case 'Enter':
+        e.preventDefault();
+        if (!e.repeat) mark(e.key==='Backspace'?'reset':tool);
+        return;
       default:return;
     }
     e.preventDefault();

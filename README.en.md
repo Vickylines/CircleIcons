@@ -30,6 +30,12 @@ Only a strict majority can suggest a change. Review the totals for each size, ap
 
 ![Two notification icon candidates on the same background](docs/lab/review.png)
 
+## Find one changed pixel
+
+Open **批量检查 → 车票练习 → 逐格编辑 → 定位改动**. On row 14, column 12, opacity changed from 1 to 255. Click **还原此格** to shorten the line by a pixel, then **撤销** to undo. You can also drag the [ticket project](docs/lab/boat-ticket.circleicons?raw=true) into the lab.
+
+In **批量检查**, choose **保存工程**. Drop `icons.circleicons` back into the lab to restore the list, resource names, hand edits and current ballot. The [project file](docs/WORKSPACE.md) contains working copies of imported images. Use the standalone review sheet to collect feedback.
+
 ## Use the output in an Android app
 
 Drop, paste or select up to 24 PNG, JPEG or WebP images. To see where the launcher mask clips the artwork, select **车票** (ticket), set the foreground to 110% and choose **适配** to fit. The [pixel editor](docs/lab/pixel-editor.png) offers a brush, eraser, restore and undo at 24 px. Use the arrows and Space to edit with the keyboard. Batch fixes preserve hand edits.

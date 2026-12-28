@@ -26,6 +26,9 @@ const ReviewModel = (() => {
     return {deck:{id,pairs},targets};
   }
 
+  const isKey=value=>typeof value==='string' && /^[0-9a-f]{32}$/.test(value);
+  const isVote=(deck,i,vote)=>vote==='equal' || deck.pairs[i].some(option=>option.id===vote);
+
   function load(deck,previous,forms) {
     const result=new Map(previous);
     for (const form of forms) {
@@ -34,9 +37,8 @@ const ReviewModel = (() => {
       if (form.id!==deck.id) throw Error('缩图与这份选择记录不同，请打开对应的项目。');
       for (const answer of form.answers) {
         const votes=answer?.votes;
-        if (typeof answer?.key!=='string' || !/^[0-9a-f]{32}$/.test(answer.key) ||
-            !Array.isArray(votes) || votes.length!==deck.pairs.length ||
-            !votes.every((vote,i)=>vote==='equal' || deck.pairs[i].some(option=>option.id===vote)))
+        if (!isKey(answer?.key) || !Array.isArray(votes) || votes.length!==deck.pairs.length ||
+            !votes.every((vote,i)=>isVote(deck,i,vote)))
           throw Error('选择记录有缺项或缩图编号有误。');
         result.set(answer.key,{key:answer.key,votes:votes.slice()});
       }
@@ -69,5 +71,44 @@ const ReviewModel = (() => {
     }
     return rows;
   }
-  return {create,load,summary,decisions};
+  // Partial ballots need the exact left/right order, not just the question
+  // number. Store question numbers and the left image IDs and reconstruct both images from the deck.
+  function snapshot(ledger) {
+    const {id,answers,mine,session}=ledger;
+    const record={id,answers:Array.from(answers.values()),mine:mine?.key};
+    if (session) {
+      const {key,votes,position,zoom,light,rounds}=session;
+      record.session={key,votes,position,zoom,light,order:rounds.map(({index,options})=>
+        [index,options[0].id])};
+    }
+    return record;
+  }
+
+  function restore(deck,record) {
+    const {id,answers:completed,mine,session}=record;
+    if (id!==deck.id || !Array.isArray(completed)) throw Error('工程内的盲选记录与缩图不符。');
+    const form={format:'circleicons.choices/1',id,answers:completed};
+    const answers=completed.length?load(deck,new Map(),[form]):new Map();
+    if (mine && !answers.has(mine)) throw Error('工程内缺少本人的选择记录。');
+    const ledger={id,answers,mine:answers.get(mine)};
+    if (session) {
+      const {key,votes,position,zoom,light,order}=session;
+      const count=deck.pairs.length;
+      if (!isKey(key) || !Array.isArray(votes) || votes.length>count ||
+          !votes.every((v,i)=>v==null || isVote(deck,i,v)) ||
+          !Number.isInteger(position) || position<0 || position>=count ||
+          !Array.isArray(order) || order.length!==count || new Set(order.map(pair=>pair[0])).size!==count)
+        throw Error('工程内的盲选进度有误。');
+      const rounds=order.map(([index,first],step)=>{
+        const pair=deck.pairs[index];
+        if (!Number.isInteger(index) || !pair?.some(item=>item.id===first) || (step<position && !votes[index]))
+          throw Error('工程内的盲选题序有误。');
+        return {index,options:pair[0].id===first?pair:pair.slice().reverse()};
+      });
+      ledger.session={key,votes:votes.slice(),position,zoom:!!zoom,light:!!light,rounds};
+    }
+    return ledger;
+  }
+
+  return {create,load,summary,decisions,snapshot,restore};
 })();

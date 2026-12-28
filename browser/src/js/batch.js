@@ -42,6 +42,7 @@ const Batch = (() => {
 
   const modified = item => item.manual || item.repairs.size || ProjectPack.renamed(item) || item.current.scale!==item.initial.scale
     || item.current.mask!==item.initial.mask;
+  const editedSamples = () => items.some(modified) || ReviewView.hasChoices();
   const adjustable = item => item.suggestion.scale<item.current.scale ||
     (item.glyph.delta && !item.repairs.has(24) && !item.manual);
 
@@ -53,6 +54,7 @@ const Batch = (() => {
     byId('fix-all').textContent = undoGroup ? '撤销整组' : '整组修正';
     byId('fix-all').disabled = !undoGroup && !items.some(adjustable);
     byId('table').disabled = !items.length;
+    byId('workspace-save').disabled = !items.length;
     byId('bundle-all').disabled = !busy && !items.length;
     byId('project-start').disabled = !items.length;
     byId('samples-back').disabled = samplesOnly && !items.some(modified);
@@ -138,24 +140,24 @@ const Batch = (() => {
     focusItem(old===currentItem?check:null);
   }
 
-  function entry(data) {
-    const item = Proof.prepare(data);
+  function entry(data,stored) {
+    const item = Proof.prepare(data,'round',100,stored);
     item.thumb = Studio.resize(Proof.render(item).desktop,84).toDataURL();
     return item;
   }
 
-  function restart(next, examples) {
+  function restart(next, examples, selected=0) {
     items=next;
     samplesOnly=examples;
     filter.checked=false;
-    currentItem=(examples && items.find(e=>e.key==='ticket')) || items[0];
+    currentItem=(examples && items.find(e=>e.key==='ticket')) || items[selected];
     undoGroup=null;
     refresh();
   }
 
   async function examples() {
     if (busy) return;
-    if (items.length && (!samplesOnly || items.some(modified)) && !confirm('用六组样例替换当前列表？请先导出需要保留的调整。')) return;
+    if (items.length && (!samplesOnly || editedSamples()) && !confirm('用六组样例替换当前列表？要保留调整和盲选时，请先保存工程。')) return;
     page('many');
     working(true);
     try {
@@ -178,7 +180,7 @@ const Batch = (() => {
     const originals = samplesOnly ? [] : items;
     const room = limit-originals.length;
     if (!room) return message('列表已满，移除一项即可添加。',true);
-    if (samplesOnly && items.some(modified) && !confirm('改为检查本机图片？请先导出需要保留的样例调整。')) return;
+    if (samplesOnly && editedSamples() && !confirm('改为检查本机图片？要保留调整和盲选时，请先保存工程。')) return;
     const loaded=[], errors=[];
     working(true);
     try {
@@ -215,7 +217,7 @@ const Batch = (() => {
     }
     if (!target) {
       target=entry(current);
-      if (custom && samplesOnly && !items.some(modified)) items=[];
+      if (custom && samplesOnly && !editedSamples()) items=[];
       samplesOnly=false;
       items.push(target);
     }
@@ -284,6 +286,63 @@ const Batch = (() => {
       message('导出中断，'+error.message,true);
     } finally { working(false); }
   }
+
+  function progress(action) {
+    return async (index,count)=>{
+      message(action+' '+(index+1)+' / '+count);
+      await nextPaint();
+      return !cancelled;
+    };
+  }
+
+  async function saveWork() {
+    working(true);
+    try {
+      const file=await Workspace.save(items,currentItem,progress('正在保存工程'));
+      if (cancelled) return message('已取消保存。');
+      release(file,'icons.circleicons');
+      message('已保存 '+items.length+' 枚图标。把工程拖回实验室即可续改。');
+    } catch (error) {
+      message('工程保存中断，'+error.message,true);
+    } finally { working(false); }
+  }
+
+  async function openWork(files,practice=false) {
+    if (busy || byId('editor').open || byId('project').open) return;
+    page('many');
+    if (files.length!==1) return message('一次打开一份工程。图片可在打开后追加。',true);
+    working(true);
+    try {
+      message('正在打开工程。');
+      const work=await Workspace.open(files[0],limit,entry,progress('正在恢复图标'));
+      if (cancelled) return message('已取消打开，原列表保留。');
+      if (items.length && (!samplesOnly || editedSamples()) &&
+          !confirm('用工程里的 '+work.items.length+' 枚图标替换当前列表？要保留调整和盲选时，请先保存工程。'))
+        return message('原列表已保留。');
+      ReviewView.resume(work.ledger);
+      restart(work.items,false,work.selected);
+      const saved=work.ledger?.answers.size, step=work.ledger?.session?.position;
+      message(practice?'车票上改了 1 格。点「逐格编辑」和「定位改动」找到它。':
+        '已恢复 '+items.length+' 枚图标。'+(saved?'已收到 '+saved+' 份选择记录。':'')+
+        (step!=null?'可从第 '+(step+1)+' 组继续盲选。':''));
+      revealSelection();
+    } catch (error) {
+      const hint=error.constructor===Error?error.message:'请选择有效的 .circleicons 文件。';
+      message('打开工程失败，原列表保留。'+hint,true);
+    } finally { working(false); }
+  }
+
+  byId('workspace-ticket').onclick=()=>{
+    const [data,size]=ticketProject;
+    openWork([new Blob([WorkspaceFile.decode(data,size)])],true);
+  };
+  byId('workspace-save').onclick=saveWork;
+  byId('workspace-open').onclick=()=>byId('workspace-file').click();
+  byId('workspace-file').onchange=event=>{
+    const files=Array.from(event.target.files);
+    event.target.value='';
+    if (files.length) openWork(files);
+  };
 
   queue.onkeydown=e=>{
     const keys=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'];
@@ -360,5 +419,5 @@ const Batch = (() => {
     ProjectView.open(items,currentItem,release);
   };
   refresh();
-  return { add };
+  return { add, openWork };
 })();

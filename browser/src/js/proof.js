@@ -124,8 +124,15 @@ const Proof = (() => {
     return check;
   }
 
-  function prepare(data, mask='round', scale=100) {
-    const item = { ...data, repairs:new Set(), master:alpha(Studio.resize(data.mark,256)), proofs:new Map() };
+  function prepare(data, mask='round', scale=100, saved) {
+    const master=saved?.master ?? alpha(Studio.resize(data.mark,256));
+    const item = { ...data, repairs:new Set(), master, proofs:new Map() };
+    if (saved) {
+      // Recheck the original alpha values instead of resampling in this browser.
+      item.review=reviewGlyph(master);
+      for (const values of saved.tiles) record(item,white(values),values);
+      item.review=null;
+    }
     item.glyph = density(item,24);
     evaluate(item,scale,mask);
     item.initial = item.current;

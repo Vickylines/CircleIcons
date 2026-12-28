@@ -32,6 +32,10 @@ const ProjectPack = (() => {
     });
   }
 
+  function restore(item,name,initial) {
+    saved.set(item,{item,name,initial});
+  }
+
   function renamed(item) {
     const row=saved.get(item);
     return row && row.name!==row.initial;
@@ -126,5 +130,5 @@ const ProjectPack = (() => {
     return Resources.archive(files);
   }
 
-  return {rows, error, renamed, resetName, tile, resources, tally, applyAll, build};
+  return {rows, restore, error, renamed, resetName, tile, resources, tally, applyAll, build};
 })();

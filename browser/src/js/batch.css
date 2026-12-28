@@ -25,6 +25,8 @@ header .primary-action{padding:10px 22px}
 .pick-many{border:1.5px dashed #80a69c;border-radius:16px;background:var(--mint);color:var(--green);width:100%;padding:11px 8px;gap:13px}
 .pick-many>svg{height:24px;width:24px}
 .pick-many small{display:block;font-size:12px;margin-top:2px;font-weight:400}
+.workspace-tools{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px;margin-top:4px}
+.workspace-tools button{font-size:14px;min-height:38px}
 #batch-message:not(:empty){margin-top:9px;font-size:14px;color:var(--green);overflow-wrap:anywhere}
 #batch-message.issue{color:var(--info)}
 .shelf-row,.asset-title,.sheet-top,.sheet-foot,.history-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -85,6 +87,9 @@ header .primary-action{padding:10px 22px}
 #how summary{cursor:pointer;font-size:14px;color:var(--green)}
 #how p{margin-top:8px}
 #editor{color:inherit;border:1px solid var(--rule);border-radius:22px;background:var(--paper);width:min(795px,95vw);max-height:94dvh;overflow:auto;padding:19px 24px}
+#editor .sheet-top{gap:6px}
+#locate-edits{gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#delta-count{font-size:12px;background:var(--mint);border-radius:5px;padding:2px 5px}
 #editor::backdrop{background:#0f181c88;backdrop-filter:blur(5px)}
 .edit-body{display:grid;grid-template-columns:minmax(0,480px) minmax(205px,1fr);align-items:center;gap:22px;margin-top:10px}
 #cells{display:block;width:100%;height:auto;cursor:crosshair;touch-action:none;border-radius:5px}
@@ -96,6 +101,8 @@ header .primary-action{padding:10px 22px}
 .edit-preview{display:flex;justify-content:space-evenly;align-items:center;gap:20px;padding:18px;border-radius:14px}
 #edit-large{width:96px;height:96px;image-rendering:pixelated}
 #pixel-stats{font-size:15px;color:inherit}
+.cursor-position{display:flex;gap:8px;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums}
+#revert-cell{flex:none;font-size:13px}
 @media(max-width:1010px){
   #batch{grid-template-columns:245px minmax(0,1fr)}
   .sheet{padding:14px}
@@ -127,11 +134,13 @@ header .primary-action{padding:10px 22px}
   #editor{padding:12px 15px}
   #cells{max-width:min(100%,47dvh);margin:auto}
   .edit-tools{margin-top:12px;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:center}
-  #brush,#cursor-hint,#pixel-stats{grid-column:1/-1}
+  #brush,.cursor-position,#pixel-stats{grid-column:1/-1}
   .edit-preview{grid-column:1;grid-row:2;padding:6px 12px;border-radius:10px;gap:8px}
   #edit-large{width:48px;height:48px}
   #pixel-stats{grid-column:2;grid-row:2;font-size:13px}
   #cursor-hint{font-size:12px}
+  #locate-edits{font-size:13px;gap:3px}
+  #delta-count{font-size:11px;padding:1px 3px}
   .history-tools{gap:4px}
   .history-tools button{padding:8px;font-size:13px}
   .edit-tools .primary-action{padding-inline:8px}

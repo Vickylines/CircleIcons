@@ -140,5 +140,15 @@ const ReviewView = (() => {
     apply.onclick=null;
     rows.replaceChildren();
   });
-  return {available,prepare,open};
+  async function snapshot(project) {
+    if (!ledger) return;
+    const {deck}=await prepare(project);
+    if (ledger.id===deck.id) return ReviewModel.snapshot(ledger);
+  }
+
+  function resume(record) { ledger=record; }
+
+  const hasChoices=()=>Boolean(ledger?.answers.size || ledger?.session?.votes.some(Boolean));
+
+  return {available,prepare,open,snapshot,resume,hasChoices};
 })();

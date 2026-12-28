@@ -58,10 +58,14 @@ def main():
              "REVIEW_MODEL": folder / "review-model.js", "REVIEW_SHEET": folder / "review-sheet.js",
              "PROJECT_CSS": folder / "project.css", "PROJECT_JS": folder / "project.js",
              "PROJECT_PACK": folder / "project-pack.js", "PROJECT_SHEET": folder / "project-sheet.js",
+             "WORKSPACE_FILE": folder / "workspace-file.js", "WORKSPACE": folder / "workspace.js",
              "PIXEL_EDITOR": folder / "editor.js", "BATCH_JS": folder / "batch.js"}
     for marker, path in files.items():
         code = path.read_text(encoding="utf-8").replace("</script", r"<\/script")
         html = html.replace("/* " + marker + " */", code)
+    example = ROOT / "docs/lab/boat-ticket.circleicons"
+    ticket = example.read_bytes()
+    html = html.replace("/* BOAT_TICKET */", json.dumps([base64.b64encode(ticket).decode(), len(ticket)]))
     html = html.replace("/* ANDROID_RENDERS */", json.dumps(data, separators=(",", ":")))
     html = html.replace("<!-- ANDROID_VERSION -->", f"API {api}" if api else "设备")
     notice = "\n".join((ROOT / name).read_text(encoding="utf-8") for name in ("NOTICE.md", "LICENSE"))
@@ -73,10 +77,11 @@ def main():
     if args.zip:
         args.zip.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(args.zip, "w") as bundle:
-            entry = zipfile.ZipInfo("CircleIcons.html")
-            entry.create_system = 3
-            entry.external_attr = 0o100644 << 16
-            bundle.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+            for name, payload in (("CircleIcons.html", data), (example.name, ticket)):
+                entry = zipfile.ZipInfo(name)
+                entry.create_system = 3
+                entry.external_attr = 0o100644 << 16
+                bundle.writestr(entry, payload, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
         print(args.zip)
 
 
