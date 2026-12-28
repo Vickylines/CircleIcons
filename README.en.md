@@ -18,6 +18,10 @@ In Chrome 159, a single pixel joins the moon to the ring in the 96 px image. Cha
 
 ![The inspector shows the same pixel in both outlines](docs/lab/inspector.png)
 
+Choose **逐格看改动** to step through edits, starting with the largest change in opacity. Switch back to return to the same highlighted region. The [Android inspector](docs/lab/pixel-edits.png) keeps both positions when you rotate the phone.
+
+In an [Android SDK comparison](docs/SDK-ICONS.md), Chrome 159 generated 1,440 thumbnails from 288 vector icons. Versions 1.3 and 1.4 both fixed 131 of the 132 contour mismatches. Version 1.4 changed 179 pixels across the set, down from 10,423. The original thumbnails remain the default.
+
 ## Use the output in an Android app
 
 Drop, paste or select up to 24 PNG, JPEG or WebP images. To see where the launcher mask clips the artwork, select **车票** (ticket), set the foreground to 110% and choose **适配** to fit. The [pixel editor](docs/lab/pixel-editor.png) offers a brush, eraser, restore and undo at 24 px. Use the arrows and Space to edit with the keyboard. Batch fixes preserve hand edits.

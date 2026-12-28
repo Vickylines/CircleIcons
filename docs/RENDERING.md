@@ -40,11 +40,19 @@ Android 的[自适应图标设计指南](https://developer.android.com/develop/u
 
 候选图必须改善至少一项计数，并保持其他计数持平或更好。先比较轮廓差异总数，再看细线缺口和改动总量。Alpha 改动上限取面积采样结果总量的 20% 与一个实心像素中较大者。使用者分别决定五档修正，24 px 手工调整优先。
 
+### 一处断笔要改多少格
+
+1.4 在选定修正方案后调用 `GlyphProof.Search.compact`，先把仍在阈值同一侧的格子恢复成原始 Alpha。接着按改动量从大到小尝试恢复其余格子，再倒序检查一次。面积采样结果达到 144 的笔画与低至 111 的透明区域优先保留，以免大孔洞收缩成一个点。
+
+`Silhouette.simple` 在八邻域中检查前景是否连成一段，`GlyphDetail.covered` 检查附近的细线。每一轮完成后再与原稿匹配，逐项核对丢失的笔画、闭合的孔洞、新增笔画、新增孔洞和细线缺口。五项都维持或改善才采用该轮结果。
+
+[Android SDK 图标对照](SDK-ICONS.md)记录 288 枚矢量图与 172 枚多密度 PNG 的实测结果，分别列出修正范围、轮廓变化和透明度误差。
+
 ### 为什么要检查五个尺寸
 
 以 [六图样例](lab/CircleIcons-Android.zip?raw=true) 中的星环为例。原稿里圆点与环分开。Chrome 159 生成的 96 px 缩图中，坐标 (56, 25) 的 Alpha 为 145，连到右上方的圆点。把这一格改为 111 后，超过阈值的像素分成两个连通区域，分别包含 105 格和 1,441 格。
 
-[像素对照](lab/inspector.png)显示 11 × 11 局部网格。`GlyphRegions` 将相邻标记归成一处，优先落在跨过阈值的格子，再看 Alpha 改动量、与区域中心的距离及坐标顺序。勾选「轮廓 ≥ 128」可以直接观察连接关系。
+[像素对照](lab/inspector.png)显示 11 × 11 局部网格。`GlyphRegions` 将相邻标记归成一处，优先落在跨过阈值的格子，再看 Alpha 改动量、与区域中心的距离及坐标顺序。勾选「轮廓 ≥ 128」可以直接观察连接关系。「逐格看改动」按 Alpha 变化的绝对值降序排列，相同幅度的格子按从上到下、从左到右排列。两种浏览方式分别保留选区。
 
 打开离线页，先在「批量检查」中进入「项目导出」，直接下载。回到列表点「整组修正」后再次下载，最后在「项目导出」中修正其余尺寸，下载第三份。对比三份 `report.csv` 的导出轮廓差异和细线缺口两列。每次均使用同一组六个 API 35 样例，每个平台检查 30 张缩图。
 
@@ -92,9 +100,9 @@ python scripts/check_project.py docs/lab/CircleIcons-Android.zip --serial emulat
 
 | 验证层次 | 样本与检查 |
 | --- | --- |
-| 纯 Java | 34 项，含 4 × 4 全部 65,536 种掩码的逐格对照、两档面积阈值、渐变背景、细线和裁切 |
+| 纯 Java | 37 项，含 4 × 4 全部 65,536 种掩码的逐格对照、中心格周围 256 种排列、两档面积阈值、渐变背景、细线和裁切 |
 | Android 检查包 | 15 项，覆盖真实 Canvas 像素、动态资源、硬件位图、平台接口和批次测量 |
-| 图标实验室 | 26 项，含竖屏导出栏、旋转、双栏、中英文 170% 字号、深浅主题、选区恢复、独立与整组修正、导出状态 |
+| 图标实验室 | 27 项，含竖屏导出栏、旋转、双栏、中英文 170% 字号、深浅主题、轮廓与改动格的选区恢复、独立与整组修正、导出状态 |
 | JVM 与浏览器 | 20 组渲染、160 组通知缩图和 32 组桌面蒙版，逐字节比对结果和标记位置 |
 | 浏览器 | Chromium 与 WebKit，320 到 1440 像素，每个引擎对照 2,420 个放大格，回放触控拖动、画笔、键盘切换、改名、撤销和 24 张满载导出 |
 
@@ -102,13 +110,15 @@ python scripts/check_project.py docs/lab/CircleIcons-Android.zip --serial emulat
 
 ## 检查五档尺寸的耗时
 
+### 1.3 复用原稿扫描
+
 `Silhouette` 按行扫描连通的像素段。`GlyphMaster` 只遍历一次 256 px 原稿，再按目标尺寸筛掉过小的区域。找到完整轮廓后，只对改动量更小的候选继续计算。浏览器保留各自的缩放步骤，将其余四档缩图按原尺寸排在一起，一次读取。
 
-对照版本为 [2da364d](https://github.com/Vickylines/CircleIcons/commit/2da364d66e05de8df93ec6cd13a23f28d88e6700)。在该版本构建浏览器渲染器，用同一台模拟器导出 `baseline.html`，然后在当前版本运行下列命令。使用本机 Chrome 时设置环境变量 `CHROME_CHANNEL=chrome`。
+对照版本为 [2da364d](https://github.com/Vickylines/CircleIcons/commit/2da364d66e05de8df93ec6cd13a23f28d88e6700)。在该版本构建浏览器渲染器，用同一台模拟器导出 `baseline.html`，再从 [1.3](https://github.com/Vickylines/CircleIcons/tree/438b296969e709eccb5cce3c0585032ecf3c9759) 的离线包取出网页作为 `v13.html`。以下两条命令要求两个版本生成的图片逐格相同。使用本机 Chrome 时设置环境变量 `CHROME_CHANNEL=chrome`。
 
 ```sh
-node browser/test/benchmark-density.mjs baseline.html artifacts/icon-lab.html chrome.json chromium
-node browser/test/benchmark-density.mjs baseline.html artifacts/icon-lab.html webkit.json webkit
+node browser/test/benchmark-density.mjs baseline.html v13.html chrome.json chromium
+node browser/test/benchmark-density.mjs baseline.html v13.html webkit.json webkit
 ```
 
 每批重新检查六枚图标的五档缩图。计时前逐格比对修正前后的 Alpha、标记和统计值。每次启动先预热三批，再交替运行九轮，每轮取两批的平均耗时。下表为三次独立启动共 27 个读数的中位数。使用 Windows 11 与 Core Ultra 9 275HX，计时包括缩放、读取和分析，图像解码、界面布局与打包另计。
@@ -117,6 +127,22 @@ node browser/test/benchmark-density.mjs baseline.html artifacts/icon-lab.html we
 | --- | --- | --- | --- |
 | Chrome 159.0.8154.113 | 112.3 ms | 53.3 ms | 52.5% |
 | WebKit 26.6 | 68 ms | 34.5 ms | 49.3% |
+
+### 1.4 保留原始边缘
+
+用两个版本的离线包重新测量。每轮使用相同的六枚图标，交替顺序测量一对各 30 张的缩图。计时前逐格核对原稿、原始缩图和标记。每一格的修正方向须与 1.3 一致，幅度可减小至零。三次独立启动共 27 对读数，单位为毫秒。
+
+| 浏览器 | 1.3 中位数 | 1.4 中位数 | 逐对相减的中位数 | 改动格数，1.3 → 1.4 |
+| --- | ---: | ---: | ---: | ---: |
+| [Chrome 159](lab/timing14-chromium.json) | 52.70 | 50.65 | +4.15 | 3,766 → 36 |
+| [WebKit 26.6](lab/timing14-webkit.json) | 33.50 | 36.50 | +2.00 | 3,142 → 26 |
+
+两组中位数来自各自排序后的第 14 个读数。逐对相减则先计算每一轮 1.4 相比 1.3 增加的耗时，再排序取中位数。两个浏览器的配对结果都显示，缩小修正范围需要增加少量计算。
+
+```sh
+node browser/test/benchmark-density.mjs v13.html CircleIcons.html chrome.json chromium --repairs
+node browser/test/benchmark-density.mjs v13.html CircleIcons.html webkit.json webkit --repairs
+```
 
 ## 逐格编辑的耗时
 

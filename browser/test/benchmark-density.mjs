@@ -2,11 +2,13 @@
 // the five notification checks. Image decoding, layout and ZIP writing are separate.
 import { chromium, webkit } from 'playwright';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const [oldFile,newFile,output,engine='chromium'] = process.argv.slice(2);
+const [oldFile,newFile,output,engine='chromium',mode='--identical'] = process.argv.slice(2);
+assert.ok(mode==='--identical' || mode==='--repairs');
 const tool = {chromium,webkit}[engine];
 const launch = tool===chromium && process.env.CHROME_CHANNEL ? {channel:process.env.CHROME_CHANNEL} : {};
 const browser = await tool.launch(launch);
@@ -18,7 +20,7 @@ async function setup(file) {
   await page.route(/^https?:/,r=>{external.push(r.request().url());return r.abort();});
   await page.goto(pathToFileURL(resolve(file)).href);
   await page.locator('#bundle:enabled').waitFor();
-  const values = await page.evaluate(async ()=>{
+  const {masters,values} = await page.evaluate(async ()=>{
     const names = ['paper','orbit','cloud','flower','ticket','film'];
     const samples = [];
     for (const name of names) {
@@ -26,6 +28,16 @@ async function setup(file) {
       samples.push({mark,master:Proof.alpha(Studio.resize(mark,256))});
     }
     const sizes = [24,36,48,72,96];
+    function encode(array) {
+      const data = new Uint8Array(array.buffer,array.byteOffset,array.byteLength);
+      let text = '';
+      for (let i=0;i<data.length;i+=8192) text+=String.fromCharCode(...data.subarray(i,i+8192));
+      return btoa(text);
+    }
+    function reading(view) {
+      const {parts,holes,lost,closed,extraParts,extraHoles,thin,flags,image} = view;
+      return {parts,holes,lost,closed,extraParts,extraHoles,thin,flags:encode(flags),alpha:encode(Proof.alpha(image))};
+    }
     function run(record) {
       let sum = 0;
       for (const sample of samples) {
@@ -34,15 +46,8 @@ async function setup(file) {
           const p = Proof.density(item,size);
           sum += p.parts + p.holes + p.delta;
           if (record) {
-            const values = [p.parts,p.holes,p.delta];
-            for (const view of [p.before,p.after]) {
-              values.push(view.parts,view.holes,view.lost,view.closed,view.extraParts,view.extraHoles,view.thin);
-              for (const array of [Proof.alpha(view.image),view.flags]) {
-                const chunk = new Uint8Array(array.buffer,array.byteOffset,array.byteLength);
-                record.push(btoa(String.fromCharCode(...chunk)));
-              }
-            }
-            record.push(values);
+            record.push({size,parts:p.parts,holes:p.holes,delta:p.delta,
+              before:reading(p.before),after:reading(p.after)});
           }
         }
       }
@@ -58,9 +63,42 @@ async function setup(file) {
       if (total!==loops*reference) throw new Error('A timed sample changed');
       return elapsed/loops;
     };
-    return snapshot;
+    return {masters:samples.map(s=>encode(s.master)),values:snapshot};
   });
-  return {page,values,bytes:(await readFile(file)).length};
+  const source = await readFile(file);
+  return {page,masters,values,bytes:source.length,sha:createHash('sha256').update(source).digest('hex')};
+}
+
+// A repair may restore original alpha values. Require the very same
+// inputs, check every changed coordinate and recompute each opacity cost.
+function compare(base,next) {
+  assert.deepEqual(next.masters,base.masters);
+  assert.equal(base.values.length,30);
+  assert.equal(next.values.length,30);
+  let previous=0, current=0;
+  for (const [i,a] of base.values.entries()) {
+    const b=next.values[i];
+    if (mode==='--identical') assert.deepEqual(b,a);
+    assert.equal(b.size,a.size);
+    assert.equal(b.parts,a.parts);
+    assert.equal(b.holes,a.holes);
+    assert.deepEqual(b.before,a.before);
+    for (const key of ['lost','closed','extraParts','extraHoles','thin']) assert.ok(b.after[key]<=a.after[key]);
+    const [raw,old,now]=[a.before,a.after,b.after].map(x=>Buffer.from(x.alpha,'base64'));
+    for (const image of [raw,old,now]) assert.equal(image.length,a.size*a.size);
+    let d1=0, d2=0;
+    for (let k=0;k<raw.length;k++) {
+      const from=old[k]-raw[k], to=now[k]-raw[k];
+      if (from) previous++;
+      if (to) current++;
+      assert.ok(Math.abs(to)<=Math.abs(from) && from*to>=0);
+      d1+=Math.abs(from);
+      d2+=Math.abs(to);
+    }
+    assert.equal(d1,a.delta);
+    assert.equal(d2,b.delta);
+  }
+  return [previous,current];
 }
 
 function median(values) {
@@ -70,30 +108,26 @@ function median(values) {
 
 try {
   const base = await setup(oldFile), next = await setup(newFile);
-  assert.equal(next.values.length,30*5);
-  for (const [i,v] of base.values.entries()) {
-    if (typeof v==='string') assert.ok(v===next.values[i],'Mismatched raster or flag map '+i);
-    else assert.deepEqual(next.values[i],v);
-  }
+  const touched=compare(base,next);
   const baseline = [], current = [];
-  const mode = async ({page},loops)=> {
+  const timeSet = async ({page},loops)=> {
     await page.bringToFront();
     return page.evaluate(n=>window.runSet(n),loops);
   };
-  for (const v of [base,next]) await mode(v,3);
+  for (const v of [base,next]) await timeSet(v,3);
   const loops = 2;
   for (let n=0;n<9;n++) {
     for (const stage of n%2 ? [next,base] : [base,next]) {
-      const time = await mode(stage,loops);
+      const time = await timeSet(stage,loops);
       (stage===next ? current : baseline).push(time);
     }
   }
   assert.deepEqual(external,[]);
   const result = {engine,version:browser.version(),icons:6,sizes:[24,36,48,72,96],
-    warmup:3,loops,bytes:[base.bytes,next.bytes],baseline,current,
+    mode,touched,labs:[base.sha,next.sha],warmup:3,loops,bytes:[base.bytes,next.bytes],baseline,current,
     medians:[median(baseline),median(current)]};
   await writeFile(output,JSON.stringify(result,null,2)+'\n');
-  console.log(engine,browser.version(),'30 matching thumbnails and readings, median ms',result.medians);
+  console.log(engine,browser.version(),mode,'30 thumbnails, edits',touched,'median ms',result.medians);
 } finally {
   await browser.close();
 }

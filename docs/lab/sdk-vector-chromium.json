@@ -1,0 +1,58 @@
+{
+  "input": "vector",
+  "platform": 36,
+  "revision": "2",
+  "engine": "chromium",
+  "browser": "159.0.8154.113",
+  "assets": "3388922ba8871f477a9c24991bdb96f2271970602887b47f493a7dc971782773",
+  "labs": [
+    "7e7e422ff7a598508d1b0f3e3bbf93b04e8337f61f6efe91a221c96a7b7f91b6",
+    "a15eb2a90abcaf5821e435de8fa25951ef7a57d3efa87fcbc0a6c67ede70ca4f"
+  ],
+  "rasterInputs": "f64558c1d4a263204ae5a4e0b0dddda3d84d73bfd35d6e407d80ddced30069ab",
+  "rasterOutputs": [
+    "050556018f4aed35093b60f81ad847e89f5c4d52f39bd3959ea338cf8bd53be1",
+    "3aa46e52bfd4c655d635810c99b73c18d88305adbefa6aff4b6e6a53f66f47fe"
+  ],
+  "results": [
+    {
+      "dp": 24,
+      "icons": 288,
+      "tiles": 1440,
+      "touched": [
+        10423,
+        179
+      ],
+      "shift": [
+        151697,
+        7579
+      ],
+      "issues": [
+        132,
+        1,
+        1
+      ],
+      "thin": [
+        49,
+        0,
+        0
+      ],
+      "errors": [
+        11235,
+        12041,
+        11344
+      ],
+      "abs": [
+        9809405,
+        9744168,
+        9813728
+      ],
+      "fewerEdits": 41,
+      "smallerShift": 41,
+      "closerMask": 37,
+      "furtherMask": 3,
+      "closerAlpha": 6,
+      "furtherAlpha": 35
+    }
+  ]
+}

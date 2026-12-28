@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Icon Lab 1.4
+
+- Step through every changed pixel in order of the absolute change in opacity. Switch back to the same highlighted region on Android or in the browser.
+- Keep the original antialiasing outside the repair. Restore redundant edge pixels while checking thin strokes, enclosed areas and the identity of each component.
+- Keep the apply button in view when scrolling through a pixel comparison on a phone with large text.
+- Compare notification thumbnails with matching [Android SDK images](docs/SDK-ICONS.md) and with direct renders of vector paths at five sizes.
+
 ### Icon Lab 1.3
 
 - Inspect and correct notification icons at 24, 36, 48, 72 and 96 px. Compare alpha values or threshold masks at the same coordinates on Android and in the browser.

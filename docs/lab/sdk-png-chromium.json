@@ -1,0 +1,97 @@
+{
+  "input": "png",
+  "platform": 36,
+  "revision": "2",
+  "engine": "chromium",
+  "browser": "159.0.8154.113",
+  "assets": "2d6c91b946283db727f70132f7263f4f98d04e4661d6614e85597ef985992c0f",
+  "labs": [
+    "7e7e422ff7a598508d1b0f3e3bbf93b04e8337f61f6efe91a221c96a7b7f91b6",
+    "a15eb2a90abcaf5821e435de8fa25951ef7a57d3efa87fcbc0a6c67ede70ca4f"
+  ],
+  "rasterInputs": "e78a2e1da56cd50396b83e2d71c279e9adbc810ab8b01b31e5b210ec0fb72c81",
+  "rasterOutputs": [
+    "5c389f941ff17500cd97b240cab006d4ec5b22ddf872fb8174e5f89a4d9a6d2f",
+    "7134601636cc3ba639216bf7ac5a77252cd8cd37926f808c35e208e336d577c0"
+  ],
+  "results": [
+    {
+      "dp": 24,
+      "icons": 46,
+      "tiles": 138,
+      "touched": [
+        3773,
+        128
+      ],
+      "shift": [
+        44452,
+        5030
+      ],
+      "issues": [
+        51,
+        2,
+        2
+      ],
+      "thin": [
+        67,
+        0,
+        0
+      ],
+      "errors": [
+        1467,
+        1448,
+        1447
+      ],
+      "abs": [
+        445061,
+        447947,
+        446153
+      ],
+      "fewerEdits": 10,
+      "smallerShift": 10,
+      "closerMask": 5,
+      "furtherMask": 2,
+      "closerAlpha": 5,
+      "furtherAlpha": 5
+    },
+    {
+      "dp": 32,
+      "icons": 126,
+      "tiles": 378,
+      "touched": [
+        39655,
+        2659
+      ],
+      "shift": [
+        296807,
+        52403
+      ],
+      "issues": [
+        1261,
+        601,
+        601
+      ],
+      "thin": [
+        3819,
+        503,
+        468
+      ],
+      "errors": [
+        13698,
+        14280,
+        13079
+      ],
+      "abs": [
+        1950943,
+        2053432,
+        1977332
+      ],
+      "fewerEdits": 84,
+      "smallerShift": 86,
+      "closerMask": 53,
+      "furtherMask": 29,
+      "closerAlpha": 66,
+      "furtherAlpha": 20
+    }
+  ]
+}
