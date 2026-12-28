@@ -2,9 +2,24 @@ package com.yusd.circleicons;
 
 import java.util.Arrays;
 
-/** One inspection point for each eight-connected group of highlighted pixels. */
+/** Inspection points for highlighted regions and individual changed pixels. */
 final class GlyphRegions {
     private GlyphRegions() {}
+
+    /** Every changed alpha, greatest change first. Ties follow reading order. */
+    static int[] changes(byte[] original, byte[] candidate) {
+        int count = 0;
+        for (int i = 0; i < original.length; i++) if (original[i] != candidate[i]) count++;
+        int[] order = new int[count];
+        int n = 0;
+        for (int i = 0; i < original.length; i++) {
+            int delta = Math.abs((original[i] & 255) - (candidate[i] & 255));
+            if (delta > 0) order[n++] = (255 - delta) * original.length + i;
+        }
+        Arrays.sort(order);
+        for (int i = 0; i < count; i++) order[i] %= original.length;
+        return order;
+    }
 
     static int[] locate(byte[] flags, byte[] original, byte[] candidate) {
         int side = (int) Math.sqrt(flags.length);

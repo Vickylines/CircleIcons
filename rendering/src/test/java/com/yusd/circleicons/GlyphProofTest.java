@@ -80,6 +80,69 @@ public final class GlyphProofTest {
         assertEquals(1, split.extraParts);
     }
 
+    @Test public void simplePointAgreesWithFullLabellingOfAllEightNeighbourhoods() {
+        for (int mask = 0; mask < 256; mask++) {
+            byte[] pixels = new byte[9];
+            for (int i = 0; i < 8; i++) {
+                pixels[i < 4 ? i : i + 1] = (byte) ((mask >> i & 1) == 1 ? 128 : 127);
+            }
+            Silhouette empty = new Silhouette(pixels, 3, 1);
+            boolean simple = Silhouette.simple(pixels, 3, 4);
+            pixels[4] = (byte) 255;
+            Silhouette full = new Silhouette(pixels, 3, 1);
+            assertEquals("neighbours " + mask, empty.parts == full.parts && empty.holes == full.holes, simple);
+            assertEquals(simple, Silhouette.simple(pixels, 3, 4));
+        }
+    }
+
+    @Test public void aRepairChangesOnlyMaskCrossingsAndReportsTheirExactCostAtEveryDensity() {
+        Random random = new Random(42);
+        for (int side : new int[]{24, 36, 48, 72, 96}) {
+            byte[] master = canvas();
+            box(master, 22, 22, 212, 212, 230);
+            box(master, 60, 60, 36, 36, 0);
+            box(master, 160, 160, 36, 36, 0);
+            byte[] coverage = GlyphProof.average(master, side);
+            byte[] input = coverage.clone();
+            for (int i = 0; i < input.length; i++) {
+                // A slightly different downsampler changes coverage all along
+                // the outer edge. Only the two filled counters need attention.
+                if ((input[i] & 255) >= 128) input[i] = (byte) (210 + random.nextInt(22));
+            }
+            for (int c : new int[]{78, 178}) {
+                int centre = c * side / 256, radius = side / 10;
+                for (int y = centre - radius; y <= centre + radius; y++) {
+                    Arrays.fill(input, y * side + centre - radius, y * side + centre + radius + 1, (byte) 165);
+                }
+            }
+            GlyphProof p = new GlyphProof(master, input);
+            assertEquals(2, p.before.closed);
+            assertTrue("side " + side, p.after.intact());
+            int interior = 0;
+            for (int i = 0; i < input.length; i++) {
+                if (coverage[i] == 0 && input[i] < 0) {
+                    assertTrue("open interior at " + i, p.output[i] >= 0);
+                    interior++;
+                }
+            }
+            assertTrue(interior > 2);
+            verifyEdits(master, input, p);
+        }
+    }
+
+    private static void verifyEdits(byte[] source, byte[] raw, GlyphProof p) {
+        int cost = 0;
+        for (int i = 0; i < raw.length; i++) {
+            if (raw[i] == p.output[i]) continue;
+            assertTrue((raw[i] ^ p.output[i]) < 0);
+            cost += Math.abs((raw[i] & 255) - (p.output[i] & 255));
+        }
+        assertEquals(cost, p.delta);
+        GlyphDetail.Reading check = new GlyphDetail(source, (int) Math.sqrt(raw.length)).read(p.output);
+        assertTrue(p.after.preserves(check) && check.preserves(p.after));
+        assertArrayEquals(check.flags, p.after.flags);
+    }
+
     @Test public void oneWeakEdgeCanBeRepairedWithoutChangingTheRestOfTheGlyph() {
         byte[] tile = new byte[24 * 24];
         for (int i = 5; i <= 18; i++) {
@@ -174,6 +237,7 @@ public final class GlyphProofTest {
             assertArrayEquals(original, source);
             assertArrayEquals(copy, small);
             assertTrue(p.delta <= Math.max(255, amount / 5));
+            verifyEdits(source, small, p);
             assertTrue(p.after.preserves(p.before));
             if (p.improved()) {
                 assertTrue(p.after.unmatched() < p.before.unmatched() || p.after.thin < p.before.thin);

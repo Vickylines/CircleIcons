@@ -140,7 +140,7 @@ final class GlyphDetail {
                 result.flags[target.pixels[j]] |= EXTRA;
         }
         for (int i = 0; i < volume.length; i++) {
-            if (volume[i] * 8 * volume.length < SOURCE * SOURCE || nearInk(alpha, i)) continue;
+            if (!gap(alpha, i)) continue;
             result.flags[i] |= THIN;
             result.thin++;
         }
@@ -169,6 +169,22 @@ final class GlyphDetail {
             }
         }
         return trial;
+    }
+
+    // When a repair added ink, undoing it could uncover a thin stroke
+    // in one of the nine cells that relied on that pixel.
+    boolean covered(byte[] alpha, int cell) {
+        int x = cell % side, y = cell / side;
+        for (int row = Math.max(0, y - 1); row <= Math.min(side - 1, y + 1); row++) {
+            for (int col = Math.max(0, x - 1); col <= Math.min(side - 1, x + 1); col++) {
+                if (gap(alpha, row * side + col)) return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean gap(byte[] alpha, int i) {
+        return volume[i] * 8 * volume.length >= SOURCE * SOURCE && !nearInk(alpha, i);
     }
 
     private boolean nearInk(byte[] alpha, int cell) {

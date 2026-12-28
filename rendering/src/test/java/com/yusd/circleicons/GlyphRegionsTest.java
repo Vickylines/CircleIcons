@@ -6,6 +6,14 @@ import java.util.Arrays;
 import org.junit.Test;
 
 public final class GlyphRegionsTest {
+    @Test public void everyEditIsOrderedByUnsignedAlphaDifferenceThenReadingOrder() {
+        byte[] base = {0, -1, 127, -128, 40, 90};
+        byte[] candidate = {-1, -50, -128, 127, 40, 41};
+        assertArrayEquals(new int[]{0, 1, 5, 2, 3}, GlyphRegions.changes(base, candidate));
+        assertArrayEquals(new int[]{0, 1, 5, 2, 3}, GlyphRegions.changes(candidate, base));
+        assertArrayEquals(new int[0], GlyphRegions.changes(base, base));
+    }
+
     @Test public void groupsDiagonalNeighboursWithoutWrappingTheRaster() {
         byte[] flags = new byte[24 * 24];
         flags[0] = flags[25] = flags[50] = GlyphDetail.THIN;

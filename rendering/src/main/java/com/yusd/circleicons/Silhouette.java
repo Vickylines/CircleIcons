@@ -63,6 +63,25 @@ final class Silhouette {
         for (int i = 0; i < labels.length; i++) if (labels[i] < 0) labels[i] = 0;
     }
 
+    // An edge pixel is simple when its removal or insertion leaves one
+    // connected ink arc around the centre. Count starts in the four
+    // clockwise sectors, joining diagonals only for ink.
+    static boolean simple(byte[] alpha, int side, int cell) {
+        int x = cell % side, y = cell / side;
+        boolean n = y > 0, s = y + 1 < side, w = x > 0, e = x + 1 < side;
+        boolean north = n && alpha[cell - side] < 0;
+        boolean east = e && alpha[cell + 1] < 0;
+        boolean south = s && alpha[cell + side] < 0;
+        boolean west = w && alpha[cell - 1] < 0;
+        // Java bytes with the high bit set represent alpha 128 through 255.
+        int arcs = 0;
+        if (!north && (east || n && e && alpha[cell - side + 1] < 0)) arcs++;
+        if (!east && (south || e && s && alpha[cell + side + 1] < 0)) arcs++;
+        if (!south && (west || s && w && alpha[cell + side - 1] < 0)) arcs++;
+        if (!west && (north || w && n && alpha[cell - side - 1] < 0)) arcs++;
+        return arcs == 1;
+    }
+
     private int appendRuns(byte[] alpha, int row, int side, int from, int limit,
                            boolean solid, int label, int end) {
         int i = from;

@@ -52,6 +52,7 @@ final class GlyphProof {
         GlyphDetail.Reading first = search.best;
         if (!first.intact()) search.consider(local(search.image, reference, first));
         if (!search.best.intact() && !isolated) search.repairEdges(reference);
+        search.compact(reference);
         after = search.best;
         output = search.image;
         delta = search.cost;
@@ -156,6 +157,54 @@ final class GlyphProof {
                 }
             }
             return false;
+        }
+
+        // Only binary coverage enters the correspondence tests. Keep the
+        // downsizer's antialiasing wherever the winning mask agrees with it.
+        void compact(byte[] reference) {
+            if (image == baseline) return;
+            for (int i = 0; i < image.length; i++) {
+                if ((image[i] ^ baseline[i]) >= 0) image[i] = baseline[i];
+            }
+            int[] edits = GlyphRegions.changes(baseline, image);
+            if (edits.length > 1) {
+                restore(edits, reference, false);
+                restore(edits, reference, true);
+            }
+            cost = 0;
+            for (int i : edits) {
+                if (baseline[i] == image[i]) continue;
+                // Bound the change by the sampled coverage or the edge repair
+                // level, whichever leaves more room for the intended shape.
+                int sampled = reference[i] & 255, value = image[i] & 255;
+                value = value < 128 ? Math.max(value, Math.min(111, sampled))
+                        : Math.min(value, Math.max(144, sampled));
+                image[i] = (byte) value;
+                cost += Math.abs((baseline[i] & 255) - value);
+            }
+        }
+
+        private void restore(int[] edits, byte[] reference, boolean reverse) {
+            byte[] trial = image.clone();
+            boolean changed = false;
+            for (int j = 0; j < edits.length; j++) {
+                int i = edits[reverse ? edits.length - 1 - j : j];
+                // Keep the interior of broad counters and strokes. A one-pixel
+                // hole and a large opening can have the same component count.
+                int sampled = reference[i] & 255;
+                if (trial[i] < 0 ? sampled >= 144 : sampled <= 111) continue;
+                if (trial[i] == baseline[i] || !Silhouette.simple(trial, detail.side, i)) continue;
+                trial[i] = baseline[i];
+                if (image[i] < 0 && !detail.covered(trial, i)) trial[i] = image[i];
+                else changed = true;
+            }
+            if (!changed) return;
+            // Connectivity is local. Recheck the identity of each region
+            // against the master before accepting a whole pass.
+            GlyphDetail.Reading reading = detail.read(trial);
+            if (!reading.preserves(best)) return;
+            image = trial;
+            best = reading;
         }
 
         void consider(byte[] candidate) {
