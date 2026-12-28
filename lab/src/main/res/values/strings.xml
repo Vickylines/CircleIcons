@@ -80,12 +80,13 @@
     <string name="pixel_open">Inspect the %1$d px icon</string>
     <string name="pixel_close">Close</string>
     <string name="pixel_point">X %1$d\u2003Y %2$d</string>
-    <string name="pixel_old">Original %1$d\u00a0/\u00a0255</string>
-    <string name="pixel_new">Preview %1$d\u00a0/\u00a0255</string>
+    <string name="pixel_old">Original%1$s%2$d\u00a0/\u00a0255</string>
+    <string name="pixel_new">Preview%1$s%2$d\u00a0/\u00a0255</string>
     <string name="pixel_hint">Drag or tap to inspect.</string>
     <string name="pixel_map">Move the inspection window</string>
     <string name="pixel_places">%1$d / %2$d</string>
     <string name="pixel_next">Next</string>
+    <string name="pixel_prev_short">Prev</string>
     <string name="pixel_prev">Previous</string>
     <string name="pixel_back">Locate difference</string>
     <string name="pixel_accept">Use the %1$d px fix</string>
@@ -98,6 +99,7 @@
     <string name="pixel_equal">Same opacity</string>
     <string name="pixel_edge">Contour edge changes</string>
     <string name="pixel_mask">Mask ≥ 128</string>
+    <string name="pixel_edits_short">Edits</string>
     <string name="pixel_edits">Edits (%1$d)</string>
     <string name="pixel_edits_hint">Largest changes first.</string>
     <string name="pixel_edits_label">Inspect all changed pixels in order of opacity change, largest first. Total %1$d</string>

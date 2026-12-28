@@ -56,9 +56,9 @@ public final class PixelTest extends LabFixture {
     private void checkCell(NotificationTile tile, int x, int y) {
         driver.runOnMainSync(() -> {
             assertEquals(activity.getString(R.string.pixel_point, x, y), label(R.id.pixel_coords));
-            assertEquals(activity.getString(R.string.pixel_old, tile.original.getPixel(x, y) >>> 24),
+            assertEquals(activity.getString(R.string.pixel_old, " ", tile.original.getPixel(x, y) >>> 24),
                     label(R.id.pixel_before_alpha));
-            assertEquals(activity.getString(R.string.pixel_new, tile.suggested.getPixel(x, y) >>> 24),
+            assertEquals(activity.getString(R.string.pixel_new, " ", tile.suggested.getPixel(x, y) >>> 24),
                     label(R.id.pixel_after_alpha));
         });
     }
@@ -305,6 +305,14 @@ public final class PixelTest extends LabFixture {
             PixelDialog dialog = activity.inspector();
             View action = dialog.findViewById(R.id.pixel_apply);
             assertTrue(action.isEnabled());
+            for (int id : new int[]{R.id.pixel_before_alpha, R.id.pixel_after_alpha}) {
+                TextView value = dialog.findViewById(id);
+                assertEquals(value.getText().toString(), 2, value.getLineCount());
+            }
+            for (int id : new int[]{R.id.pixel_mask, R.id.pixel_edits}) {
+                TextView control = dialog.findViewById(id);
+                assertEquals(control.getText().toString(), 1, control.getLineCount());
+            }
             Rect bounds = visibleBounds(action);
             ScrollView panel = dialog.findViewById(R.id.pixel_scroll);
             assertTrue(visibleBounds(panel).bottom <= bounds.top);
@@ -314,21 +322,27 @@ public final class PixelTest extends LabFixture {
     }
 
     @Test public void largeTextCanReadTheMapAndTheCaptions() throws IOException {
+        checkLargeText(1.7f, "pixels-");
+        checkLargeText(2f, "zoom-");
+    }
+
+    private void checkLargeText(float size, String prefix) throws IOException {
         LabRunner fixture = (LabRunner) driver;
         try {
             review(Samples.ORBIT);
             for (Locale language : new Locale[]{Locale.US, Locale.SIMPLIFIED_CHINESE}) {
                 fixture.compact(language, language == Locale.US);
+                fixture.preview.fontScale = size;
                 recreate();
                 waitFor(this::ready);
                 open();
                 Rect initial = checkAction();
-                capture("pixels-" + language.getLanguage());
+                capture(prefix + language.getLanguage());
                 toggle(R.id.pixel_edits);
                 assertEquals(initial, checkAction());
                 toggle(R.id.pixel_edits);
                 drag(R.id.pixel_map, .5f, 1f);
-                capture("pixels-" + language.getLanguage() + "-free");
+                capture(prefix + language.getLanguage() + "-free");
                 driver.runOnMainSync(() -> {
                     ScrollView panel = activity.inspector().findViewById(R.id.pixel_scroll);
                     panel.scrollTo(0, panel.getChildAt(0).getHeight());

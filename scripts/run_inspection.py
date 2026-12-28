@@ -66,6 +66,7 @@ if args.with_lab:
     for name in ('all-densities', 'orbit-xxxhdpi', 'rotated', 'proof-orbit', 'proof-ticket', 'chosen-glyph', 'chosen-launcher',
                  'compact-en-0', 'compact-en-1', 'compact-zh-0', 'compact-zh-1',
                  'pixels-24', 'pixels-96', 'pixels-mask', 'pixels-rotated', 'pixels-en', 'pixels-zh', 'pixel-edits',
+                 'zoom-en', 'zoom-zh',
                  'paper-zh', 'proof-orbit-zh', 'proof-ticket-zh',
                  'paper-en', 'proof-orbit-en', 'proof-ticket-en', 'actions-en', 'actions-zh'):
         (output / f'{name}-api{api}.png').write_bytes(read_file(name + '.png'))

@@ -6,7 +6,7 @@
 
 - Step through every changed pixel in order of the absolute change in opacity. Switch back to the same highlighted region on Android or in the browser.
 - Keep the original antialiasing outside the repair. Restore redundant edge pixels while checking thin strokes, enclosed areas and the identity of each component.
-- Keep the apply button in view when scrolling through a pixel comparison on a phone with large text.
+- Keep the apply button in view when scrolling through a pixel comparison at 170% and 200% font sizes.
 - Compare notification thumbnails with matching [Android SDK images](docs/SDK-ICONS.md) and with direct renders of vector paths at five sizes.
 
 ### Icon Lab 1.3
