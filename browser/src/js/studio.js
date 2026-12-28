@@ -8,8 +8,8 @@ const Studio = (() => {
     return canvas;
   }
 
-  function resize(image, size) {
-    const canvas = surface(size), ctx = canvas.getContext('2d');
+  function resize(image, size, options) {
+    const canvas = surface(size), ctx = canvas.getContext('2d', options);
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(image, 0, 0, size, size);
     return canvas;

@@ -40,6 +40,7 @@ jobs:
           ./gradlew -p browser generateJavaScript testClasses --no-daemon
           node browser/test/kernel.mjs
           node browser/test/proof.mjs
+          node --test browser/test/review-model.mjs
       - name: Collect inspection APKs
         run: |
           mkdir inspection-apks

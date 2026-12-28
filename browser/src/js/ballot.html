@@ -1,0 +1,24 @@
+<template id="ballot-form">
+  <div class="ballot">
+    <div class="ballot-heading">
+      <h2 tabindex="-1">哪一边更容易辨认？</h2>
+      <span class="ballot-number"></span>
+    </div>
+    <p class="ballot-note">先按原尺寸看图，再切换背景或放大细节。两边接近时可以选「辨识度相近」。</p>
+    <div class="ballot-controls">
+      <strong class="ballot-size"></strong>
+      <label><input type="checkbox" class="ballot-light">浅色背景</label>
+      <label><input type="checkbox" class="ballot-zoom">放大</label>
+    </div>
+    <div class="ballot-options" role="group" aria-label="选择容易辨认的图形">
+      <button type="button" data-option="0"><span class="swatch"><canvas aria-hidden="true"></canvas></span><b>A</b></button>
+      <button type="button" data-option="1"><span class="swatch"><canvas aria-hidden="true"></canvas></span><b>B</b></button>
+      <button type="button" data-option="2"><b>辨识度相近</b></button>
+    </div>
+    <div class="ballot-nav">
+      <button type="button" class="ballot-prev">上一组</button>
+      <span class="ballot-count" role="status"></span>
+      <button type="button" class="ballot-next"></button>
+    </div>
+  </div>
+</template>

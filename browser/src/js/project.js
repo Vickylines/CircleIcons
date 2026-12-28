@@ -1,6 +1,7 @@
 const ProjectView = (() => {
   const dialog=byId('project'), grid=byId('project-items'), picker=byId('project-choice');
   const field=byId('project-key'), reference=byId('project-id'), steps=byId('project-steps');
+  const review=byId('project-review');
   const repair=byId('project-repair'), save=byId('project-save'), use=byId('project-use');
   const status=byId('project-status'), work=dialog.querySelector('.project-work');
   const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(resolve));
@@ -81,22 +82,24 @@ const ProjectView = (() => {
     const counts=rows.map(ProjectPack.tally);
     const count=key=>counts.reduce((n,x)=>n+x[key],0);
     const available=count('available'), issues=count('issues'), changed=count('changed');
+    review.disabled=!ReviewView.available(rows);
+    review.title=review.disabled?'当前项目的缩图都已确认，手工调整优先保留':'隐藏处理方式，按辨识度选择缩图';
     repair.disabled=!undo && !available;
-    repair.textContent=undo?'撤销整组修正':available?'修正'+(changed?'其余 ':' ')+available+' 张':'整组已检查';
+    repair.textContent=undo?undo.label:available?'修正'+(changed?'其余 ':' ')+available+' 张':'整组已检查';
     save.textContent=invalid?'检查资源名':'下载项目 ZIP';
     status.textContent=invalid ? invalid+' 个资源名需要调整。'
       : issues ? issues+' 张通知图有差异。'+(changed?'已调整 '+changed+' 张。':'')
       : '五档轮廓吻合。ZIP 含 res、样张与检查表。';
   }
 
-  function choose(index) {
+  function choose(index,side) {
     row=rows[index];
     picker.value=String(index);
     work.scrollTop=0;
     byId('project-name').textContent=row.item.label;
     field.value=row.name;
     const problem=Proof.steps.find(s=>!ProjectPack.tile(row,s.size).result.intact);
-    size=problem?.size || 24;
+    size=side || problem?.size || 24;
     identify();
     drawStrip();
     summary();
@@ -144,15 +147,16 @@ const ProjectView = (() => {
     };
     repair.onclick=()=>{
       if (undo) {
-        rows.forEach((r,i)=>{ r.item.repairs=undo[i]; });
+        rows.forEach((r,i)=>{ r.item.repairs=undo.sets[i]; });
         undo=null;
       } else {
-        undo=rows.map(r=>new Set(r.item.repairs));
+        undo=snapshot('撤销整组修正');
         ProjectPack.applyAll(rows);
       }
       drawStrip();
       summary();
     };
+    review.onclick=openReview;
     byId('project-zoom').onclick=()=>PixelInspector.open(ProjectPack.tile(row,size),use);
     save.onclick=download;
     byId('project-close').onclick=()=>dialog.close();
@@ -166,11 +170,47 @@ const ProjectView = (() => {
     });
   }
 
+  function snapshot(label) {
+    return {label,sets:rows.map(r=>new Set(r.item.repairs))};
+  }
+
+  function inspect(target,side) {
+    choose(rows.indexOf(target),side);
+    byId('project-zoom').focus();
+  }
+
+  function adopt(changes) {
+    undo=snapshot('撤销盲选');
+    for (const {row,side,pick} of changes) Proof.setRepair(row.item,side,pick);
+    drawStrip();
+    summary();
+    status.textContent='已按盲选结果调整 '+changes.length+' 张缩图。';
+    repair.focus();
+  }
+
+  async function openReview() {
+    const id=++task;
+    busy('preparing');
+    status.textContent='正在整理缩图。';
+    try {
+      const round=await ReviewView.prepare(rows);
+      if (id!==task || !dialog.open) return;
+      busy(null);
+      summary();
+      ReviewView.open(rows,round,release,inspect,adopt);
+    } catch (error) {
+      if (id!==task || !dialog.open) throw error;
+      busy(null);
+      summary();
+      status.textContent='组装盲选页时出错，'+error.message;
+    }
+  }
+
   function busy(mode) {
     running=mode;
-    const exporting=mode==='saving';
+    const exporting=mode==='saving' || mode==='preparing';
     dialog.querySelector('.project-home').inert=exporting;
-    repair.disabled=save.disabled=!!mode;
+    review.disabled=repair.disabled=save.disabled=!!mode;
     byId('project-close').textContent=mode?'取消':'关闭';
   }
 

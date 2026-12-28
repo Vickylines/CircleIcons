@@ -58,7 +58,11 @@ const Resources = (() => {
       else {
         const thumbnail = tiles?.get(size);
         const image = kind === 'NOTIFICATION' && thumbnail ? thumbnail : images[kind];
-        files.push([path, png(image.width === size && !image.src ? image : Studio.resize(image, size))]);
+        // Reuse an inspected tile verbatim. Keep the other PNGs on one
+        // readback path so exporting twice can't change the launcher pixels.
+        const canvas = image.width === size && !image.src
+          ? image : Studio.resize(image, size, {willReadFrequently:true});
+        files.push([path, png(canvas)]);
       }
     };
     if (key) projectAssets(key, append);

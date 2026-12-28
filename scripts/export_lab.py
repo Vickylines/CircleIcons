@@ -45,13 +45,17 @@ def main():
     data = {name: {role: inline(f"{name}-{role}.png") for role in ROLES} for name in SAMPLES}
     html = (ROOT / "lab/preview.html").read_text(encoding="utf-8")
     folder = ROOT / "browser/src/js"
-    html = html.replace("<!-- BATCH -->", (folder / "batch.html").read_text(encoding="utf-8"))
-    html = html.replace("<!-- PROJECT -->", (folder / "project.html").read_text(encoding="utf-8"))
+    for section in ("batch", "project", "ballot", "review"):
+        template = (folder / (section + ".html")).read_text(encoding="utf-8")
+        html = html.replace("<!-- " + section.upper() + " -->", template)
     files = {"KERNEL": args.kernel, "LAB_CSS": folder / "lab.css",
              "STUDIO": folder / "studio.js", "PROOF": folder / "proof.js", "RESOURCES": folder / "resources.js",
              "CONTROLS": folder / "controls.js", "BATCH_CSS": folder / "batch.css",
              "PROOF_VIEW": folder / "proof-view.js",
              "INSPECTOR_CSS": folder / "inspector.css", "INSPECTOR_JS": folder / "inspector.js",
+             "BALLOT_JS": folder / "ballot.js", "BALLOT_CSS": folder / "ballot.css",
+             "REVIEW_CSS": folder / "review.css", "REVIEW_VIEW": folder / "review.js",
+             "REVIEW_MODEL": folder / "review-model.js", "REVIEW_SHEET": folder / "review-sheet.js",
              "PROJECT_CSS": folder / "project.css", "PROJECT_JS": folder / "project.js",
              "PROJECT_PACK": folder / "project-pack.js", "PROJECT_SHEET": folder / "project-sheet.js",
              "PIXEL_EDITOR": folder / "editor.js", "BATCH_JS": folder / "batch.js"}

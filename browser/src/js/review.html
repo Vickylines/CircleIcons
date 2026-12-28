@@ -1,0 +1,29 @@
+<dialog id="review" aria-labelledby="review-title">
+  <div class="review-head">
+    <h2 id="review-title" tabindex="-1">图标盲选</h2>
+    <span id="review-count"></span>
+    <button type="button" id="review-close" class="text-action">关闭</button>
+  </div>
+  <div class="review-main">
+    <div id="review-play"></div>
+    <section id="review-results" hidden>
+      <h3 tabindex="-1" id="review-lead"></h3>
+      <p id="review-method">票数超过半数时才建议切换。相近票计入总数。重样的缩图共用一题，手工调整的图标保留原样。</p>
+      <div id="review-rows"></div>
+      <div class="review-tail">
+        <button type="button" id="review-again" class="text-action">修改我的选择</button>
+        <button type="button" id="review-records" class="soft-action">保存全部记录</button>
+        <button type="button" id="review-apply" class="primary-action">采纳建议</button>
+      </div>
+    </section>
+    <div class="review-share">
+      <div>
+        <button type="button" id="review-sheet" class="soft-action">下载盲选页</button>
+        <button type="button" id="review-import" class="soft-action">导入选择记录</button>
+        <input type="file" id="review-files" multiple hidden accept=".json,application/json">
+      </div>
+      <p>盲选页只带通知缩图和编号。把 HTML 交给同伴，再导入对方下载的 JSON。同一份记录再次导入会更新选择。</p>
+      <p role="status" id="review-message"></p>
+    </div>
+  </div>
+</dialog>
