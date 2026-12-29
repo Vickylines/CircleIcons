@@ -159,11 +159,19 @@ body:has(#project[open]){overflow:hidden}
   #project-steps button:nth-child(-n+3) span{height:49px}
 }
 @media(max-width:365px){
+  header:has(#exports:not([hidden])){grid-template-columns:minmax(0,1fr) auto}
+  header:has(#exports:not([hidden])) .brand{font-size:14px;gap:5px;flex-wrap:wrap;min-width:0}
+  #exports{gap:8px}
+  #exports button.primary-action{padding-inline:10px}
   #project-count{display:none}
   #project-close{margin-left:auto}
   .project-end button,#project-use{font-size:13px;padding-inline:9px}
   .project-info h3{font-size:15px}
   #project-steps span{height:96px}
+}
+@media(max-width:305px){
+  header:has(#exports:not([hidden])) .brand{flex-direction:column;font-size:12px;gap:0}
+  #exports button{font-size:12px}
 }
 @media(max-height:500px){
   #project{height:98dvh;max-height:98dvh}

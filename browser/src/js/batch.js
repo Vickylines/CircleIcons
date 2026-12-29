@@ -332,10 +332,24 @@ const Batch = (() => {
     } finally { working(false); }
   }
 
-  byId('workspace-ticket').onclick=()=>{
+  function ticketFile() {
     const [data,size]=ticketProject;
-    openWork([new Blob([WorkspaceFile.decode(data,size)])],true);
-  };
+    return new Blob([WorkspaceFile.decode(data,size)]);
+  }
+  byId('workspace-ticket').onclick=()=>openWork([ticketFile()],true);
+  AssetView.connect(release,async active=>{
+    // Restore a separate copy. The two files both follow the real export
+    // path, once with the recorded edit and once with its original tile.
+    const next=async()=>{await new Promise(resolve=>requestAnimationFrame(resolve));return active();};
+    const work=await Workspace.open(ticketFile(),limit,entry,next);
+    if(!work || !active()) return;
+    const rows=ProjectPack.rows(work.items);
+    const edited=await ProjectPack.build(rows,next);
+    if(!edited || !active()) return;
+    rows.find(r=>r.name==='boat_ticket').item.manual=null;
+    const original=await ProjectPack.build(rows,next);
+    return [original,edited];
+  });
   byId('workspace-save').onclick=saveWork;
   byId('workspace-open').onclick=()=>byId('workspace-file').click();
   byId('workspace-file').onchange=event=>{

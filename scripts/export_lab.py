@@ -45,7 +45,7 @@ def main():
     data = {name: {role: inline(f"{name}-{role}.png") for role in ROLES} for name in SAMPLES}
     html = (ROOT / "lab/preview.html").read_text(encoding="utf-8")
     folder = ROOT / "browser/src/js"
-    for section in ("batch", "project", "ballot", "review", "profile"):
+    for section in ("batch", "project", "ballot", "review", "profile", "versions"):
         template = (folder / (section + ".html")).read_text(encoding="utf-8")
         html = html.replace("<!-- " + section.upper() + " -->", template)
     files = {"KERNEL": args.kernel, "LAB_CSS": folder / "lab.css",
@@ -58,12 +58,17 @@ def main():
              "REVIEW_MODEL": folder / "review-model.js", "REVIEW_SHEET": folder / "review-sheet.js",
              "PROFILE_CSS": folder / "profile.css", "PROFILE_PLAYER": folder / "profile-player.js",
              "PROFILE_JS": folder / "profile.js",
+             "ASSET_PACK": folder / "asset-pack.mjs", "ASSET_CHANGES": folder / "asset-changes.mjs",
+             "VERSIONS_JS": folder / "versions.js", "VERSIONS_CSS": folder / "versions.css",
+             "ASSET_PLAYER": folder / "asset-player.js", "ASSET_STYLE": folder / "asset-player.css",
              "PROJECT_CSS": folder / "project.css", "PROJECT_JS": folder / "project.js",
              "PROJECT_PACK": folder / "project-pack.js", "PROJECT_SHEET": folder / "project-sheet.js",
              "WORKSPACE_FILE": folder / "workspace-file.js", "WORKSPACE": folder / "workspace.js",
              "PIXEL_EDITOR": folder / "editor.js", "BATCH_JS": folder / "batch.js"}
     for marker, path in files.items():
         code = path.read_text(encoding="utf-8").replace("</script", r"<\/script")
+        if path.suffix == ".mjs":
+            code = code.removeprefix("export ")
         html = html.replace("/* " + marker + " */", code)
     example = ROOT / "docs/lab/boat-ticket.circleicons"
     ticket = example.read_bytes()

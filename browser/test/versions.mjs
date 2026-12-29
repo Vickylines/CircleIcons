@@ -1,0 +1,180 @@
+import assert from 'node:assert/strict';
+import {mkdir,readFile} from 'node:fs/promises';
+import {join,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {chromium,firefox,webkit} from 'playwright';
+import {AssetPack} from '../src/js/asset-pack.mjs';
+import {AssetChanges} from '../src/js/asset-changes.mjs';
+
+const input=pathToFileURL(resolve(process.argv[2] || '../artifacts/icon-lab.html')).href;
+const out=resolve(process.argv[3] || '../artifacts/browser');
+const engines=process.argv[4]==='both'?[chromium,webkit]:[{chromium,firefox,webkit}[process.argv[4]||'chromium']];
+await mkdir(out,{recursive:true});
+const expectedCsv=r=>'\ufeff'+AssetChanges.table(r).map(row=>row.map(v=>'"'+v+'"').join(',')).join('\r\n');
+
+for(const engine of engines) {
+  const name=engine.name();
+  const browser=await engine.launch(engine===chromium && process.env.CHROME_CHANNEL?{channel:process.env.CHROME_CHANNEL}:{});
+  const context=await browser.newContext({locale:'zh-CN',viewport:{width:1366,height:930},acceptDownloads:true});
+  const page=await context.newPage(),errors=[];
+  const file=key=>join(out,name+'-versions-'+key);
+  const q=s=>page.locator(s), click=id=>q('#'+id).click();
+  const wait=async()=>{await q('#asset-review[open] #asset-results:not([inert]) #asset-panel[aria-busy="false"] .delta').waitFor();};
+  const save=async(id,key)=>{
+    const d=page.waitForEvent('download');
+    await click(id);
+    const download=await d;
+    await download.saveAs(file(key));
+    return readFile(file(key));
+  };
+  const choose=async(id,body)=>{
+    const chooser=page.waitForEvent('filechooser');
+    await click(id);
+    await (await chooser).setFiles({name:'private & <draft>.zip',mimeType:'application/zip',buffer:body});
+  };
+  async function widths(selectors) {
+    const errors=await page.evaluate(s=>[document.documentElement,...document.querySelectorAll(s)]
+      .filter(el=>el.clientWidth && el.scrollWidth>el.clientWidth+1)
+      .map(el=>[el.id||el.className,el.scrollWidth,el.clientWidth]),selectors);
+    assert.deepEqual(errors,[]);
+  }
+  page.setDefaultTimeout(60000);
+  page.on('pageerror',e=>errors.push(e.message));
+  await context.route(/^https?:/,route=>{errors.push(route.request().url());return route.abort();});
+  try {
+    await page.goto(input);
+    assert.deepEqual(await page.evaluate(()=>{
+      const ids=Array.from(document.querySelectorAll('[id]'),x=>x.id);
+      return ids.filter((id,i)=>ids.indexOf(id)!==i);
+    }),[]);
+    await q('#views [data-key=many]').click();
+    await click('check-versions');
+    await click('asset-example');
+    await wait();
+    assert.match(await q('#asset-summary').innerText(),/1 \/ 90/);
+    assert.match(await q('.delta-reading').innerText(),/1 格变化，笔画 2 → 3/);
+    assert.match(await q('.delta-cell').textContent(),/第 14 行，第 12 列 不透明度 1 → 255/);
+    assert.equal(await q('#asset-choice').isVisible(),false);
+    await page.screenshot({path:file('sample.png')});
+    const mask=q('#asset-panel canvas').first();
+    await mask.press('ArrowUp');await mask.press('ArrowRight');
+    assert.match(await q('.delta-cell').textContent(),/第 13 行，第 13 列/);
+    await mask.press('Enter');
+    assert.ok(await q('[data-d=zoom]').isChecked());
+    await click('asset-flip');await wait();
+    assert.ok(await q('[data-d=zoom]').isChecked());
+    assert.match(await q('.delta-cell').textContent(),/第 13 行，第 13 列/);
+    await q('[data-d=locate]').click();
+    assert.match(await q('.delta-cell').textContent(),/255 → 1/);
+    await click('asset-flip');await wait();
+    await q('#asset-filter-name').selectOption('film');
+    await q('#asset-panel .delta').waitFor({state:'hidden'});
+    assert.ok(await q('#asset-share').isDisabled());
+    await q('#asset-filter-name').selectOption('');
+    await wait();
+    const csv=await save('asset-table','sample.csv');
+    const lines=csv.toString().split('\r\n');
+    assert.equal(lines.length,91);
+    assert.ok(lines[1].includes('"boat_ticket","通知","mdpi","24","连通变化","1","1","0","1","0","11","13","1","255"'));
+    assert.doesNotMatch(csv.toString(),/undefined|private|<draft>/);
+    for(const w of [320,360,390,430,540,768,1024,1440]) {
+      await page.setViewportSize({width:w,height:w===320?650:w<500?850:930});
+      await widths('dialog[open],.versions-body,.versions-files,.versions-top,.versions-save,.delta,.delta-pair,.delta-tools');
+    }
+    await q('[data-d=zoom]').check();await q('[data-d=light]').check();
+    await q('.delta canvas').first().press('ArrowLeft');
+    const sheet=await save('asset-share','cell.html');
+    assert.doesNotMatch(sheet.toString(),/ic_ci_film|ic_ci_paper|private|<draft>/);
+    await click('asset-close');
+    assert.equal(await q('#check-versions').evaluate(e=>document.activeElement===e),true);
+    const readOnly=await context.newPage();
+    readOnly.setDefaultTimeout(60000);
+    readOnly.on('pageerror',e=>errors.push(e.message));
+    await readOnly.goto(pathToFileURL(file('cell.html')).href);
+    assert.match(await readOnly.locator('.delta-cell').textContent(),/第 14 行，第 11 列/);
+    assert.ok(await readOnly.locator('[data-d=zoom]').isChecked());
+    assert.ok(await readOnly.locator('[data-d=light]').isChecked());
+    await readOnly.locator('[data-d=locate]').click();
+    assert.match(await readOnly.locator('.delta-cell').textContent(),/第 14 行，第 12 列 不透明度 1 → 255/);
+    await readOnly.close();
+    console.log('PASS',name,'one cell, direction, filter, 8 sizes, standalone view, 90 rows and keyboard');
+    await click('project-start');
+    await q('#project-save:enabled').waitFor();
+    const before=await save('project-save','before.zip');
+    const prevPack=AssetPack.open(before);
+    await click('project-repair');
+    const after=await save('project-save','after.zip');
+    const nextPack=AssetPack.open(after);
+    const expected=await AssetChanges.compare(prevPack,nextPack);
+    assert.ok(expected.changed>0 && expected.changed<=30);
+    await click('project-compare');
+    await q('#asset-before:enabled').waitFor();
+    await choose('asset-before',before);
+    await wait();
+    assert.equal((await save('asset-table','compare.csv')).toString(),expectedCsv(expected));
+    await q('#asset-filter').selectOption('all');
+    await wait();
+    assert.equal(await q('#asset-choice option').count(),90);
+    await click('asset-next');await wait();
+    assert.match(await q('#asset-count').innerText(),/^2 \/ 90$/);
+    const asset=await q('.delta-file').innerText();
+    await click('asset-flip');await wait();
+    assert.equal(await q('#asset-filter').inputValue(),'all');
+    assert.equal(await q('.delta-file').innerText(),asset);
+    const reversed=await AssetChanges.compare(nextPack,prevPack);
+    assert.equal((await save('asset-table','reversed.csv')).toString(),expectedCsv(reversed));
+    await click('asset-flip');await wait();
+    await click('asset-prev');await wait();
+    await choose('asset-after',Buffer.from('incomplete'));
+    await q('#asset-review').getByText('保留上一次对照',{exact:false}).waitFor();
+    assert.equal((await save('asset-table','retained.csv')).toString(),expectedCsv(expected));
+    await choose('asset-after',before);
+    await q('#asset-review').getByText('份资源一致',{exact:false}).waitFor();
+    await wait();
+    const stable=await AssetChanges.compare(prevPack,prevPack);
+    assert.equal((await save('asset-table','equal.csv')).toString(),expectedCsv(stable));
+    await click('asset-close');
+    assert.ok(await q('#project').isVisible());
+    assert.ok(await q('#project-compare').evaluate(e=>document.activeElement===e));
+    await click('project-close');
+    console.log('PASS',name,'actual exports, existing project, rejected import retains results, identical pack');
+    await click('check-versions');
+    await choose('asset-after',after);
+    await q('#asset-before:enabled').waitFor();
+    await choose('asset-before',before);await wait();
+    assert.equal((await save('asset-table','from-files.csv')).toString(),expectedCsv(expected));
+    const selected=await save('asset-share','compared.html');
+    assert.doesNotMatch(selected.toString(),/private|<draft>|report\.csv/);
+    const sample=Array.from(prevPack.entries.values()).find(r=>r.role==='notification');
+    const changedPath=sample.path.replace('_'+sample.name+'_','_renamed_');
+    const changed=Buffer.from(await AssetPack.archive([[changedPath,sample.data]]).arrayBuffer());
+    await choose('asset-after',changed);
+    await q('#asset-review').getByText('91 / 91',{exact:false}).waitFor();
+    await wait();
+    assert.equal(await q('.delta-pair figure:visible').count(),1);
+    await q('#asset-filter-name').selectOption('renamed');await wait();
+    assert.match(await q('.delta-reading').textContent(),/新增/);
+    await q('#asset-filter-name').selectOption('');
+    await q('#asset-choice').selectOption({index:expected.rows.length-1});
+    await wait();
+    assert.ok(await q('#asset-share').isDisabled());
+    assert.ok(await q('[data-d=graphs]').isHidden());
+    await click('asset-close');
+    await click('check-versions');
+    await page.evaluate(()=>{
+      document.querySelector('#asset-example').click();
+      document.querySelector('#asset-close').click();
+      document.querySelector('#check-versions').click();
+    });
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.ok(await q('#asset-guide').isVisible());
+    assert.ok(await q('#asset-results').isHidden());
+    assert.equal(await q('#asset-after span').textContent(),'选择项目 ZIP');
+    assert.deepEqual(errors,[]);
+    console.log('PASS',name,'two files, new, removed, XML, cancellation, no network or script errors');
+  } catch(error) {
+    await page.screenshot({path:file('problem.png')});
+    console.error(await q('#asset-summary').textContent(),await q('#asset-panel').innerText());
+    throw error;
+  } finally {await browser.close();}
+}

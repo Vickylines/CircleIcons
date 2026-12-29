@@ -1,7 +1,7 @@
 const ProjectView = (() => {
   const dialog=byId('project'), grid=byId('project-items'), picker=byId('project-choice');
   const field=byId('project-key'), reference=byId('project-id'), steps=byId('project-steps');
-  const review=byId('project-review');
+  const review=byId('project-review'), compare=byId('project-compare');
   const repair=byId('project-repair'), save=byId('project-save'), use=byId('project-use');
   const status=byId('project-status'), work=dialog.querySelector('.project-work');
   const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(resolve));
@@ -159,7 +159,8 @@ const ProjectView = (() => {
     review.onclick=openReview;
     byId('project-profile').onclick=()=>ContourView.open(row,size,release);
     byId('project-zoom').onclick=()=>PixelInspector.open(ProjectPack.tile(row,size),use);
-    save.onclick=download;
+    save.onclick=()=>download(false);
+    compare.onclick=()=>download(true);
     byId('project-close').onclick=()=>dialog.close();
     dialog.addEventListener('close',()=>{
       if (dialog.open) return;
@@ -211,11 +212,11 @@ const ProjectView = (() => {
     running=mode;
     const exporting=mode==='saving' || mode==='preparing';
     dialog.querySelector('.project-home').inert=exporting;
-    review.disabled=repair.disabled=save.disabled=!!mode;
+    compare.disabled=review.disabled=repair.disabled=save.disabled=!!mode;
     byId('project-close').textContent=mode?'取消':'关闭';
   }
 
-  async function download() {
+  async function download(againstPrevious) {
     const invalid=ProjectPack.error(row,rows) ? rows.indexOf(row) : rows.findIndex(r=>ProjectPack.error(r,rows));
     if (invalid!==-1) {
       choose(invalid);
@@ -232,10 +233,11 @@ const ProjectView = (() => {
         return id===task && dialog.open;
       });
       if (!file) return;
-      release(file,'circleicons-project.zip');
+      if(!againstPrevious) release(file,'circleicons-project.zip');
       busy(null);
       summary();
-      status.textContent='已导出 '+rows.length+' 枚图标。解压后打开 index.html 查看样张。';
+      if(againstPrevious) AssetView.open(file);
+      else status.textContent='已导出 '+rows.length+' 枚图标。解压后打开 index.html 查看样张。';
     } catch (error) {
       busy(null);
       summary();

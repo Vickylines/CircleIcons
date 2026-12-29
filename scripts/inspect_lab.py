@@ -18,7 +18,7 @@ def main():
     args = parser.parse_args()
     page = args.html.resolve()
     output = page.parent / "browser"
-    for suite in ("lab", "batch", "project", "review", "workspace", "profile"):
+    for suite in ("lab", "batch", "project", "review", "workspace", "profile", "versions"):
         subprocess.run(["node", f"browser/test/{suite}.mjs", str(page), str(output),
                         "both" if args.both else "chromium"], check=True, cwd=ROOT)
 
