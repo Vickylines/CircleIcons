@@ -36,12 +36,13 @@ const Proof = (() => {
       intact: !mismatches && !thin};
   }
 
-  function record(item,raw,small) {
+  function record(item,raw,small,archived) {
     const flags = new Int8Array(small.length*2), values = new Int32Array(17);
-    item.review(small,flags,values);
+    if (archived) item.review(small,archived,flags,values);
+    else item.review(small,flags,values);
     const [parts,holes,delta] = values;
     const before = reading(values.subarray(3,10),flags.subarray(0,small.length),raw);
-    const after = delta ? reading(values.subarray(10),flags.subarray(small.length),white(small)) : before;
+    const after = delta ? reading(values.subarray(10),flags.subarray(small.length),white(archived || small)) : before;
     item.proofs.set(raw.width,{parts,holes,delta,before,after});
   }
 
@@ -128,9 +129,10 @@ const Proof = (() => {
     const master=saved?.master ?? alpha(Studio.resize(data.mark,256));
     const item = { ...data, repairs:new Set(), master, proofs:new Map() };
     if (saved) {
-      // Recheck the original alpha values instead of resampling in this browser.
-      item.review=reviewGlyph(master);
-      for (const values of saved.tiles) record(item,white(values),values);
+      // V1 reconstructs the original pair. V2 measures both stored rasters.
+      item.review=saved.alternatives ? inspectSavedGlyph(master) : reviewLegacyGlyph(master);
+      for (const [index,values] of saved.tiles.entries())
+        record(item,white(values),values,saved.alternatives?.[index]);
       item.review=null;
     }
     item.glyph = density(item,24);

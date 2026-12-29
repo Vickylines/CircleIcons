@@ -1,0 +1,302 @@
+{
+  "improved": [
+    {
+      "name": "ic_media_ff.png",
+      "dp": 32,
+      "size": 48,
+      "issues": [
+        13,
+        11
+      ],
+      "thin": [
+        29,
+        29
+      ],
+      "edits": [
+        14,
+        12
+      ],
+      "shift": [
+        259,
+        225
+      ],
+      "errors": [
+        110,
+        112
+      ],
+      "abs": [
+        3422,
+        3416
+      ]
+    },
+    {
+      "name": "ic_media_next.png",
+      "dp": 32,
+      "size": 48,
+      "issues": [
+        10,
+        7
+      ],
+      "thin": [
+        65,
+        65
+      ],
+      "edits": [
+        17,
+        14
+      ],
+      "shift": [
+        289,
+        238
+      ],
+      "errors": [
+        133,
+        136
+      ],
+      "abs": [
+        3230,
+        3225
+      ]
+    },
+    {
+      "name": "ic_media_play.png",
+      "dp": 32,
+      "size": 48,
+      "issues": [
+        9,
+        8
+      ],
+      "thin": [
+        28,
+        28
+      ],
+      "edits": [
+        16,
+        15
+      ],
+      "shift": [
+        279,
+        262
+      ],
+      "errors": [
+        89,
+        90
+      ],
+      "abs": [
+        2644,
+        2643
+      ]
+    },
+    {
+      "name": "ic_media_play.png",
+      "dp": 32,
+      "size": 64,
+      "issues": [
+        9,
+        8
+      ],
+      "thin": [
+        2,
+        2
+      ],
+      "edits": [
+        4,
+        5
+      ],
+      "shift": [
+        68,
+        90
+      ],
+      "errors": [
+        100,
+        99
+      ],
+      "abs": [
+        4061,
+        4061
+      ]
+    },
+    {
+      "name": "ic_media_previous.png",
+      "dp": 32,
+      "size": 48,
+      "issues": [
+        10,
+        7
+      ],
+      "thin": [
+        65,
+        65
+      ],
+      "edits": [
+        17,
+        14
+      ],
+      "shift": [
+        289,
+        238
+      ],
+      "errors": [
+        133,
+        136
+      ],
+      "abs": [
+        3230,
+        3225
+      ]
+    },
+    {
+      "name": "ic_media_rew.png",
+      "dp": 32,
+      "size": 48,
+      "issues": [
+        14,
+        12
+      ],
+      "thin": [
+        31,
+        31
+      ],
+      "edits": [
+        15,
+        13
+      ],
+      "shift": [
+        276,
+        242
+      ],
+      "errors": [
+        113,
+        115
+      ],
+      "abs": [
+        3420,
+        3414
+      ]
+    },
+    {
+      "name": "stat_notify_sim_toolkit.png",
+      "dp": 24,
+      "size": 24,
+      "issues": [
+        6,
+        3
+      ],
+      "thin": [
+        0,
+        0
+      ],
+      "edits": [
+        2,
+        5
+      ],
+      "shift": [
+        160,
+        565
+      ],
+      "errors": [
+        25,
+        26
+      ],
+      "abs": [
+        17479,
+        17326
+      ]
+    }
+  ],
+  "input": "png",
+  "platform": 36,
+  "revision": "2",
+  "engine": "webkit",
+  "browser": "26.6",
+  "assets": "2d6c91b946283db727f70132f7263f4f98d04e4661d6614e85597ef985992c0f",
+  "labs": [
+    "66f70e6c5cae3073006618197bc950e31370114c38e35631d46c2fc6f2aef27d",
+    "b145f483086a98c4def8c553136ec20933884e605013341434a046177ab9b34d"
+  ],
+  "rasterInputs": "c9a042476510a9e6aa16dd2d023e6a01d7508aabe1d3c171c0236af969c226a5",
+  "rasterOutputs": [
+    "6839bf11e264d39b3be3056c6a87de65eec3305d466991056764a330aaae7445",
+    "3a988791b9abc84c8226a3a311d73bcae2b171f6de51a9a3b2357b58849406eb"
+  ],
+  "results": [
+    {
+      "dp": 24,
+      "icons": 46,
+      "tiles": 138,
+      "touched": [
+        65,
+        68
+      ],
+      "shift": [
+        3254,
+        3659
+      ],
+      "issues": [
+        42,
+        6,
+        3
+      ],
+      "thin": [
+        2,
+        0,
+        0
+      ],
+      "errors": [
+        1674,
+        1663,
+        1664
+      ],
+      "abs": [
+        653385,
+        653291,
+        653138
+      ],
+      "fewerEdits": 0,
+      "smallerShift": 0,
+      "closerMask": 0,
+      "furtherMask": 1,
+      "closerAlpha": 1,
+      "furtherAlpha": 0
+    },
+    {
+      "dp": 32,
+      "icons": 126,
+      "tiles": 378,
+      "touched": [
+        1589,
+        1579
+      ],
+      "shift": [
+        36867,
+        36702
+      ],
+      "issues": [
+        870,
+        281,
+        269
+      ],
+      "thin": [
+        2212,
+        642,
+        642
+      ],
+      "errors": [
+        12960,
+        13031,
+        13041
+      ],
+      "abs": [
+        2348784,
+        2363129,
+        2363106
+      ],
+      "fewerEdits": 5,
+      "smallerShift": 5,
+      "closerMask": 1,
+      "furtherMask": 5,
+      "closerAlpha": 5,
+      "furtherAlpha": 0
+    }
+  ]
+}

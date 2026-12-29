@@ -21,6 +21,12 @@ final class GlyphProof {
     }
 
     GlyphProof(GlyphMaster master, byte[] exported) {
+        this(master, exported, true);
+    }
+
+    // Workspace v1 saved only the platform pixels. Its ballot must reopen
+    // with the exact pre-contour candidates shown to the original reviewer.
+    GlyphProof(GlyphMaster master, byte[] exported, boolean refine) {
         int side = (int) Math.sqrt(exported.length);
         if (side * side != exported.length || side < MDPI || side > 4 * MDPI)
             throw new IllegalArgumentException("Expected a square 24 to 96 px export");
@@ -53,6 +59,7 @@ final class GlyphProof {
         if (!first.intact()) search.consider(local(search.image, reference, first));
         if (!search.best.intact() && !isolated) search.repairEdges(reference);
         search.compact(reference);
+        if (refine && search.best.unmatched() > 0) ContourRepair.refine(search, reference);
         after = search.best;
         output = search.image;
         delta = search.cost;
@@ -107,7 +114,7 @@ final class GlyphProof {
         return trial;
     }
 
-    private static final class Search {
+    static final class Search {
         final GlyphDetail detail;
         final byte[] baseline;
         final GlyphDetail.Reading original;

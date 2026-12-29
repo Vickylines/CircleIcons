@@ -2,7 +2,8 @@
 // Source pixels are the normalized working canvas, without the original file's
 // path, metadata or extra frames. Alpha arrays are independent of PNG codecs.
 const WorkspaceFile = (() => {
-  const format='circleicons.workspace/1';
+  const format='circleicons.workspace/2';
+  const legacy='circleicons.workspace/1';
   const capacity=32*1024*1024;
 
   function encode(values) {
@@ -46,11 +47,11 @@ const WorkspaceFile = (() => {
     }
     const doc=JSON.parse(await new Blob(parts).text());
     const project=doc?.project;
-    if (doc?.format!==format || !Array.isArray(project?.icons) || !project.icons.length ||
+    if (![format,legacy].includes(doc?.format) || !Array.isArray(project?.icons) || !project.icons.length ||
         project.icons.length>limit || !Number.isInteger(project.selected) ||
         project.selected<0 || project.selected>=project.icons.length)
       throw Error('请选择本实验室保存的工程。');
-    return project;
+    return {project,legacy:doc.format===legacy};
   }
 
   return {encode,decode,pack,unpack};

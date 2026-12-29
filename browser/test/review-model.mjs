@@ -118,11 +118,22 @@ test('an editable project carries arbitrary alpha and RGBA bytes including typed
   const project={icons:[{label:'月出',art:file.encode(rgba),master:file.encode(alpha)}],selected:0};
   const saved=await file.pack(project);
   assert.ok(saved.size<10000);
-  const opened=await file.unpack(saved,24);
+  const {project:opened,legacy}=await file.unpack(saved,24);
+  assert.equal(legacy,false);
   assert.deepEqual(opened,project);
   assert.deepEqual(file.decode(opened.icons[0].art,rgba.length,Uint8Array),rgba);
   assert.deepEqual(file.decode(opened.icons[0].master,alpha.length),alpha);
   assert.throws(()=>file.decode(opened.icons[0].master,24*24));
+});
+
+test('v1 restores the former repair algorithm, v2 stores the actual alternatives',async()=>{
+  const example=await readFile(new URL('../../docs/lab/boat-ticket.circleicons',import.meta.url));
+  const previous=await file.unpack(new Blob([example]),24);
+  assert.equal(previous.legacy,true);
+  assert.equal(previous.project.icons.length,6);
+  const now=await file.unpack(await file.pack(previous.project),24);
+  assert.equal(now.legacy,false);
+  assert.deepEqual(now.project,previous.project);
 });
 
 test('only a complete gzip project with a valid selection fits the shelf',async()=>{

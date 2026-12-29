@@ -6,6 +6,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 const [previous,current,output] = process.argv.slice(2);
 const [a,b] = await Promise.all([previous,current].map(async p=>JSON.parse(await readFile(p,'utf8'))));
 const record = {};
+const contacts = process.argv.includes('--contours');
+if (contacts) record.improved=[];
 for (const key of ['input','platform','revision','engine','browser','assets']) {
   assert.equal(a[key],b[key],key);
   record[key]=a[key];
@@ -35,7 +37,17 @@ for (const [i,old] of a.entries.entries()) {
     inputs.update(base.raw).update(base.reference);
     outputs[0].update(base.corrected);
     outputs[1].update(tile.corrected);
-    assert.ok(tile.changed<=base.changed && tile.shift<=base.shift,id);
+    if (contacts) {
+      // An additional channel can take several pixels. Demand a strictly
+      // better match for each changed raster and keep accepted pairs exact.
+      if (base.corrected!==tile.corrected) {
+        assert.ok(tile.issues[1]<base.issues[1],id);
+        const pair=key=>[base[key][1],tile[key][1]];
+        record.improved.push({name:old.name,dp,size:tile.size,
+          issues:pair('issues'),thin:pair('thin'),edits:[base.changed,tile.changed],
+          shift:[base.shift,tile.shift],errors:pair('errors'),abs:pair('abs')});
+      }
+    } else assert.ok(tile.changed<=base.changed && tile.shift<=base.shift,id);
     assert.ok(tile.issues[1]<=base.issues[1] && tile.thin[1]<=base.thin[1],id);
     for (const key of ['issues','thin','errors','abs']) {
       assert.equal(base[key][0],tile[key][0],id+' '+key);

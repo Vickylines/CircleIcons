@@ -101,7 +101,8 @@ final class PixelDialog extends Dialog {
         reason.setMeasureAllChildren(true);
         for (Reason item : Reason.values()) {
             TextView label = ui.label(owner.getString(item.text), 14, ui.primary, true);
-            label.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q)
+                label.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
             reason.addView(label, MATCH_PARENT, WRAP_CONTENT);
         }
         ui.add(explanation, coords, 0);

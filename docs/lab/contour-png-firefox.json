@@ -1,0 +1,157 @@
+{
+  "improved": [
+    {
+      "name": "ic_menu_compass.png",
+      "dp": 32,
+      "size": 32,
+      "issues": [
+        1,
+        0
+      ],
+      "thin": [
+        0,
+        0
+      ],
+      "edits": [
+        8,
+        9
+      ],
+      "shift": [
+        278,
+        316
+      ],
+      "errors": [
+        28,
+        29
+      ],
+      "abs": [
+        3131,
+        3137
+      ]
+    },
+    {
+      "name": "stat_notify_sim_toolkit.png",
+      "dp": 24,
+      "size": 24,
+      "issues": [
+        6,
+        3
+      ],
+      "thin": [
+        0,
+        0
+      ],
+      "edits": [
+        2,
+        5
+      ],
+      "shift": [
+        160,
+        565
+      ],
+      "errors": [
+        25,
+        28
+      ],
+      "abs": [
+        17479,
+        17286
+      ]
+    }
+  ],
+  "input": "png",
+  "platform": 36,
+  "revision": "2",
+  "engine": "firefox",
+  "browser": "155.0",
+  "assets": "2d6c91b946283db727f70132f7263f4f98d04e4661d6614e85597ef985992c0f",
+  "labs": [
+    "66f70e6c5cae3073006618197bc950e31370114c38e35631d46c2fc6f2aef27d",
+    "b145f483086a98c4def8c553136ec20933884e605013341434a046177ab9b34d"
+  ],
+  "rasterInputs": "8e5eda9b2f6fc023943ad42869164e0310c2bc3b4767f0e6fca190105b8edda5",
+  "rasterOutputs": [
+    "c52f843450f777db2f9fc8ac411d505aafff59d71075f6f0b73d293c470334b2",
+    "f4e961187bc0dd5f3978658b1a1584691e91feed869b1cdfcf23aa4dbb9ce854"
+  ],
+  "results": [
+    {
+      "dp": 24,
+      "icons": 46,
+      "tiles": 138,
+      "touched": [
+        49,
+        52
+      ],
+      "shift": [
+        1803,
+        2208
+      ],
+      "issues": [
+        35,
+        11,
+        8
+      ],
+      "thin": [
+        23,
+        4,
+        4
+      ],
+      "errors": [
+        1599,
+        1582,
+        1585
+      ],
+      "abs": [
+        563631,
+        563508,
+        563315
+      ],
+      "fewerEdits": 0,
+      "smallerShift": 0,
+      "closerMask": 0,
+      "furtherMask": 1,
+      "closerAlpha": 1,
+      "furtherAlpha": 0
+    },
+    {
+      "dp": 32,
+      "icons": 126,
+      "tiles": 378,
+      "touched": [
+        942,
+        943
+      ],
+      "shift": [
+        29999,
+        30037
+      ],
+      "issues": [
+        469,
+        35,
+        34
+      ],
+      "thin": [
+        806,
+        310,
+        310
+      ],
+      "errors": [
+        14282,
+        14750,
+        14751
+      ],
+      "abs": [
+        2048740,
+        2062149,
+        2062155
+      ],
+      "fewerEdits": 0,
+      "smallerShift": 0,
+      "closerMask": 0,
+      "furtherMask": 1,
+      "closerAlpha": 0,
+      "furtherAlpha": 1
+    }
+  ]
+}

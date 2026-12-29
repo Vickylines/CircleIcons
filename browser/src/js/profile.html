@@ -1,0 +1,48 @@
+<dialog id="profile" aria-labelledby="profile-title">
+  <div class="contour-head">
+    <h2 id="profile-title" tabindex="-1" autofocus>轮廓变化</h2>
+    <button id="profile-sample" type="button" class="soft-action" aria-pressed="false">菱窗示例</button>
+    <button id="profile-close" type="button" class="text-action">关闭</button>
+  </div>
+  <div class="contour-pick">
+    <span id="profile-name" dir="auto"></span>
+    <select id="profile-size" aria-label="对照尺寸"></select>
+  </div>
+  <div id="profile-view"></div>
+  <div class="contour-end">
+    <p>对照页只含这组三幅轮廓和计数。滑动仅影响预览。</p>
+    <button id="profile-csv" type="button" class="text-action">下载 CSV</button>
+    <button id="profile-share" type="button" class="primary-action">下载对照页</button>
+  </div>
+</dialog>
+<template id="profile-form">
+  <div class="contour">
+    <div class="contour-stage">
+      <figure><figcaption>原稿</figcaption><canvas role="img"></canvas><div></div></figure>
+      <figure><figcaption>原始缩图</figcaption><canvas role="img"></canvas><div></div></figure>
+      <figure><figcaption></figcaption><canvas role="img"></canvas><div></div></figure>
+    </div>
+    <div class="contour-controls">
+      <label for="profile-level">不透明度 ≥ <strong id="profile-value"></strong></label>
+      <div class="contour-skip">
+        <button type="button" id="profile-prev">上一处变化</button>
+        <button type="button" id="profile-reset">回到 128</button>
+        <button type="button" id="profile-next">下一处变化</button>
+      </div>
+    </div>
+    <div class="contour-track">
+      <div class="contour-labels" aria-hidden="true"><span>原始缩图</span><span id="profile-against"></span></div>
+      <div class="contour-bars">
+        <canvas aria-hidden="true" width="1020" height="96"></canvas>
+        <div class="contour-ruler" aria-hidden="true"><span>1</span><span>64</span><span>128</span><span>192</span><span>255</span></div>
+        <input id="profile-level" type="range" min="1" max="255" value="128" step="1"
+          aria-label="不透明度阈值" aria-describedby="profile-help">
+      </div>
+    </div>
+    <div class="contour-key">
+      <span>笔画和孔洞数与原稿一致</span><span>数量有差异</span>
+    </div>
+    <p id="profile-summary" role="status" aria-atomic="true"></p>
+    <p id="profile-help">拖动标尺或按方向键，观察哪些像素亮起。色带比较数量。实验室在阈值 128 另查位置与细线。</p>
+  </div>
+</template>

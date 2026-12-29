@@ -45,29 +45,71 @@ public final class BrowserRenderer {
     /** Each density uses the actual platform export. Only the chosen alpha values are returned. */
     @JSExport
     public static void proofGlyph(Int8Array master, Int8Array small, Int8Array flags, Int32Array info) {
-        evaluate(new GlyphMaster(master.toJavaArray()), small, flags, info);
+        evaluate(new GlyphMaster(master.toJavaArray()), small, flags, info, true);
     }
 
     /** Share just the 256 px component scan. Each call gets its own area cut-off and projection. */
     @JSExport
     public static GlyphReader reviewGlyph(Int8Array master) {
         GlyphMaster source = new GlyphMaster(master.toJavaArray());
-        return (pixels, flags, info) -> evaluate(source, pixels, flags, info);
+        return (pixels, flags, info) -> evaluate(source, pixels, flags, info, true);
     }
 
-    private static void evaluate(GlyphMaster source, Int8Array small, Int8Array flags, Int32Array info) {
+    @JSExport
+    public static GlyphReader reviewLegacyGlyph(Int8Array master) {
+        GlyphMaster source = new GlyphMaster(master.toJavaArray());
+        return (pixels, flags, info) -> evaluate(source, pixels, flags, info, false);
+    }
+
+    @JSFunctor
+    public interface SavedPair extends JSObject {
+        void read(Int8Array original, Int8Array restored, Int8Array marks, Int32Array counters);
+    }
+
+    /** Measure the archived pair as saved, even if a newer renderer prefers a different cut. */
+    @JSExport
+    public static SavedPair inspectSavedGlyph(Int8Array master) {
+        GlyphMaster source = new GlyphMaster(master.toJavaArray());
+        return (original, restored, flags, info) -> {
+            byte[] a = original.toJavaArray(), b = restored.toJavaArray();
+            GlyphDetail detail = new GlyphDetail(source, (int) Math.sqrt(a.length));
+            int delta = 0;
+            for (int i = 0; i < a.length; i++) delta += Math.abs((a[i] & 255) - (b[i] & 255));
+            GlyphDetail.Reading before = detail.read(a);
+            GlyphDetail.Reading after = delta == 0 ? before : detail.read(b);
+            present(detail.parts, detail.holes, delta, before, after, flags, info);
+        };
+    }
+
+    private static void evaluate(GlyphMaster source, Int8Array small, Int8Array flags, Int32Array info,
+                                 boolean refine) {
         byte[] target = small.toJavaArray();
-        GlyphProof p = new GlyphProof(source, target);
-        int[] values = info.toJavaArray();
-        values[0] = p.parts;
-        values[1] = p.holes;
-        values[2] = p.delta;
-        putReading(p.before, values, 3);
-        putReading(p.after, values, 10);
-        byte[] marks = flags.toJavaArray();
-        System.arraycopy(p.before.flags, 0, marks, 0, target.length);
-        System.arraycopy(p.after.flags, 0, marks, target.length, target.length);
+        GlyphProof p = new GlyphProof(source, target, refine);
+        present(p.parts, p.holes, p.delta, p.before, p.after, flags, info);
         if (p.improved()) System.arraycopy(p.output, 0, target, 0, target.length);
+    }
+
+    private static void present(int parts, int holes, int delta, GlyphDetail.Reading before,
+                                GlyphDetail.Reading after, Int8Array flags, Int32Array info) {
+        int[] values = info.toJavaArray();
+        values[0] = parts;
+        values[1] = holes;
+        values[2] = delta;
+        putReading(before, values, 3);
+        putReading(after, values, 10);
+        byte[] marks = flags.toJavaArray();
+        int size = before.flags.length;
+        System.arraycopy(before.flags, 0, marks, 0, size);
+        System.arraycopy(after.flags, 0, marks, size, size);
+    }
+
+    /** Compare the same component counts over alpha 1..255 for master and density. */
+    @JSExport
+    public static void contourProfile(Int8Array pixels, int targetSide, Int32Array values) {
+        byte[] alpha = pixels.toJavaArray();
+        int width = (int) Math.sqrt(alpha.length);
+        int minimum = width == GlyphDetail.SOURCE ? GlyphMaster.minimum(targetSide) : 1;
+        ContourProfile.measure(alpha, width, minimum, values.toJavaArray());
     }
 
     /** Return the number of representative pixels written into the caller's buffer. */

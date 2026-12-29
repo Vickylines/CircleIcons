@@ -60,7 +60,13 @@ body:has(#project[open]){overflow:hidden}
 #project-id{display:flex;gap:6px 20px;margin-top:6px;color:var(--muted);font-size:13px;flex-wrap:wrap;overflow-wrap:anywhere}
 #project-id code{font:13px/1.55 Consolas,monospace}
 #project-items .name-issue small,#project-id.name-issue{color:var(--warning)}
-.project-sub{margin-top:12px}
+.project-sub{margin-top:12px;flex-wrap:wrap;gap:0 14px}
+.project-sub label{margin-left:auto}
+@media(max-width:420px){
+  .project-sub{gap:0 8px}
+  .project-sub :is(h3,#project-profile,label){font-size:13px}
+  .project-sub label{gap:4px}
+}
 .project-sub h3,.project-info h3{font-size:17px}
 .project-sub label{font-size:14px;gap:8px;cursor:pointer;min-height:44px}
 #project-steps{

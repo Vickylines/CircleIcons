@@ -31,7 +31,9 @@ public final class LabActivity extends Activity {
     private CheckBox fit, correct;
     private LinearLayout densityControls;
     private DensityPicker densities;
-    private Button groupFix;
+    private Button groupFix, contours;
+    private ContourDialog contourDialog;
+    private int restoreThreshold;
     private ImageButton inspect;
     private PixelDialog pixelDialog;
     private Bundle restoreInspection;
@@ -52,7 +54,10 @@ public final class LabActivity extends Activity {
         session = (LabSession) getLastNonConfigurationInstance();
         if (session == null) session = new LabSession(getApplication());
         session.onChange = this::refresh;
-        if (state != null) restoreInspection = state.getBundle("inspection");
+        if (state != null) {
+            restoreInspection = state.getBundle("inspection");
+            restoreThreshold = state.getInt("threshold");
+        }
         page = new LabPage(this, ui, thumbnails.length);
         header(page.tools);
         modes(page.tools);
@@ -107,7 +112,21 @@ public final class LabActivity extends Activity {
             });
             row.addView(option, ui.weighted());
         }
-        ui.add(body, row, page.shallow ? 6 : 10);
+        contours = ui.button(R.string.contour_open, ui.primary, ui.tint);
+        contours.setId(R.id.open_contours);
+        contours.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
+        contours.setOnClickListener(v -> openContours(ContourScale.NORMAL));
+        if (page.shallow) {
+            // Keep the entire density picker next to the group action on
+            // short landscape screens. The tools column has room by the mode switch.
+            LinearLayout tools = ui.horizontal();
+            for (Button button : modes) button.setPadding(ui.dp(5), ui.dp(4), ui.dp(5), ui.dp(4));
+            tools.addView(row, ui.weighted());
+            LinearLayout.LayoutParams end = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
+            end.setMarginStart(ui.dp(6));
+            tools.addView(contours, end);
+            ui.add(body, tools, 6);
+        } else ui.add(body, row, 10);
     }
 
     private CheckBox choice(int id) {
@@ -159,7 +178,15 @@ public final class LabActivity extends Activity {
             session.corrections.current = density;
             refresh();
         });
-        row.addView(page.shallow ? densities : detailTitle, ui.weighted());
+        if (page.shallow) {
+            row.addView(densities, ui.weighted());
+        } else if (page.stackControls || getResources().getConfiguration().fontScale > 1.18f) {
+            ui.add(densityControls, detailTitle, 0);
+            row.addView(contours, ui.weighted());
+        } else {
+            row.addView(detailTitle, ui.weighted());
+            row.addView(contours);
+        }
         groupFix = ui.button(R.string.undo_densities, ui.primary, ui.tint);
         groupFix.setId(R.id.apply_densities);
         groupFix.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
@@ -371,6 +398,8 @@ public final class LabActivity extends Activity {
         int visibility = checking ? View.VISIBLE : View.GONE;
         layerReport.setVisibility(visibility);
         densityControls.setVisibility(visibility);
+        contours.setVisibility(visibility);
+        contours.setEnabled(!session.busy && session.preview != null);
         detailReport.setVisibility(visibility);
         fit.setVisibility(View.GONE);
         correct.setVisibility(View.GONE);
@@ -406,6 +435,11 @@ public final class LabActivity extends Activity {
             name.setText(sample != null ? sample.title : R.string.imported);
             if (checking) {
                 review(result);
+                if (!session.busy && restoreThreshold > 0) {
+                    openContours(restoreThreshold);
+                    restoreThreshold = 0;
+                }
+                if (contourDialog != null) contourDialog.feedback(session.message, session.busy);
                 if (!session.busy && restoreInspection != null) {
                     openPixels(restoreInspection);
                     restoreInspection = null;
@@ -423,6 +457,21 @@ public final class LabActivity extends Activity {
         int status = session.feedback();
         if (status != 0) feedback.setText(status);
         else if (result != null) feedback.setText(getString(R.string.done, result.coverage, getString(result.explanation)));
+    }
+
+    ContourDialog contours() {
+        return contourDialog;
+    }
+
+    private void openContours(int threshold) {
+        IconAsset.Density density = session.corrections.current;
+        NotificationTile tile = session.preview.review.notifications.get(density);
+        contourDialog = new ContourDialog(this, density.side, threshold, () -> save(ExportKind.CONTOURS));
+        contourDialog.setOnDismissListener(dialog -> {
+            if (dialog == contourDialog) contourDialog = null;
+        });
+        contourDialog.show();
+        session.prepareContours(tile, contourDialog::showScale);
     }
 
     PixelDialog inspector() {
@@ -444,9 +493,11 @@ public final class LabActivity extends Activity {
     }
 
     private void save(ExportKind kind) {
+        String filename = kind == ExportKind.CONTOURS
+                ? "circleicons-contour-" + session.corrections.current.side + ".csv" : kind.filename;
         startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType(kind.mime)
-                .putExtra(Intent.EXTRA_TITLE, kind.filename), kind.request);
+                .putExtra(Intent.EXTRA_TITLE, filename), kind.request);
     }
 
     @Override protected void onActivityResult(int request, int code, Intent data) {
@@ -471,6 +522,8 @@ public final class LabActivity extends Activity {
         state.putBoolean("reviewing", session.reviewing);
         state.putBoolean("fit", session.fit);
         session.corrections.save(state);
+        state.putInt("threshold", contourDialog != null && contourDialog.isShowing()
+                ? contourDialog.threshold() : restoreThreshold);
         if (pixelDialog != null && pixelDialog.isShowing()) state.putBundle("inspection", pixelDialog.position());
         else if (restoreInspection != null) state.putBundle("inspection", restoreInspection);
         state.putParcelable("input", session.input);
@@ -484,6 +537,7 @@ public final class LabActivity extends Activity {
 
     @Override protected void onDestroy() {
         session.onChange = null;
+        if (contourDialog != null) contourDialog.dismiss();
         if (pixelDialog != null) pixelDialog.dismiss();
         if (!isChangingConfigurations()) session.close();
         super.onDestroy();

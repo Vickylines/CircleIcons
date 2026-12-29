@@ -157,6 +157,7 @@ const ProjectView = (() => {
       summary();
     };
     review.onclick=openReview;
+    byId('project-profile').onclick=()=>ContourView.open(row,size,release);
     byId('project-zoom').onclick=()=>PixelInspector.open(ProjectPack.tile(row,size),use);
     save.onclick=download;
     byId('project-close').onclick=()=>dialog.close();

@@ -1,0 +1,20 @@
+{
+  "engine": "firefox",
+  "version": "155.0",
+  "lab": "b145f483086a98c4def8c553136ec20933884e605013341434a046177ab9b34d",
+  "inputAndCounts": "350f8e202324a7f3a9ee560d232f5c45707708ef2cf668a232123a8ebb70ce7a",
+  "comparisons": 30,
+  "planes": 90,
+  "thresholds": 255,
+  "warmups": 3,
+  "timesMs": [
+    114,
+    113,
+    113,
+    113,
+    111,
+    111,
+    111
+  ],
+  "medianMs": 113
+}

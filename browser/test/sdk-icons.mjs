@@ -5,13 +5,13 @@ import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { chromium, webkit } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 
 const [lab, output, engine = 'chromium'] = process.argv.slice(2);
 const platform = join(process.env.ANDROID_HOME, 'platforms', 'android-36');
 const vectors=process.argv.includes('--vectors');
 const hash = buffer => createHash('sha256').update(buffer).digest('hex');
-const program = {chromium,webkit}[engine];
+const program = {chromium,firefox,webkit}[engine];
 const options = engine === 'chromium' && process.env.CHROME_CHANNEL ? {channel:process.env.CHROME_CHANNEL} : {};
 const browser = await program.launch(options);
 

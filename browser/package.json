@@ -6,6 +6,7 @@
     "test": "node test/kernel.mjs && node test/proof.mjs && node --test test/review-model.mjs",
     "test:lab": "node test/lab.mjs",
     "test:batch": "node test/batch.mjs",
+    "test:profile": "node test/profile.mjs",
     "benchmark": "node test/benchmark.mjs"
   },
   "devDependencies": {

@@ -40,6 +40,8 @@ jobs:
           ./gradlew -p browser generateJavaScript testClasses --no-daemon
           node browser/test/kernel.mjs
           node browser/test/proof.mjs
+          java -cp browser/build/classes/java/test:browser/build/classes/java/main com.yusd.circleicons.ContourStudy > /tmp/contour-study.csv
+          diff -u docs/lab/contour-study.csv /tmp/contour-study.csv
           node --test browser/test/review-model.mjs
       - name: Collect inspection APKs
         run: |

@@ -46,7 +46,7 @@ Android 的[自适应图标设计指南](https://developer.android.com/develop/u
 
 `Silhouette.simple` 在八邻域中检查前景是否连成一段，`GlyphDetail.covered` 检查附近的细线。每一轮完成后再与原稿匹配，逐项核对丢失的笔画、闭合的孔洞、新增笔画、新增孔洞和细线缺口。五项都维持或改善才采用该轮结果。
 
-[Android SDK 图标对照](SDK-ICONS.md)记录 288 枚矢量图与 172 枚多密度 PNG 的实测结果，分别列出修正范围、轮廓变化和透明度误差。
+[Android SDK 图标对照](SDK-ICONS.md)记录 1.3 与 1.4 的修正范围、轮廓变化和透明度误差。1.7 对仍有差异的缩图增加局部修正。[轮廓变化](CONTOURS.md)介绍窄缝处理、跨阈值扫描与三种浏览器的复现方法。
 
 ### 为什么要检查五个尺寸
 

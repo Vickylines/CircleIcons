@@ -4,7 +4,8 @@ package com.yusd.circleicons;
 enum ExportKind {
     LAUNCHER(2, "launcher.png", "image/png"),
     NOTIFICATION(3, "notification.png", "image/png"),
-    ANDROID(4, "android.zip", "application/zip");
+    ANDROID(4, "android.zip", "application/zip"),
+    CONTOURS(5, "contours.csv", "text/csv");
 
     final int request;
     final String filename, mime;

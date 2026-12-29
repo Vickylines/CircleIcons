@@ -65,6 +65,7 @@ if args.with_lab:
     (output / f'lab-density-api{api}.csv').write_bytes(read_file('notification-check.csv'))
     for name in ('all-densities', 'orbit-xxxhdpi', 'rotated', 'proof-orbit', 'proof-ticket', 'chosen-glyph', 'chosen-launcher',
                  'compact-en-0', 'compact-en-1', 'compact-zh-0', 'compact-zh-1',
+                 'contours-24', 'contours-rotated', 'contours-en', 'contours-zh',
                  'pixels-24', 'pixels-96', 'pixels-mask', 'pixels-rotated', 'pixels-en', 'pixels-zh', 'pixel-edits',
                  'zoom-en', 'zoom-zh', 'zoom-en-free', 'zoom-zh-free',
                  'paper-zh', 'proof-orbit-zh', 'proof-ticket-zh',

@@ -10,11 +10,16 @@ final class NotificationTile {
     final Bitmap original;
     final Bitmap suggested;
     final Bitmap marked;
+    // Only the session worker creates and caches a profile, on first use.
+    private ContourScale scale;
+    private final byte[] source, small;
 
     NotificationTile(Bitmap glyph, GlyphMaster master, Density density) {
         int side = density.side;
         original = Bitmap.createScaledBitmap(glyph, side, side, true);
-        proof = new GlyphProof(master, IconReview.alpha(original));
+        source = master.alpha;
+        small = IconReview.alpha(original);
+        proof = new GlyphProof(master, small);
         suggested = proof.improved() ? white(proof.output, side) : original;
         if (proof.before.intact()) {
             marked = original;
@@ -26,6 +31,11 @@ final class NotificationTile {
                         (flag & GlyphDetail.EXTRA) == 0 ? 0xffffb14e : 0xffe87841);
             }
         }
+    }
+
+    ContourScale contours() {
+        if (scale == null) scale = new ContourScale(source, small, proof.improved() ? proof.output : small);
+        return scale;
     }
 
     private static Bitmap white(byte[] alpha, int side) {

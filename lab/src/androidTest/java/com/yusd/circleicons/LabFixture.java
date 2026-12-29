@@ -131,14 +131,19 @@ public abstract class LabFixture {
         IntentFilter filter = new IntentFilter(action);
         filter.addCategory(Intent.CATEGORY_OPENABLE);
         try {
-            filter.addDataType(button == R.id.save_pack ? "application/zip" : "image/*");
+            filter.addDataType(button == R.id.contour_save ? "text/csv"
+                    : button == R.id.save_pack ? "application/zip" : "image/*");
         } catch (IntentFilter.MalformedMimeTypeException error) {
             throw new AssertionError(error);
         }
         Instrumentation.ActivityMonitor monitor = driver.addMonitor(filter,
                 new Instrumentation.ActivityResult(resultCode, data), true);
         try {
-            driver.runOnMainSync(() -> activity.findViewById(button).performClick());
+            driver.runOnMainSync(() -> {
+                View control = button == R.id.contour_save ? activity.contours().findViewById(button)
+                        : activity.findViewById(button);
+                assertTrue(control.performClick());
+            });
             driver.waitForIdleSync();
             assertEquals(action, 1, monitor.getHits());
         } finally {

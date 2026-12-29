@@ -8,6 +8,9 @@ import android.os.Handler;
 import android.os.Looper;
 import com.yusd.circleicons.lab.R;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.function.Consumer;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -97,11 +100,41 @@ final class LabSession {
         update(kind == ExportKind.ANDROID ? R.string.pack_saved : R.string.saved, false);
     }
 
+    void prepareContours(NotificationTile tile, Consumer<ContourScale> callback) {
+        worker.execute(() -> {
+            ContourScale scale = tile.contours();
+            main.post(() -> callback.accept(scale));
+        });
+    }
+
+    private void exportContours(Uri uri) {
+        NotificationTile tile = preview.review.notifications.get(corrections.current);
+        int side = corrections.current.side;
+        String column = app.getString(tile.proof.improved() ? R.string.contour_fixed : R.string.contour_retained);
+        String header = app.getString(R.string.contour_columns, side, column);
+        update(R.string.saving, true);
+        worker.execute(() -> {
+            String csv = tile.contours().csv(header);
+            try (OutputStream out = app.getContentResolver().openOutputStream(uri, "wt")) {
+                if (out == null) throw new IOException("CSV export failed");
+                out.write(csv.getBytes(StandardCharsets.UTF_8));
+            } catch (IOException | SecurityException | IllegalArgumentException error) {
+                main.post(() -> update(R.string.bad_output, false));
+                return;
+            }
+            main.post(() -> update(R.string.contour_saved, false));
+        });
+    }
+
     void export(Uri document, ExportKind kind) {
         if (preview == null) {
             // The system can recreate this process while the document picker is open.
             pendingOutput = document;
             pendingKind = kind;
+            return;
+        }
+        if (kind == ExportKind.CONTOURS) {
+            exportContours(document);
             return;
         }
         IconPreview result = preview;

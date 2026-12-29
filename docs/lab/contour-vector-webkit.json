@@ -1,0 +1,118 @@
+{
+  "improved": [
+    {
+      "name": "ic_satellite_alt_24px.xml",
+      "dp": 24,
+      "size": 24,
+      "issues": [
+        4,
+        0
+      ],
+      "thin": [
+        0,
+        0
+      ],
+      "edits": [
+        1,
+        5
+      ],
+      "shift": [
+        38,
+        505
+      ],
+      "errors": [
+        4,
+        8
+      ],
+      "abs": [
+        10053,
+        9854
+      ]
+    },
+    {
+      "name": "ic_test_icon_badge_experiment.xml",
+      "dp": 24,
+      "size": 24,
+      "issues": [
+        2,
+        0
+      ],
+      "thin": [
+        0,
+        0
+      ],
+      "edits": [
+        4,
+        6
+      ],
+      "shift": [
+        576,
+        840
+      ],
+      "errors": [
+        8,
+        10
+      ],
+      "abs": [
+        5672,
+        5636
+      ]
+    }
+  ],
+  "input": "vector",
+  "platform": 36,
+  "revision": "2",
+  "engine": "webkit",
+  "browser": "26.6",
+  "assets": "3388922ba8871f477a9c24991bdb96f2271970602887b47f493a7dc971782773",
+  "labs": [
+    "66f70e6c5cae3073006618197bc950e31370114c38e35631d46c2fc6f2aef27d",
+    "b145f483086a98c4def8c553136ec20933884e605013341434a046177ab9b34d"
+  ],
+  "rasterInputs": "75be32c74299df3ea95aaefcac0b0a4c63b47e9f8af02aa8794b0515e67a30c6",
+  "rasterOutputs": [
+    "ecc9cd429dc7963600c135bbf88a733bd8c84bc2dc59cf5fb047d7cc55d0abb6",
+    "0724e3dac1037ebb5c96eebe6a690240b5e3baed8c94991a5533cb2b31611df1"
+  ],
+  "results": [
+    {
+      "dp": 24,
+      "icons": 288,
+      "tiles": 1440,
+      "touched": [
+        166,
+        172
+      ],
+      "shift": [
+        17556,
+        18287
+      ],
+      "issues": [
+        139,
+        6,
+        0
+      ],
+      "thin": [
+        23,
+        0,
+        0
+      ],
+      "errors": [
+        11034,
+        11152,
+        11158
+      ],
+      "abs": [
+        9470451,
+        9467707,
+        9467472
+      ],
+      "fewerEdits": 0,
+      "smallerShift": 0,
+      "closerMask": 0,
+      "furtherMask": 2,
+      "closerAlpha": 2,
+      "furtherAlpha": 0
+    }
+  ]
+}

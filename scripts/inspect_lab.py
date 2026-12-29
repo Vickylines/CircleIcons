@@ -7,6 +7,7 @@ import tempfile
 from check_batch import check
 from check_pack import ROOT, run_device, verify
 from check_project import verify_project
+from diamond_example import check as check_diamond
 
 
 def main():
@@ -17,11 +18,12 @@ def main():
     args = parser.parse_args()
     page = args.html.resolve()
     output = page.parent / "browser"
-    for suite in ("lab", "batch", "project", "review", "workspace"):
+    for suite in ("lab", "batch", "project", "review", "workspace", "profile"):
         subprocess.run(["node", f"browser/test/{suite}.mjs", str(page), str(output),
                         "both" if args.both else "chromium"], check=True, cwd=ROOT)
 
     for engine in ("chromium", "webkit") if args.both else ("chromium",):
+        check_diamond(output, engine)
         for name in ("circleicons-custom-android", "manual"):
             fixture = output / f"{engine}-{name}.zip"
             verify(fixture)

@@ -236,7 +236,11 @@ async function practice(context,engine) {
   await snap('entry');
   const saved=read(await work('opened'));
   const expected=read(await readFile(new URL('../../docs/lab/boat-ticket.circleicons',import.meta.url)));
-  assert.deepEqual(saved,expected);
+  const assumed = saved.icons.map(({alternatives,...icon})=>{
+    assert.deepEqual(Object.keys(alternatives),['24','36','48','72','96']);
+    return icon;
+  });
+  assert.deepEqual({...saved,icons:assumed},expected);
   await click('#retouch');
   await click('#locate-edits');
   await click('#revert-cell');
@@ -306,7 +310,13 @@ async function keep(context,engine,{complete,replies}) {
   await click('#review-close');
   await click('#project-close');
   const broken=JSON.parse(gunzipSync(complete));
-  broken.project.icons.at(-1).tiles[96]='';
+  assert.equal(broken.format,'circleicons.workspace/2');
+  const last=broken.project.icons.at(-1);
+  const expected=last.alternatives[96];
+  delete last.alternatives[96];
+  await open(gzipSync(JSON.stringify(broken)),'打开工程失败');
+  last.alternatives[96]=expected;
+  last.tiles[96]='';
   await open(gzipSync(JSON.stringify(broken)),'打开工程失败');
   assert.match(await q('#batch-message').innerText(),/原列表保留/);
   await open(complete.subarray(0,-5),'打开工程失败');

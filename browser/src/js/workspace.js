@@ -6,9 +6,14 @@ const Workspace = (() => {
   function record({item,name,initial}) {
     const {key,label,dimensions,current,repairs,manual,master}=item;
     const icon={key,name,initial,scale:current.scale,mask:current.mask,
-      repairs:[...repairs],master:encode(master),tiles:{}};
-    for (const {size} of Proof.steps)
-      icon.tiles[size]=encode(Proof.alpha(Proof.density(item,size).before.image));
+      repairs:[...repairs],master:encode(master),tiles:{},alternatives:{}};
+    for (const {size} of Proof.steps) {
+      const proof=Proof.density(item,size);
+      icon.tiles[size]=encode(Proof.alpha(proof.before.image));
+      // A null entry is an explicit unchanged tile. The set of selected
+      // densities is separate from the inspector's available alternatives.
+      icon.alternatives[size]=proof.delta ? encode(Proof.alpha(proof.after.image)) : null;
+    }
     if (manual) icon.manual=encode(Proof.alpha(manual.image));
     if (key==='custom') {
       const source=item.source;
@@ -43,7 +48,7 @@ const Workspace = (() => {
     return loadPreset(icon.key);
   }
 
-  async function restore(icon,entry) {
+  async function restore(icon,entry,legacy) {
     const {name,initial,scale,mask,repairs,manual}=icon;
     if (typeof name!=='string' || typeof initial!=='string' ||
         !Number.isInteger(scale) || scale<60 || scale>110 || !['round','launcher'].includes(mask) ||
@@ -51,7 +56,11 @@ const Workspace = (() => {
       throw Error('请检查工程中的资源名、尺寸和蒙版。');
     const master=decode(icon.master,256*256);
     const tiles=Proof.steps.map(({size})=>decode(icon.tiles[size],size*size));
-    const item=entry(await artwork(icon),{master,tiles});
+    const alternatives=legacy ? null : Proof.steps.map(({size},index)=>{
+      const encoded=icon.alternatives?.[size];
+      return encoded===null ? tiles[index] : decode(encoded,size*size);
+    });
+    const item=entry(await artwork(icon),{master,tiles,alternatives});
     ProjectPack.restore(item,name,initial);
     Proof.evaluate(item,scale,mask);
     item.repairs=new Set(repairs);
@@ -60,11 +69,12 @@ const Workspace = (() => {
   }
 
   async function open(file,limit,entry,progress) {
-    const {icons,selected,review}=await WorkspaceFile.unpack(file,limit);
+    const {project,legacy}=await WorkspaceFile.unpack(file,limit);
+    const {icons,selected,review}=project;
     const items=[];
     for (const [index,icon] of icons.entries()) {
       if (!await progress(index,icons.length)) return;
-      items.push(await restore(icon,entry));
+      items.push(await restore(icon,entry,legacy));
     }
     let ledger;
     if (review) {

@@ -1,0 +1,360 @@
+{
+  "improved": [
+    {
+      "name": "ic_media_ff.png",
+      "dp": 32,
+      "size": 48,
+      "issues": [
+        29,
+        27
+      ],
+      "thin": [
+        0,
+        0
+      ],
+      "edits": [
+        41,
+        39
+      ],
+      "shift": [
+        368,
+        334
+      ],
+      "errors": [
+        132,
+        130
+      ],
+      "abs": [
+        2352,
+        2318
+      ]
+    },
+    {
+      "name": "ic_media_ff.png",
+      "dp": 32,
+      "size": 64,
+      "issues": [
+        63,
+        62
+      ],
+      "thin": [
+        53,
+        53
+      ],
+      "edits": [
+        59,
+        58
+      ],
+      "shift": [
+        253,
+        236
+      ],
+      "errors": [
+        170,
+        169
+      ],
+      "abs": [
+        3893,
+        3876
+      ]
+    },
+    {
+      "name": "ic_media_next.png",
+      "dp": 32,
+      "size": 64,
+      "issues": [
+        36,
+        35
+      ],
+      "thin": [
+        37,
+        37
+      ],
+      "edits": [
+        81,
+        80
+      ],
+      "shift": [
+        467,
+        450
+      ],
+      "errors": [
+        85,
+        86
+      ],
+      "abs": [
+        3841,
+        3832
+      ]
+    },
+    {
+      "name": "ic_media_play.png",
+      "dp": 32,
+      "size": 48,
+      "issues": [
+        33,
+        31
+      ],
+      "thin": [
+        0,
+        0
+      ],
+      "edits": [
+        46,
+        44
+      ],
+      "shift": [
+        441,
+        407
+      ],
+      "errors": [
+        108,
+        106
+      ],
+      "abs": [
+        1948,
+        1914
+      ]
+    },
+    {
+      "name": "ic_media_previous.png",
+      "dp": 32,
+      "size": 64,
+      "issues": [
+        36,
+        34
+      ],
+      "thin": [
+        34,
+        34
+      ],
+      "edits": [
+        83,
+        81
+      ],
+      "shift": [
+        501,
+        467
+      ],
+      "errors": [
+        81,
+        83
+      ],
+      "abs": [
+        3861,
+        3839
+      ]
+    },
+    {
+      "name": "ic_media_rew.png",
+      "dp": 32,
+      "size": 48,
+      "issues": [
+        30,
+        24
+      ],
+      "thin": [
+        0,
+        0
+      ],
+      "edits": [
+        39,
+        33
+      ],
+      "shift": [
+        382,
+        280
+      ],
+      "errors": [
+        128,
+        122
+      ],
+      "abs": [
+        2346,
+        2244
+      ]
+    },
+    {
+      "name": "ic_menu_copy_holo_dark.png",
+      "dp": 32,
+      "size": 32,
+      "issues": [
+        2,
+        0
+      ],
+      "thin": [
+        0,
+        0
+      ],
+      "edits": [
+        16,
+        14
+      ],
+      "shift": [
+        1124,
+        987
+      ],
+      "errors": [
+        38,
+        38
+      ],
+      "abs": [
+        9835,
+        9838
+      ]
+    },
+    {
+      "name": "ic_menu_copy_holo_light.png",
+      "dp": 32,
+      "size": 32,
+      "issues": [
+        2,
+        1
+      ],
+      "thin": [
+        0,
+        0
+      ],
+      "edits": [
+        15,
+        14
+      ],
+      "shift": [
+        1314,
+        1228
+      ],
+      "errors": [
+        37,
+        36
+      ],
+      "abs": [
+        7561,
+        7475
+      ]
+    },
+    {
+      "name": "ic_menu_paste_holo_dark.png",
+      "dp": 32,
+      "size": 32,
+      "issues": [
+        4,
+        1
+      ],
+      "thin": [
+        0,
+        0
+      ],
+      "edits": [
+        28,
+        25
+      ],
+      "shift": [
+        2524,
+        2255
+      ],
+      "errors": [
+        54,
+        51
+      ],
+      "abs": [
+        12153,
+        11884
+      ]
+    }
+  ],
+  "input": "png",
+  "platform": 36,
+  "revision": "2",
+  "engine": "chromium",
+  "browser": "159.0.8154.113",
+  "assets": "2d6c91b946283db727f70132f7263f4f98d04e4661d6614e85597ef985992c0f",
+  "labs": [
+    "66f70e6c5cae3073006618197bc950e31370114c38e35631d46c2fc6f2aef27d",
+    "b145f483086a98c4def8c553136ec20933884e605013341434a046177ab9b34d"
+  ],
+  "rasterInputs": "e78a2e1da56cd50396b83e2d71c279e9adbc810ab8b01b31e5b210ec0fb72c81",
+  "rasterOutputs": [
+    "7134601636cc3ba639216bf7ac5a77252cd8cd37926f808c35e208e336d577c0",
+    "5fe5a8d0b52df8010525adefa713c5bcbff563cde1c464c4ba808847566c495d"
+  ],
+  "results": [
+    {
+      "dp": 24,
+      "icons": 46,
+      "tiles": 138,
+      "touched": [
+        128,
+        128
+      ],
+      "shift": [
+        5030,
+        5030
+      ],
+      "issues": [
+        51,
+        2,
+        2
+      ],
+      "thin": [
+        67,
+        0,
+        0
+      ],
+      "errors": [
+        1467,
+        1447,
+        1447
+      ],
+      "abs": [
+        445061,
+        446153,
+        446153
+      ],
+      "fewerEdits": 0,
+      "smallerShift": 0,
+      "closerMask": 0,
+      "furtherMask": 0,
+      "closerAlpha": 0,
+      "furtherAlpha": 0
+    },
+    {
+      "dp": 32,
+      "icons": 126,
+      "tiles": 378,
+      "touched": [
+        2659,
+        2639
+      ],
+      "shift": [
+        52403,
+        51673
+      ],
+      "issues": [
+        1261,
+        601,
+        581
+      ],
+      "thin": [
+        3819,
+        468,
+        468
+      ],
+      "errors": [
+        13698,
+        13079,
+        13067
+      ],
+      "abs": [
+        1950943,
+        1977332,
+        1976762
+      ],
+      "fewerEdits": 9,
+      "smallerShift": 9,
+      "closerMask": 6,
+      "furtherMask": 2,
+      "closerAlpha": 8,
+      "furtherAlpha": 1
+    }
+  ]
+}

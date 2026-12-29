@@ -45,7 +45,7 @@ def main():
     data = {name: {role: inline(f"{name}-{role}.png") for role in ROLES} for name in SAMPLES}
     html = (ROOT / "lab/preview.html").read_text(encoding="utf-8")
     folder = ROOT / "browser/src/js"
-    for section in ("batch", "project", "ballot", "review"):
+    for section in ("batch", "project", "ballot", "review", "profile"):
         template = (folder / (section + ".html")).read_text(encoding="utf-8")
         html = html.replace("<!-- " + section.upper() + " -->", template)
     files = {"KERNEL": args.kernel, "LAB_CSS": folder / "lab.css",
@@ -56,6 +56,8 @@ def main():
              "BALLOT_JS": folder / "ballot.js", "BALLOT_CSS": folder / "ballot.css",
              "REVIEW_CSS": folder / "review.css", "REVIEW_VIEW": folder / "review.js",
              "REVIEW_MODEL": folder / "review-model.js", "REVIEW_SHEET": folder / "review-sheet.js",
+             "PROFILE_CSS": folder / "profile.css", "PROFILE_PLAYER": folder / "profile-player.js",
+             "PROFILE_JS": folder / "profile.js",
              "PROJECT_CSS": folder / "project.css", "PROJECT_JS": folder / "project.js",
              "PROJECT_PACK": folder / "project-pack.js", "PROJECT_SHEET": folder / "project-sheet.js",
              "WORKSPACE_FILE": folder / "workspace-file.js", "WORKSPACE": folder / "workspace.js",

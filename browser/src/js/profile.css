@@ -1,0 +1,101 @@
+.contour-page{margin:0;font:16px/1.65 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#132e2b;background:#f7f8f5;--green:#105f51;--muted:#526863;--rule:#d9e0da;--mint:#e2f2e9;--paper:white}
+.contour-page main{width:min(750px,92%);margin:max(16px,6vh) auto}
+.contour-page h1{font-size:27px;margin:0 0 16px;display:flex;align-items:baseline;gap:12px}
+.contour-page h1 span{font-size:18px;color:var(--muted);font-weight:500}
+.contour-page *{box-sizing:border-box}
+.contour-page button{border:0;background:none;font:inherit;color:inherit;cursor:pointer}
+@media(prefers-color-scheme:dark){
+  .contour-page{color:#ecf3f0;background:#111b17;--muted:#afc6bc;--paper:#20312b;--rule:#394b41;--mint:#2d4c41;--green:#a7e2c9}
+}
+#profile{
+  --inset:24px;
+  width:min(798px,95vw);
+  max-width:none;
+  max-height:95dvh;
+  border:1px solid var(--rule);
+  border-radius:22px;
+  padding:0 var(--inset);
+  color:inherit;
+  background:var(--paper);
+  overscroll-behavior:contain;
+  scroll-padding:12px;
+  color-scheme:light dark
+}
+#profile::backdrop{background:#0f181c99;backdrop-filter:blur(5px)}
+.contour-head,.contour-pick,.contour-end{display:flex;align-items:center;gap:16px}
+.contour-head{padding:14px 0 10px;border-bottom:1px solid var(--rule)}
+#profile-title{font-size:23px;letter-spacing:-.03em;outline:none}
+#profile-close{margin-left:auto}
+#profile-sample[aria-pressed=true]{background:var(--green);color:var(--on-green)}
+.contour-pick{min-height:60px;padding:8px 0;justify-content:space-between}
+#profile-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#profile-size{font:inherit;flex-shrink:0;color:inherit;background-color:var(--paper);border:1px solid var(--rule);border-radius:9px;padding:5px;min-height:42px}
+.contour-end{padding:12px 0 16px;margin-top:16px;border-top:1px solid var(--rule);font-size:13px;color:var(--muted)}
+.contour-end p{flex:1}
+.contour-end button{flex-shrink:0}
+.contour{font-variant-numeric:tabular-nums;font-size:14px}
+.contour p{margin:0}
+.contour-stage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#1c2a30;border-radius:16px;color:#f7fff9;padding:16px 0}
+.contour-stage figure{display:grid;justify-items:center;gap:6px;align-content:start;margin:0;min-width:0}
+.contour-stage figure+figure{border-left:1px solid #445255}
+.contour-stage canvas{image-rendering:pixelated;width:min(87%,175px,23vh);height:auto;aspect-ratio:1}
+.contour-stage figcaption{font-weight:600}
+.contour-stage figure div{display:flex;flex-wrap:wrap;justify-content:center;gap:0 .7em;text-align:center;font-size:14px;color:#b5ecd6;padding:0 3px;overflow-wrap:anywhere}
+.contour-controls,.contour-skip,.contour-key{display:flex;align-items:center;gap:8px}
+.contour-controls{justify-content:space-between;margin-top:14px;flex-wrap:wrap}
+.contour-controls label{font-size:16px;font-weight:600;cursor:pointer}
+#profile-value{font-size:26px;line-height:1.4;color:var(--green);letter-spacing:-.03em}
+.contour .contour-skip button{min-height:42px;border-radius:9px;font-weight:600;padding:5px 10px;color:var(--green);font-size:14px}
+.contour .contour-skip button:not([aria-disabled=true]):hover,#profile-reset{background:var(--mint)}
+.contour .contour-skip [aria-disabled=true]{cursor:default;opacity:.53}
+.contour-track{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;margin:12px 0 4px;padding-right:14px}
+.contour-labels{font-weight:600;line-height:24px;display:grid;grid-template-rows:24px 24px;gap:5px}
+.contour-bars{position:relative}
+.contour-bars canvas{display:block;width:100%;height:53px;image-rendering:pixelated;border-radius:4px}
+.contour-ruler{position:relative;margin:7px 0 0;height:21px;color:var(--muted);font-size:12px}
+.contour-ruler span{position:absolute;transform:translateX(-50%);left:50%}
+.contour-ruler span:first-child{left:0}
+.contour-ruler span:nth-child(2){left:24.8%}
+.contour-ruler span:nth-child(4){left:75.2%}
+.contour-ruler span:last-child{left:100%}
+#profile-level{position:absolute;left:-11px;top:-4px;appearance:none;width:calc(100% + 22px);height:61px;margin:0;padding:0;background:transparent;cursor:ew-resize;touch-action:pan-y}
+#profile-level::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:61px;border:none;background:linear-gradient(90deg,transparent 8px,#fff 8px 10px,#14292d 10px 13px,#fff 13px 15px,transparent 15px)}
+#profile-level::-moz-range-thumb{width:22px;height:61px;border:none;background:linear-gradient(90deg,transparent 8px,#fff 8px 10px,#14292d 10px 13px,#fff 13px 15px,transparent 15px)}
+.contour-bars::after{content:"";position:absolute;pointer-events:none;left:var(--cursor,50%);top:-5px;width:12px;height:12px;border:2px solid white;background:#14292d;box-shadow:0 1px 4px #101f2050;border-radius:50%;transform:translateX(-50%)}
+.contour button:focus-visible,#profile-level:focus-visible,#profile-size:focus-visible{outline:3px solid #d58a28;outline-offset:3px}
+.contour-key{gap:18px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.contour-key span{display:flex;gap:6px;align-items:center}
+.contour-key span::before{content:"";width:18px;height:11px;border-radius:2px;background:#187165}
+.contour-key span+span::before{background:repeating-linear-gradient(135deg,#8a4718 0 1px,#f3c58d 1px 5px)}
+#profile-summary{margin-top:9px;font-size:15px;font-weight:600}
+#profile-help{color:var(--muted);font-size:13px;margin-top:3px}
+@media(max-width:630px){
+  #profile{--inset:15px}
+  .contour-end{flex-wrap:wrap;gap:6px 18px;justify-content:flex-end;margin-top:10px;padding:8px 0}
+  .contour-end p{flex-basis:100%}
+  .contour-head{gap:12px;padding:9px 0}
+  .contour-pick{min-height:48px;font-size:14px;gap:8px;padding:5px 0}
+  #profile-title{font-size:20px}
+  #profile-sample{padding:5px 10px}
+  .contour-stage{padding:10px 0}
+  .contour-stage figure{gap:4px}
+  .contour-stage figure div{font-size:12px}
+  .contour-controls{margin-top:6px;gap:0;flex-direction:column}
+  .contour-skip{justify-content:space-between;width:100%;gap:3px}
+  .contour .contour-skip button{padding:4px 6px;font-size:13px}
+  .contour-key{gap:6px 12px;font-size:12px}
+  .contour-track{font-size:12px}
+  #profile-summary{font-size:14px;margin-top:6px}
+  #profile-help,.contour-end p{font-size:12px}
+}
+@media(max-width:400px){
+  #profile{--inset:10px}
+  .contour-stage figcaption{font-size:13px}
+  .contour-head{gap:9px}
+  .contour-stage figure div{gap:0 .42em}
+  #profile-name{font-size:13px}
+  .contour-key span::before{width:12px}
+}
+@media(forced-colors:active){
+  .contour-bars,.contour-key span::before{forced-color-adjust:none}
+}

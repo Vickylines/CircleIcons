@@ -1,0 +1,89 @@
+{
+  "improved": [
+    {
+      "name": "ic_test_icon_badge_experiment.xml",
+      "dp": 24,
+      "size": 24,
+      "issues": [
+        1,
+        0
+      ],
+      "thin": [
+        0,
+        0
+      ],
+      "edits": [
+        8,
+        14
+      ],
+      "shift": [
+        468,
+        489
+      ],
+      "errors": [
+        16,
+        6
+      ],
+      "abs": [
+        2981,
+        2708
+      ]
+    }
+  ],
+  "input": "vector",
+  "platform": 36,
+  "revision": "2",
+  "engine": "chromium",
+  "browser": "159.0.8154.113",
+  "assets": "3388922ba8871f477a9c24991bdb96f2271970602887b47f493a7dc971782773",
+  "labs": [
+    "66f70e6c5cae3073006618197bc950e31370114c38e35631d46c2fc6f2aef27d",
+    "b145f483086a98c4def8c553136ec20933884e605013341434a046177ab9b34d"
+  ],
+  "rasterInputs": "f64558c1d4a263204ae5a4e0b0dddda3d84d73bfd35d6e407d80ddced30069ab",
+  "rasterOutputs": [
+    "3aa46e52bfd4c655d635810c99b73c18d88305adbefa6aff4b6e6a53f66f47fe",
+    "1783dfd35a4ef489ed9db7f0da1bfdec45d8209f3cc0626ea4caca39d0e5de7c"
+  ],
+  "results": [
+    {
+      "dp": 24,
+      "icons": 288,
+      "tiles": 1440,
+      "touched": [
+        179,
+        185
+      ],
+      "shift": [
+        7579,
+        7600
+      ],
+      "issues": [
+        132,
+        1,
+        0
+      ],
+      "thin": [
+        49,
+        0,
+        0
+      ],
+      "errors": [
+        11235,
+        11344,
+        11334
+      ],
+      "abs": [
+        9809405,
+        9813728,
+        9813455
+      ],
+      "fewerEdits": 0,
+      "smallerShift": 0,
+      "closerMask": 1,
+      "furtherMask": 0,
+      "closerAlpha": 1,
+      "furtherAlpha": 0
+    }
+  ]
+}

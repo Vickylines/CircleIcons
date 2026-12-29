@@ -20,7 +20,17 @@ In Chrome 159, a single pixel joins the moon to the ring in the 96 px image. Cha
 
 Choose **逐格看改动** to step through edits, starting with the largest change in opacity. Switch back to return to the same highlighted region. The [Android inspector](docs/lab/pixel-edits.png) keeps both positions when you rotate the phone.
 
-In an [Android SDK comparison](docs/SDK-ICONS.md), Chrome 159 generated 1,440 thumbnails from 288 vector icons. Versions 1.3 and 1.4 both fixed 131 of the 132 contour mismatches. Version 1.4 changed 179 pixels across the set, down from 10,423. The original thumbnails remain the default.
+## When do two strokes separate?
+
+Open **轮廓变化** (Contours) and choose **菱窗示例**. Select **上一处变化** to move to 115. The two diamonds touch, leaving 14 small holes. Select **下一处变化** to move to 116. A continuous channel separates them again.
+
+[Download the interactive diamond and its 255 CSV rows](docs/lab/Diamond.zip?raw=true)
+
+![The two bands compare counts with the original at 255 alpha thresholds](docs/lab/contours.png)
+
+Return to your own icon to try the five sizes. Download a standalone comparison page with just the three alpha masks and their counts. In the [Android lab](docs/lab/contours-android.png) you can rotate the phone and export all 255 rows to CSV. Moving the slider leaves the resource pack intact.
+
+[Tests on Android SDK vectors](docs/CONTOURS.md) covered 4,325 thumbnails across Chrome, Firefox and WebKit. Raw thumbnails had 407 contour discrepancies. Nine remained after the previous pass, and 1.7 resolved all nine. The table reports separate results for PNGs and the difference from independently rendered pixels.
 
 ## Try a blind comparison
 

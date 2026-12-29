@@ -11,10 +11,12 @@ final class GlyphDetail {
 
     static final class Reading {
         final byte[] flags;
+        final int[] matches;
         final int parts, holes;
         int lost, closed, extraParts, extraHoles, thin;
 
-        Reading(Silhouette sample) {
+        Reading(Silhouette sample, int regions) {
+            matches = new int[regions];
             flags = new byte[sample.labels.length];
             parts = sample.parts;
             holes = sample.holes;
@@ -26,6 +28,12 @@ final class GlyphDetail {
 
         boolean intact() {
             return unmatched() == 0 && thin == 0;
+        }
+
+        boolean keepsMatches(Reading previous) {
+            for (int i = 1; i < matches.length; i++)
+                if (previous.matches[i] != 0 && matches[i] == 0) return false;
+            return true;
         }
 
         boolean preserves(Reading original) {
@@ -105,8 +113,8 @@ final class GlyphDetail {
 
     Reading read(byte[] alpha) {
         Silhouette target = new Silhouette(alpha, side, 1);
-        Reading result = new Reading(target);
-        int[] best = new int[ink.length];
+        Reading result = new Reading(target, ink.length);
+        int[] best = result.matches;
         int[] owner = new int[target.count() + 1];
         int[] strength = new int[owner.length];
         int[] votes = new int[owner.length];
@@ -127,6 +135,7 @@ final class GlyphDetail {
         }
         for (int i = 1; i < ink.length; i++) {
             if (owner[best[i]] == i) continue;
+            best[i] = 0;
             if (ink[i]) result.lost++;
             else result.closed++;
             for (int j = start[i]; j < start[i + 1]; j++)

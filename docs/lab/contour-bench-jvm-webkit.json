@@ -1,0 +1,11 @@
+{
+  "java": "17.0.21.0.2",
+  "inputAndCounts": "6c59af5d6c6035e0415621121617122a4752055f0cbc3de938a73cbfc9e55fca",
+  "planes": 90,
+  "thresholds": 255,
+  "warmups": 3,
+  "distinctFloodMs": [1793.790, 2407.554, 1930.679, 2302.270, 1487.766, 1688.489, 2582.491],
+  "distinctFloodMedianMs": 1930.679,
+  "sweepMs": [25.355, 20.120, 41.988, 39.655, 20.133, 19.993, 50.065],
+  "sweepMedianMs": 25.355
+}

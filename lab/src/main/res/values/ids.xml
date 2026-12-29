@@ -35,4 +35,25 @@
     <item type="id" name="pixel_reason" />
     <item type="id" name="pixel_mask" />
     <item type="id" name="pixel_edits" />
+    <item type="id" name="open_contours" />
+    <item type="id" name="contour_root" />
+    <item type="id" name="contour_master" />
+    <item type="id" name="contour_before" />
+    <item type="id" name="contour_after" />
+    <item type="id" name="contour_master_parts" />
+    <item type="id" name="contour_before_parts" />
+    <item type="id" name="contour_after_parts" />
+    <item type="id" name="contour_master_holes" />
+    <item type="id" name="contour_before_holes" />
+    <item type="id" name="contour_after_holes" />
+    <item type="id" name="contour_seek" />
+    <item type="id" name="contour_level" />
+    <item type="id" name="contour_prev" />
+    <item type="id" name="contour_next" />
+    <item type="id" name="contour_reset" />
+    <item type="id" name="contour_close" />
+    <item type="id" name="contour_save" />
+    <item type="id" name="contour_info" />
+    <item type="id" name="contour_note" />
+    <item type="id" name="contour_scroll" />
 </resources>
