@@ -153,7 +153,9 @@ async function restore(context,tag,source,same) {
   await snap('narrow');
   await click('#retouch');
   assert.equal(await q('#delta-count').innerText(),'1');
-  await click('#locate-edits');
+  const locate=page.getByRole('button',{name:'定位改动 1',exact:true});
+  assert.equal(await locate.count(),1);
+  await locate.click();
   assert.equal(await q('#delta-count').innerText(),'1/1');
   const before=Buffer.from(read(source.data).icons[4].tiles['24'],'base64')[323];
   assert.ok((await q('#cursor-hint').innerText()).startsWith('第 14 行，第 12 列，不透明度从 '+before+' 到 255'));
@@ -177,6 +179,8 @@ async function restore(context,tag,source,same) {
   await board.press('End');
   await q('#locate-edits').click({modifiers:['Shift']});
   assert.equal(await q('#delta-count').innerText(),'2/3');
+  const previous=page.getByRole('button',{name:'定位改动 2/3',exact:true});
+  assert.match(await previous.getAttribute('aria-description'),/第 2 格，共 3 格/);
   await click('#cancel-pixels');
   await project();
   assert.equal(await q('#project-key').inputValue(),'boat_ticket');

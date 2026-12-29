@@ -38,7 +38,7 @@ const PixelEditor = (() => {
     const prefix=index<0?'共 '+count+' 格':'第 '+(index+1)+' 格，共 '+count+' 格';
     locate.disabled=!count;
     byId('delta-count').textContent=index<0?String(count):(index+1)+'/'+count;
-    locate.setAttribute('aria-label','定位改动，'+prefix);
+    locate.setAttribute('aria-description',prefix+'。按住 Shift 回到上一处。');
     const current=pixels[cursor], prior=base[cursor];
     revert.disabled=prior===current;
     byId('cursor-hint').textContent='第 '+(y+1)+' 行，第 '+(x+1)+' 列，不透明度'+
