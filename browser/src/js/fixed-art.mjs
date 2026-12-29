@@ -47,12 +47,14 @@ export function fixedArt(kernel,sampling) {
     if(fill==='EMPTY') throw Error('图片是透明的，请选择带有可见图案的文件。');
     const cut=plane(pixels,256);
     const background=resize(plane(ramp,64),LAYER);
+    const layers={background,cut,box};
+    return {fill,emptyMark:box[4]===0,layers,background,foreground:ratio=>place(layers,ratio)};
+  }
+
+  function place({cut,box},ratio=1) {
     const [x,y,w,h,spanX,spanY]=box;
-    function foreground(ratio=1) {
-      const a=VIEW*spanX*ratio, b=VIEW*spanY*ratio;
-      return resize(cut,LAYER,[x,y,w,h],[(LAYER-a)/2,(LAYER-b)/2,a,b]);
-    }
-    return {fill,emptyMark:spanX===0,background,foreground};
+    const a=VIEW*spanX*ratio, b=VIEW*spanY*ratio;
+    return resize(cut,LAYER,[x,y,w,h],[(LAYER-a)/2,(LAYER-b)/2,a,b]);
   }
 
   function notification(source,plan) {
@@ -78,5 +80,20 @@ export function fixedArt(kernel,sampling) {
     return resize(mark,LAYER,null,[pad,pad,extent,extent]);
   }
 
-  return {arrange,notification,desktop,themed,alpha,glyph};
+  // The preview has already analysed the source. Clone its measured layers
+  // to the export worker and keep every intermediate raster off the DOM.
+  function files({paths,layers,ratio,mask,master,tiles},png) {
+    const foreground=place(layers,ratio),background=layers.background;
+    const home=desktop(background,foreground,glyph(mask,LAYER));
+    const images={FOREGROUND:foreground,BACKGROUND:background,THEMED:themed(glyph(master,256))};
+    const encoder=new TextEncoder();
+    return paths.map(([path,kind,size,text])=>{
+      if(kind==='TEXT')return [path,encoder.encode(text)];
+      const image=kind==='NOTIFICATION'?glyph(tiles.get(size),size):
+        kind==='LAUNCHER'?resize(home,size):images[kind];
+      return [path,png(image)];
+    });
+  }
+
+  return {arrange,notification,desktop,themed,alpha,glyph,files};
 }

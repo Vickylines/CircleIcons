@@ -52,7 +52,7 @@ def main():
     files = {"KERNEL": args.kernel, "LAB_CSS": folder / "lab.css",
              "SAMPLING": folder / "sampling.mjs", "FIXED_ENCODING": folder / "fixed-encoding.mjs",
              "PNG_SOURCE": folder / "png-source.mjs", "FIXED_ART": folder / "fixed-art.mjs",
-             "FIXED_PREVIEW": folder / "fixed-preview.js",
+             "FIXED_PREVIEW": folder / "fixed-preview.js", "EXPORT_JOBS": folder / "export-jobs.js",
              "STUDIO": folder / "studio.js", "PROOF": folder / "proof.js", "RESOURCES": folder / "resources.js",
              "CONTROLS": folder / "controls.js", "BATCH_CSS": folder / "batch.css",
              "PROOF_VIEW": folder / "proof-view.js",

@@ -18,7 +18,7 @@ Open `Harbour.html` and select the bicycle. At 24 px, the new frame takes the no
 
 Open `Sampling.html` from the gallery. Switch the threshold from 119 to 120. Two extra holes appear in the WebKit mask. Switch to fixed sampling to see all three engines agree. The page includes both editions at five sizes and works offline.
 
-At threshold 128, browser scaling produced different stroke or hole counts in 22 of the 240 comparisons. With fixed sampling on the same sRGB PNGs, Chrome, Firefox and WebKit saved identical workspaces and byte-for-byte identical Android ZIPs. The [sampling study](docs/SAMPLING.md) links to the original measurements.
+At threshold 128, browser scaling produced different stroke or hole counts in 22 of the 240 comparisons. With fixed sampling on the same sRGB PNGs, Chrome, Firefox and WebKit saved identical workspaces and byte-for-byte identical Android ZIPs. The [sampling study](docs/SAMPLING.md) includes the original measurements and timing logs. Moving raster generation and encoding to background workers cut the median export time for 24 icons from 2.64 s to 0.95 s in WebKit.
 
 [Download the offline build kit](docs/lab/CircleIcons-Tools.zip?raw=true) and run `node browser/bin/demo.mjs` in the extracted folder with Node.js 24 to reproduce the original, revised and hand-edited projects. Run it again to verify the files on disk.
 

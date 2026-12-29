@@ -317,12 +317,12 @@ const Batch = (() => {
     if (busy) { cancelled=true;return; }
     working(true);
     try {
-      const zip = await Resources.batch(items,async(i,n)=>{
-        message('正在生成第 '+(i+1)+' 组资源，共 '+n+' 组。');
+      const zip = await Resources.batch(items,async(i,n,count)=>{
+        message('正在生成第 '+Resources.range(i,count)+' 组资源，共 '+n+' 组。');
         await nextPaint();
         return !cancelled;
       });
-      if (!zip) return message('已取消导出。');
+      if (!zip || cancelled) return message('已取消导出。');
       release(zip,'circleicons-batch.zip');
       message('已生成 '+items.length+' 组资源和检查表。');
     } catch (error) {
@@ -331,8 +331,8 @@ const Batch = (() => {
   }
 
   function progress(action) {
-    return async (index,count)=>{
-      message(action+' '+(index+1)+' / '+count);
+    return async (index,count,group)=>{
+      message(action+' '+Resources.range(index,group)+' / '+count);
       await nextPaint();
       return !cancelled;
     };

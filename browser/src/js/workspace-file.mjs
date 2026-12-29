@@ -9,6 +9,7 @@ export const WorkspaceFile = (() => {
 
   function encode(values) {
     const bytes=new Uint8Array(values.buffer,values.byteOffset,values.byteLength);
+    if(bytes.toBase64)return bytes.toBase64();
     const chunks=[];
     for (let i=0;i<bytes.length;i+=8192)
       chunks.push(String.fromCharCode(...bytes.subarray(i,i+8192)));
@@ -18,6 +19,11 @@ export const WorkspaceFile = (() => {
   function decode(source,count,Type=Int8Array) {
     if (typeof source!=='string' || source.length!==Math.ceil(count/3)*4)
       throw Error('工程里的图像尺寸有误。');
+    if(Uint8Array.fromBase64) {
+      const bytes=Uint8Array.fromBase64(source);
+      if(bytes.length!==count)throw Error('工程里的像素数据不完整。');
+      return new Type(bytes.buffer,bytes.byteOffset,bytes.length);
+    }
     const binary=atob(source);
     if (binary.length!==count) throw Error('工程里的像素数据不完整。');
     const bytes=new Type(count);
@@ -46,12 +52,15 @@ export const WorkspaceFile = (() => {
     }));
   }
 
-  async function pack(project,compress) {
+  function bytes(project) {
     const format=project.icons.some(icon=>icon.art?.sampler==='area1')?fixed:standard;
-    const blob=new Blob([JSON.stringify({format,project})]);
-    if (blob.size>capacity) throw Error('工程超过 32 MiB，请将选择记录单独导出。');
-    if(format===fixed) return new Blob([compress(new Uint8Array(await blob.arrayBuffer()))]);
-    const stream=blob.stream().pipeThrough(new CompressionStream('gzip'));
+    const data=new TextEncoder().encode(JSON.stringify({format,project}));
+    if(data.length>capacity)throw Error('工程超过 32 MiB，请将选择记录单独导出。');
+    return data;
+  }
+
+  async function pack(project) {
+    const stream=new Blob([bytes(project)]).stream().pipeThrough(new CompressionStream('gzip'));
     return new Response(stream).blob();
   }
 
@@ -78,5 +87,5 @@ export const WorkspaceFile = (() => {
     return {project,legacy:doc.format===legacy};
   }
 
-  return {encode,decode,pack,unpack,layers,masks};
+  return {encode,decode,bytes,pack,unpack,layers,masks};
 })();

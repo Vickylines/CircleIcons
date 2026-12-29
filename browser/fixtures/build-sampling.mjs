@@ -47,8 +47,31 @@ for(const [edition,suffix] of ['project-full','revised'].entries()) {
 }
 assert.equal(verified,244800);
 const csv=SamplingReport.csv(records,128);
-const rows=records.map(row=>({...row,planes:row.planes.map(p=>Buffer.from(p).toString('base64'))}));
-const packed=gzipSync(JSON.stringify(rows),{level:9}).toString('base64');
+// Unchanged signs share their alpha planes across editions. Store each
+// raster once and keep the exact offsets at the front of the stream.
+const offsets=new Map(),planes=[];
+let bytes=0;
+function store(plane) {
+  const key=Buffer.from(plane).toString('base64');
+  if(!offsets.has(key)) {
+    offsets.set(key,bytes);
+    planes.push(plane);
+    bytes+=plane.length;
+  }
+  return offsets.get(key);
+}
+const rows=records.map(row=>({...row,planes:row.planes.map(store)}));
+const versions=await Promise.all(engines.map(async engine=>{
+  const log=JSON.parse(await readFile(join(native,engine+'-harbour.json'),'utf8'));
+  return engine==='webkit'?log.version:log.version.split('.')[0];
+}));
+const index=Buffer.from(JSON.stringify({rows,versions})+'\n');
+const payload=Buffer.concat([index,...planes]);
+for(const [i,row] of rows.entries())for(const [j,start] of row.planes.entries()) {
+  const image=payload.subarray(index.length+start,index.length+start+row.size**2);
+  assert.ok(image.equals(records[i].planes[j]));
+}
+const packed=gzipSync(payload,{level:9}).toString('base64');
 const header=(await read('harbour.html')).split('<div class="brand">')[1].split('</div>')[0];
 const parts={
   data:packed,header:header.replace('图标设计手册','采样对照'),

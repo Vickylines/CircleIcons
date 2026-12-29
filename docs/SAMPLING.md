@@ -43,6 +43,20 @@
 
 同一份工程中的图标顺序、名字、蒙版、修正选项和手绘格子都会影响输出。网页和命令行共用渲染器、PNG 行过滤器、定长编码及 ZIP 写入逻辑。对照时使用相同版本的实验室、蒙版和构建工具。
 
+## 24 枚图标一起导出
+
+在 1280 × 900 的桌面窗口中打开修订版工程。点击「保存工程」和「下载项目 ZIP」，分别计时到网页触发文件下载。下表为中位耗时，单位为毫秒。
+
+| 环境 | 保存工程，改动前 → 后 | 下载项目，改动前 → 后 | 下载期间最长计时间隔，改动前 → 后 |
+| --- | ---: | ---: | ---: |
+| [Chrome 159](lab/export-chromium.json) | 881.8 → 432.6 | 1,693 → 729.8 | 162.3 → 15.7 |
+| [Firefox 155](lab/export-firefox.json) | 898.5 → 577 | 1,568.5 → 500 | 82 → 25 |
+| [WebKit 26.6](lab/export-webkit.json) | 968 → 410.5 | 2,640 → 948 | 140.5 → 21.5 |
+
+[改动前的实验室](https://github.com/Vickylines/CircleIcons/tree/5f86723528f8090486e3fde166d6a8b51cec1e62)在页面上依次处理图标。新版把图层合成、图片编码和工程压缩放到后台，每批最多三枚，按原顺序写入。第一个版本和第二个版本交替先跑，共七轮，去掉预热轮。每轮用 SHA-256 核对两个版本的工程与 ZIP，合计 84 个文件。两个版本保存的内容一致。
+
+每隔 8 毫秒请求一次计时回调，取单次导出中相邻回调间隔的最大值，再取各轮中位数。这个指标反映页面处理其他事件的机会，受系统调度和浏览器计时精度影响。[取消测试](../browser/test/export-jobs.mjs)分别在保存、分包、项目首张和末张时取消，立即重开后对照 312 张图片。
+
 ## 复现
 
 按[构建说明](RENDERING.md)准备 `CircleIcons.html`、JavaScript 渲染器和浏览器。在仓库根目录运行下列命令。首轮由 Chromium 从 SVG 绘制两版 PNG，后续各轮读取相同的文件。
@@ -62,6 +76,13 @@ for engine in chromium firefox webkit; do
 done
 python scripts/export_harbour.py artifacts/fixed artifacts/exhibit artifacts/sheet
 python scripts/export_tools.py artifacts/fixed artifacts/edit artifacts/exhibit/CircleIcons-Tools.zip
+```
+
+复测导出速度时，将旧版 `CircleIcons-Lab.zip`、当前实验室和构建工具分别解压到 `before`、`after` 和 `tools`。
+
+```sh
+node browser/test/export-jobs.mjs after/CircleIcons.html tools chromium
+node browser/test/benchmark-build.mjs before/CircleIcons.html after/CircleIcons.html tools timing.json chromium 7
 ```
 
 [编辑测试](../browser/test/fixed-workspace.mjs)把船票改名为 `river_pass`，换系统蒙版，前景缩到 88%，调整一格通知图，接受另五项修正，关闭后再打开。三个浏览器与命令行构建出的编辑版均为 1,819,552 字节。Android 15 模拟器逐项核对了 445,824 个通知图像素和 13,436,928 个自适应图层像素。

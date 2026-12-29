@@ -42,7 +42,17 @@ export const ProjectFiles=(()=>{
     return intro.join('\n');
   }
 
-  async function build({all,steps,render,archive,progress}) {
+  async function renderAll(all,render,progress,workers) {
+    const results=[];
+    for(let i=0;i<all.length;i+=workers.length) {
+      const batch=all.slice(i,i+workers.length);
+      if(!await progress(i,all.length,batch.length))return null;
+      results.push(...await Promise.all(batch.map((row,index)=>render(row,workers[index]))));
+    }
+    return results;
+  }
+
+  async function build({all,steps,render,archive,progress,workers=[null]}) {
     for (const row of all) {
       const issue=error(row,all);
       if (issue) throw new Error(issue);
@@ -51,10 +61,11 @@ export const ProjectFiles=(()=>{
     const report=[['资源名','桌面图标','通知图标','密度','边长(px)','导出方式','原稿笔画','原稿孔洞',
       '初始笔画','初始孔洞','导出笔画','导出孔洞','初始轮廓差异','导出轮廓差异',
       '初始细线缺口(格)','导出细线缺口(格)','蒙版','前景大小(%)']];
+    const buffers=await renderAll(all,render,progress,workers);
+    if(!buffers)return null;
     for (const [index,row] of all.entries()) {
-      if (!await progress(index,all.length)) return null;
       const {name}=row;
-      const {tiles,mask,scale,assets}=render(row);
+      const {tiles,mask,scale,assets}=buffers[index];
       const {launcher,notification}=resources(name);
       for (const {label,size} of steps) {
         const {proof:g,result:r,kind}=tiles.get(size);
@@ -69,7 +80,7 @@ export const ProjectFiles=(()=>{
     return archive(files);
   }
 
-  return {build,resources,error,csv};
+  return {build,resources,error,csv,renderAll};
 })();
 
 // This page opens next to res/. The browser reads the same PNGs the app imports.

@@ -76,13 +76,15 @@ const ProjectPack = (() => {
   }
 
   function build(all,progress) {
-    return ProjectFiles.build({all,steps:Proof.steps,archive:Resources.archive,progress,
-      render(row) {
+    return ExportJobs.withImages(all.map(row=>row.item),workers=>ProjectFiles.build({
+      all,steps:Proof.steps,archive:Resources.archive,progress,workers,
+      async render(row,worker) {
         const {item,name}=row;
         const tiles=new Map(Proof.steps.map(({size})=>[size,tile(row,size)]));
-        const assets=Resources.entries(Proof.render(item),name);
+        const assets=await Resources.forItem(item,name,worker);
         return {tiles,assets,mask:item.current.mask,scale:item.current.scale};
-      }});
+      }
+    }));
   }
 
   return {rows, restore, error, renamed, resetName, tile, resources, tally, applyAll, build};

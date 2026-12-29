@@ -37,11 +37,10 @@ function render(icon,steps,kernel,art,masks) {
   const source=Sampling.square(WorkspaceFile.decode(icon.art.rgba,432*432*4,Uint8ClampedArray),432);
   const {master,tiles:raw,alternatives,manual}=WorkspaceFile.layers(icon,steps);
   const plan=art.arrange(source);
-  const background=plan.background,foreground=plan.foreground(scale/100);
   const cut=masks[icon.art.masks];
   if(!cut) throw Error('工程中缺少 '+name+' 使用的桌面蒙版。');
-  const desktop=art.desktop(background,foreground,art.glyph(cut[mask],432));
-  const themed=art.themed(art.glyph(master,256));
+  const paths=[],images=new Map();
+  kernel.projectAssets(name,(...entry)=>paths.push(entry));
 
   // Measure the choice saved by the designer, never re-run the repair.
   const inspect=kernel.inspectSavedGlyph(master);
@@ -53,18 +52,11 @@ function render(icon,steps,kernel,art,masks) {
     const flags=new Int8Array(active.length*2),values=new Int32Array(17);
     inspect(raw[i],active,flags,values);
     const proof={parts:values[0],holes:values[1],before:reading(values.subarray(3,10))};
-    tiles.set(size,{proof,kind,result:reading(values.subarray(10)),image:art.glyph(active,size)});
+    tiles.set(size,{proof,kind,result:reading(values.subarray(10))});
+    images.set(size,active);
   }
-  const layers={FOREGROUND:foreground,BACKGROUND:background,THEMED:themed};
-  const encoder=new TextEncoder(),assets=[];
-  kernel.projectAssets(name,(path,kind,size,text)=>{
-    if(kind==='TEXT') assets.push([path,encoder.encode(text)]);
-    else {
-      const image=kind==='NOTIFICATION'?tiles.get(size).image:
-        kind==='LAUNCHER'?Sampling.resize(desktop,size):layers[kind];
-      assets.push([path,FixedEncoding.png(image,AssetPack.crc32)]);
-    }
-  });
+  const assets=art.files({paths,layers:plan.layers,ratio:scale/100,mask:cut[mask],master,tiles:images},
+    image=>FixedEncoding.png(image,AssetPack.crc32));
   return {tiles,assets,scale,mask};
 }
 

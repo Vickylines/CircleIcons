@@ -119,12 +119,16 @@ async function start() {
   const data=Uint8Array.from(atob(get('data').textContent),c=>c.charCodeAt(0));
   get('data').remove();
   const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
-  records=await new Response(stream).json();
+  const payload=new Uint8Array(await new Response(stream).arrayBuffer());
+  const cursor=payload.indexOf(10);
+  const {rows,versions}=JSON.parse(new TextDecoder().decode(payload.subarray(0,cursor)));
+  const pixels=payload.subarray(cursor+1);
+  records=rows;
   for(const r of records) {
-    r.planes=r.planes.map(b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)));
+    r.planes=r.planes.map(offset=>pixels.subarray(offset,offset+r.size*r.size));
     if(r.size===24&&!r.edition)sign.add(new Option(r.title,r.name));
   }
-  addPane('Chrome','159');addPane('Firefox','155');addPane('WebKit','26.6');
+  ['Chrome','Firefox','WebKit'].forEach((name,i)=>addPane(name,versions[i]));
   get('native').onclick=()=>method(false);
   get('stable').onclick=()=>method(true);
   get('next').onclick=()=>{

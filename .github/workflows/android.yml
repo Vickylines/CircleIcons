@@ -121,6 +121,10 @@ jobs:
           unzip -q docs/lab/CircleIcons-Tools.zip -d "$RUNNER_TEMP/tools"
           node browser/test/fixed-workspace.mjs "$RUNNER_TEMP/lab/CircleIcons.html" "$RUNNER_TEMP/tools/samples/revised.circleicons" "$RUNNER_TEMP/results"
           node "$RUNNER_TEMP/tools/browser/bin/build.mjs" "$RUNNER_TEMP/tools/samples/edited.circleicons" --check "$RUNNER_TEMP/results/chromium-edited.zip"
+          node browser/test/export-jobs.mjs "$RUNNER_TEMP/lab/CircleIcons.html" "$RUNNER_TEMP/tools"
+          mkdir -p browser/build/generated/teavm/js
+          cp inspection-apks/renderer.js browser/build/generated/teavm/js/
+          node browser/test/fixed-sources.mjs "$RUNNER_TEMP/lab/CircleIcons.html" "$RUNNER_TEMP/sizes"
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

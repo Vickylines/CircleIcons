@@ -227,18 +227,20 @@ const ProjectView = (() => {
     const id=++task;
     busy('saving');
     try {
-      const file=await ProjectPack.build(rows,async (i,n)=>{
-        status.textContent='正在打包 '+(i+1)+' / '+n;
+      const file=await ProjectPack.build(rows,async (i,n,count)=>{
+        if(id!==task||!dialog.open)return false;
+        status.textContent='正在打包 '+Resources.range(i,count)+' / '+n;
         await nextPaint();
         return id===task && dialog.open;
       });
-      if (!file) return;
+      if (!file || id!==task || !dialog.open) return;
       if(!againstPrevious) release(file,'circleicons-project.zip');
       busy(null);
       summary();
       if(againstPrevious) AssetView.open(file);
       else status.textContent='已导出 '+rows.length+' 枚图标。解压后打开 index.html 查看样张。';
     } catch (error) {
+      if(id!==task)return;
       busy(null);
       summary();
       status.textContent='导出中断，'+error.message;

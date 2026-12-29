@@ -29,7 +29,7 @@ const Workspace = (() => {
     const rows=ProjectPack.rows(items);
     const icons=[],masks=[],indices=new Map();
     for (const [index,row] of rows.entries()) {
-      if (!await progress(index,rows.length)) return;
+      if (index%4===0 && !await progress(index,rows.length,Math.min(4,rows.length-index))) return;
       const icon=record(row);
       if(row.item.fixed) {
         const key=row.item.masks;
@@ -46,7 +46,7 @@ const Workspace = (() => {
     const review=await ReviewView.snapshot(rows);
     const project={selected:items.indexOf(current),icons,review};
     if(masks.length)project.masks=masks;
-    return WorkspaceFile.pack(project,bytes=>FixedEncoding.gzip(bytes,AssetPack.crc32));
+    return masks.length?ExportJobs.pack(project):WorkspaceFile.pack(project);
   }
 
   async function artwork(icon,shapes) {

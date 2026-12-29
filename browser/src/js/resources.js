@@ -54,15 +54,23 @@ const Resources = (() => {
     return csv(rows);
   }
 
+  function forItem(item,name,worker) {
+    return item.fixed?ExportJobs.build(item,name,worker):entries(Proof.render(item),name);
+  }
+
   async function batch(items, progress) {
     const files = [['report.csv',report(items)]];
-    for (const [i,item] of items.entries()) {
-      if (!await progress(i,items.length)) return null;
-      for (const [path,bytes] of entries(Proof.render(item)))
-        files.push([folder(i)+'/'+path,bytes]);
-    }
+    const buffers=await ExportJobs.withImages(items,workers=>ProjectFiles.renderAll(
+      items,(item,worker)=>forItem(item,null,worker),progress,workers));
+    if(!buffers)return null;
+    for (const [i,assets] of buffers.entries())
+      for (const [path,bytes] of assets) files.push([folder(i)+'/'+path,bytes]);
     return archive(files);
   }
 
-  return { build, batch, report, entries, archive, csv };
+  function range(index,count=1) {
+    return count===1?String(index+1):(index+1)+'–'+(index+count);
+  }
+
+  return { build, batch, report, forItem, range, archive, csv };
 })();

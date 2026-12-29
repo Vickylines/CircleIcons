@@ -21,13 +21,13 @@ const FixedPreview=(()=>{
       context.drawImage(image,0,0);
       const frame=context.getImageData(0,0,432,432);
       const small=Sampling.resize(frame,432,null,[72,72,288,288]);
-      masks.set(image,{frame,alpha:art.alpha(small)});
+      masks.set(image,{frame,alpha:art.alpha(small),coverage:art.alpha(frame)});
     }
     return masks.get(image);
   }
 
   function coverage({round,launcher}) {
-    return {round:art.alpha(aperture(round).frame),launcher:art.alpha(aperture(launcher).frame)};
+    return {round:aperture(round).coverage,launcher:aperture(launcher).coverage};
   }
 
   function shapes({round,launcher}) {
@@ -38,7 +38,7 @@ const FixedPreview=(()=>{
     const plan=art.arrange(frame);
     const {mark,mode}=art.notification(frame,plan);
     return {key:'custom',fixed:true,strip:Sampling.strip(frame),source:surface(frame),dimensions,masks,label,title:label,mode,
-      mark:surface(mark),plan:{fill:plan.fill,emptyMark:plan.emptyMark,
+      mark:surface(mark),plan:{layers:plan.layers,fill:plan.fill,emptyMark:plan.emptyMark,
         background:surface(plan.background),foreground:ratio=>surface(plan.foreground(ratio))}};
   }
 
