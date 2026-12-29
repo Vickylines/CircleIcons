@@ -119,8 +119,13 @@ export const AssetPack = (() => {
       if(kind===0x49454e44) break;
     }
     const stride=size*4;
+    const encoded=await inflate(chunks,(stride+1)*size);
+    return unfilter(encoded,stride,size,4,alphaOnly);
+  }
+
+  async function inflate(chunks,length) {
     const stream=new Blob(chunks).stream().pipeThrough(new DecompressionStream('deflate'));
-    const reader=stream.getReader(), encoded=new Uint8Array((stride+1)*size);
+    const reader=stream.getReader(), encoded=new Uint8Array(length);
     let filled=0;
     while (true) {
       const {done,value}=await reader.read();
@@ -133,11 +138,15 @@ export const AssetPack = (() => {
       filled+=value.length;
     }
     if(filled!==encoded.length) throw new Error(invalid);
-    const pixels=new Uint8Array(stride*size);
+    return encoded;
+  }
+
+  function unfilter(encoded,stride,height,channels,alphaOnly=false) {
+    const pixels=new Uint8Array(stride*height);
     // In RGBA PNGs, every filter predicts alpha exclusively from alpha.
     // A tinted glyph never needs reconstruction of the other channels.
     const step=alphaOnly?4:1;
-    for(let row=0;row<size;row++) {
+    for(let row=0;row<height;row++) {
       const first=row*stride, end=first+stride, offset=row+1;
       const method=encoded[first+row];
       if(method===0 || (method===2 && row===0)) {
@@ -148,15 +157,15 @@ export const AssetPack = (() => {
       const start=first+(alphaOnly?3:0);
       if(method===1) {
         for(let i=start;i<end;i+=step)
-          pixels[i]=encoded[i+offset]+(i-first>=4?pixels[i-4]:0);
+          pixels[i]=encoded[i+offset]+(i-first>=channels?pixels[i-channels]:0);
       } else if(method===2) {
         for(let i=start;i<end;i+=step)
           pixels[i]=encoded[i+offset]+pixels[i-stride];
       } else {
         for(let i=start;i<end;i+=step) {
-          const a=i-first>=4 ? pixels[i-4] : 0;
+          const a=i-first>=channels ? pixels[i-channels] : 0;
           const b=row ? pixels[i-stride] : 0;
-          const c=row && i-first>=4 ? pixels[i-stride-4] : 0;
+          const c=row && i-first>=channels ? pixels[i-stride-channels] : 0;
           pixels[i]=encoded[i+offset] + (method===3?(a+b)>>1 : paeth(a,b,c));
         }
       }
@@ -164,5 +173,5 @@ export const AssetPack = (() => {
     return pixels;
   }
 
-  return {archive,open,rgba,describe};
+  return {archive,open,rgba,describe,inflate,unfilter,crc32};
 })();

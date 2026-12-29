@@ -6,13 +6,21 @@
 
 ## 江岸通行
 
-[离线图册和演示](docs/lab/Harbour.zip?raw=true)　[两版核对与命令行工具](docs/VERSIONS.md)
+[离线图册和演示](docs/lab/Harbour.zip?raw=true)　[核对两版](docs/VERSIONS.md)　[命令行构建工具](docs/lab/CircleIcons-Tools.zip?raw=true)
 
 ![江岸通行，选择 24 枚轮渡站图标中的船票，查看两版 Android 桌面图标](docs/lab/harbour.png)
 
-解压后打开 `Harbour.html`，点「有改动 4」，选单车的 24 px 通知图。加了斜梁以后，车架中间多出一个小孔。点「查看像素」放大检查，点「下载资源」可取两套 SVG 原稿和 Android 项目。
+解压后打开 `Harbour.html`，点「有改动 4」，选单车的 24 px 通知图。加了斜梁以后，孔洞从两个变成四个。点「查看像素」放大检查，点「下载资源」可取两套 SVG 原稿、可继续编辑的工程和 Android 项目。
 
 在实验室打开「批量检查」「核对两版」，选入两份 Android 压缩包。360 份资源中有 48 份发生改动。选「车票示例」还可以试试从 90 份资源中找到唯一变化的一格。
+
+## 船头为什么多了两个孔
+
+![三幅渡轮通知图，右侧的放大窗显示两个橙色方格](docs/lab/sampling.png)
+
+打开图册里的 `Sampling.html`，把阈值从 119 调到 120。WebKit 的船头多出两个小孔，另两端的形状保持原样。点「固定采样」，三个浏览器读到同样的不透明度。
+
+用同一批 PNG 原稿测试两版图标，240 组通知图中有 22 组的笔画或孔洞数量因浏览器而异。勾选「导入 PNG 时固定采样」后，三端导出的工程和 Android 项目分别逐字节相同。用 [Node.js 24](docs/BUILD-KIT.md) 也可以重建这三个样例。[查看对照方法和完整读数](docs/SAMPLING.md)。
 
 ## 星环上方的圆点去哪了
 

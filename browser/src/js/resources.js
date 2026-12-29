@@ -10,6 +10,7 @@ const Resources = (() => {
 
   function entries({ desktop, mark, foreground, background, tiles }, key) {
     const files = [];
+    const encode=FixedPreview.has(mark)?FixedPreview.png:png;
     const images = { LAUNCHER: desktop, NOTIFICATION: mark, BACKGROUND: background,
       FOREGROUND: foreground, THEMED: Studio.layer(mark, .88) };
     const append = (path, kind, size, text) => {
@@ -21,7 +22,7 @@ const Resources = (() => {
         // readback path so exporting twice can't change the launcher pixels.
         const canvas = image.width === size && !image.src
           ? image : Studio.resize(image, size, {willReadFrequently:true});
-        files.push([path, png(canvas)]);
+        files.push([path, encode(canvas)]);
       }
     };
     if (key) projectAssets(key, append);
@@ -37,11 +38,7 @@ const Resources = (() => {
   // maps each numbered Android resource tree to its original local label.
   const folder = i => 'icon-' + String(i + 1).padStart(2,'0');
 
-  function cell(value) {
-    const text = String(value);
-    const escaped = /^[\s\u0000-\u001f]*[=+@-]/.test(text) ? "'" + text : text;
-    return '"' + escaped.replaceAll('"','""') + '"';
-  }
+  const {csv}=ProjectFiles;
 
   function report(items) {
     const rows = [['资源目录','图标','蒙版','前景大小(%)','超出安全区(%)','被裁切(%)',
@@ -55,10 +52,6 @@ const Resources = (() => {
         g.before.thin,a.thin,item.manual?'逐格编辑':item.repairs.has(24)?'已修正':'原始缩图']);
     }
     return csv(rows);
-  }
-
-  function csv(rows) {
-    return encoder.encode('\uFEFF' + rows.map(row=>row.map(cell).join(',')).join('\r\n'));
   }
 
   async function batch(items, progress) {

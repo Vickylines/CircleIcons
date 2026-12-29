@@ -22,6 +22,9 @@ header .primary-action{padding:10px 22px}
 #remove-item svg{width:21px}
 #remove-item:hover{background:var(--aside)}
 .shelf,#focus{min-width:0}
+.fixed-option{display:flex;gap:10px;align-items:center;line-height:1.5;font-size:14px;font-weight:600;cursor:pointer;padding:6px 0 10px}
+.fixed-option input{margin:0;width:18px;height:18px;accent-color:var(--green)}
+.fixed-option small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
 .pick-many{border:1.5px dashed #80a69c;border-radius:16px;background:var(--mint);color:var(--green);width:100%;padding:11px 8px;gap:13px}
 .pick-many>svg{height:24px;width:24px}
 .pick-many small{display:block;font-size:12px;margin-top:2px;font-weight:400}
@@ -46,6 +49,14 @@ header .primary-action{padding:10px 22px}
 #items svg{width:18px;height:18px;color:var(--green)}
 #items .review small,#items .review svg{color:var(--warning)}
 .batch-caption,.sheet-foot,#how,.edit-body p{color:var(--muted);line-height:1.65;font-size:13px}
+#strip-review{margin:9px 0 0;background:var(--mint);border-radius:14px;padding:7px 14px;color:var(--green);line-height:1.5}
+#strip-review summary{padding:7px 0;font-size:14px;font-weight:600;cursor:pointer}
+.strip-options{display:flex;align-items:center;flex-wrap:wrap;gap:14px;font-size:14px;padding:7px 0 9px}
+.strip-options figure{width:96px;margin:0;text-align:center}
+.strip-options canvas{image-rendering:pixelated;display:block;width:96px;max-width:100%;height:auto;background:var(--stage);border-radius:8px}
+.strip-options figcaption{font-size:13px;font-weight:600;margin-top:4px}
+.strip-options>div{flex:1 1 215px}
+.strip-options>div>div{display:flex;align-items:center;gap:5px 14px;flex-wrap:wrap;margin-top:9px}
 .asset-title{gap:16px;flex-wrap:nowrap;min-height:64px}
 .asset-title>div{flex:1;min-width:0}
 .asset-title h2{font-size:26px;letter-spacing:-.6px;line-height:1.3;overflow-wrap:anywhere}

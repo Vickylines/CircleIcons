@@ -104,6 +104,11 @@ const modeText = {
   MONOCHROME: '底色变化较大，状态栏根据明暗对比生成单色图形。',
 };
 
+async function importFixedIcon(file) {
+  const [{source,dimensions},masks]=await Promise.all([FixedPreview.read(file),apertures]);
+  return FixedPreview.icon(source,dimensions,masks,file.name||'本机图片');
+}
+
 async function importIcon(file) {
   const [{ source, dimensions }, masks] = await Promise.all([Studio.read(file), apertures]);
   return customIcon(source,dimensions,masks,file.name || '本机图片');

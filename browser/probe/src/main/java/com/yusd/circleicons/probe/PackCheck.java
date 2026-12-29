@@ -16,9 +16,14 @@ import android.os.Build;
 import android.os.Bundle;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 /** Exercises the downloaded resources as an independent application, without posting a notification. */
 public final class PackCheck extends Instrumentation {
+    private final List<String> coverageIssues = new ArrayList<>();
+
     @Override public void onCreate(Bundle options) {
         super.onCreate(options);
         start();
@@ -47,11 +52,17 @@ public final class PackCheck extends Instrumentation {
         result.putInt("icons", BuildConfig.ICONS.length);
         result.putInt("matchedAlphaPixels", alphaPixels);
         result.putInt("matchedLayerPixels", layerPixels);
-        result.putString("resources", "PASS");
-        finish(Activity.RESULT_OK, result);
+        if (coverageIssues.isEmpty()) {
+            result.putString("resources", "PASS");
+            finish(Activity.RESULT_OK, result);
+        } else {
+            result.putString("resources", "COVERAGE");
+            result.putString("coverage", android.text.TextUtils.join(", ", coverageIssues));
+            finish(Activity.RESULT_CANCELED, result);
+        }
     }
 
-    private static int checkLauncher(Context context, Icon icon) {
+    private int checkLauncher(Context context, Icon icon) {
         Drawable launcher = context.getDrawable(icon.launcher);
         coverage(launcher, icon.stem + " launcher", 35, 100);
         if (Build.VERSION.SDK_INT < 26) return 0;
@@ -68,7 +79,7 @@ public final class PackCheck extends Instrumentation {
         return matched;
     }
 
-    private static int checkNotification(Context context, Icon icon) {
+    private int checkNotification(Context context, Icon icon) {
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(context, "icons") : new Notification.Builder(context);
         Notification notification = builder.setSmallIcon(icon.notification).build();
@@ -113,7 +124,7 @@ public final class PackCheck extends Instrumentation {
         }
     }
 
-    private static void coverage(Drawable icon, String label, int lower, int upper) {
+    private void coverage(Drawable icon, String label, int lower, int upper) {
         int size = 192;
         Bitmap image = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         icon.setBounds(0, 0, size, size);
@@ -123,8 +134,11 @@ public final class PackCheck extends Instrumentation {
         image.recycle();
         long total = 0;
         for (int color : colors) total += color >>> 24;
-        int percent = Math.round(100f * total / (255 * colors.length));
-        if (percent < lower || percent > upper)
-            throw new AssertionError(label + " coverage was " + percent + "%");
+        float percentage = 100f * total / (255 * colors.length);
+        int rounded = Math.round(percentage);
+        if (rounded < lower || rounded > upper) {
+            coverageIssues.add(String.format(Locale.ROOT, "%s %.3f%% (rounded target %d..%d%%)",
+                    label, percentage, lower, upper));
+        }
     }
 }

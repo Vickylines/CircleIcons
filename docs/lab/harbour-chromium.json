@@ -1,9 +1,10 @@
 {
   "engine": "chromium",
   "version": "159.0.8154.113",
-  "old": "c8abc9d1dba651e006bf5dbe86212309290e0950f6352b84a78f2d70a96d1567",
-  "next": "744565d4988d259fd1171d3695947b87299117599a8f034f98dcd853effb5814",
-  "table": "e7f02244e18ff3c2442d6bf64c41e4173050ccf7ad352805e769efe9975d6836",
+  "sampling": "area1",
+  "old": "7a7722cab3afbf17d35bdf7b572f782dbad07b02de7599233701ffd9393b0dbc",
+  "next": "0dfcfbb4652bd92aea49bb5c16e303cdee1cc66dac8c9dbe5966ea1b9f398ea5",
+  "table": "660fd024caa4f0bccf5aba513ef87ede1030cdaa117c59ccdd9c3c08410265ba",
   "sources": [
     "9c91bc4b655053ff9917344a43551bfe6acc0442cbf10b0b31960b14dbcc4a36",
     "23e90b1699979ec7c09e93847bb329c9c25a4dc21e9b18738c01c9f39d74771e"
@@ -11,10 +12,10 @@
   "shared": {
     "path": "res/drawable-nodpi/ci_boat_ticket_foreground.png",
     "planeHashes": [
-      "75966374c21b67a23e5944ba073d57b16b527c4bf5960f03e1be60ef773e85fd",
-      "dcdba88bb58c48c45effe6100a5f6cec1c3fe6dc5e1f11455a203bd2125e6cf6"
+      "dbefe3d15abd976662c3ee90b1d6ec066d1b642ad7bf81118413c443c1cf8d39",
+      "0c45078c0b1bdb202d6c8af2a0b1faf063008b214f39dc2c1ea0191bbbd6e185"
     ],
-    "bytes": 35625
+    "bytes": 34489
   },
   "icons": 4,
   "rows": 360,
@@ -29,27 +30,31 @@
     "encoded": 0,
     "same": 312
   },
-  "pixels": 78915,
+  "pixels": 73383,
   "signs": [
     {
       "name": "bike",
       "changed": 12,
-      "pixels": 9770
+      "pixels": 9287
     },
     {
       "name": "boat_ticket",
       "changed": 12,
-      "pixels": 46791
+      "pixels": 43489
     },
     {
       "name": "clock",
       "changed": 12,
-      "pixels": 8222
+      "pixels": 7618
     },
     {
       "name": "ferry",
       "changed": 12,
-      "pixels": 14132
+      "pixels": 12989
     }
-  ]
+  ],
+  "projects": {
+    "original": "0fcb44edf2cd4ff7961398e076ef1f50f6d343e3e2fa58a5208370106a30bbac",
+    "revised": "dd8b02ef8ee9a90c3fff4b283768d2881c42b10d05e50e5790a913665ee1891f"
+  }
 }

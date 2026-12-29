@@ -1,0 +1,55 @@
+{
+  "engine": "firefox",
+  "version": "155.0",
+  "old": "0b9c436cad2fb81d9994a47e90e5246f6f4c4111158995efe7cc8ad8560ef522",
+  "next": "d3847911c0effd2ba14524e9c0b1b6e051eb1d0d71457a50792e94c8b2810e13",
+  "table": "b26772cdee91709bca3b67d00bbef03f28f7671d3143a3fca4d090b390eb64b2",
+  "sources": [
+    "9c91bc4b655053ff9917344a43551bfe6acc0442cbf10b0b31960b14dbcc4a36",
+    "23e90b1699979ec7c09e93847bb329c9c25a4dc21e9b18738c01c9f39d74771e"
+  ],
+  "shared": {
+    "path": "res/drawable-nodpi/ci_boat_ticket_foreground.png",
+    "planeHashes": [
+      "4954b32868435279cd6b05f860f0068d35c16a5bb60a84a07f89e35facad69c8",
+      "62c300d701b6deba670ce4d888ab408d6c85831c257080a37d4d95a3860f7b1f"
+    ],
+    "bytes": 32641
+  },
+  "icons": 4,
+  "rows": 360,
+  "changed": 48,
+  "counts": {
+    "removed": 0,
+    "shape": 6,
+    "edge": 21,
+    "pixels": 21,
+    "xml": 0,
+    "added": 0,
+    "encoded": 0,
+    "same": 312
+  },
+  "pixels": 65207,
+  "signs": [
+    {
+      "name": "bike",
+      "changed": 12,
+      "pixels": 8494
+    },
+    {
+      "name": "boat_ticket",
+      "changed": 12,
+      "pixels": 38777
+    },
+    {
+      "name": "clock",
+      "changed": 12,
+      "pixels": 6700
+    },
+    {
+      "name": "ferry",
+      "changed": 12,
+      "pixels": 11236
+    }
+  ]
+}

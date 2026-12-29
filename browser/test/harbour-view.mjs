@@ -39,6 +39,10 @@ try {
   const after=await download('second');
   for(const [key,buffer] of [['old',before],['next',after],['table',await download('csv')]])
     assert.equal(sha(buffer),expected[key],key);
+  const drafts=unzip(await download('drafts'));
+  assert.equal(drafts.size,2);
+  for(const key of ['original','revised'])
+    assert.equal(sha(drafts.get(key+'.circleicons')),expected.projects[key]);
   const svg=unzip(await download('svg'));
   assert.equal(svg.size,48);
   for(const edition of ['original','revised']) {
@@ -111,7 +115,7 @@ try {
   }
   await click('#details');
   await q('.delta-cell span').first().waitFor();
-  assert.match(await q('.delta-reading').textContent(),/孔洞 2 → 3/);
+  assert.match(await q('.delta-reading').textContent(),/孔洞 2 → 4/);
   const cell=q('.delta-cell');
   const previous=await cell.textContent();
   await q('.delta canvas').first().press('ArrowRight');
@@ -133,7 +137,7 @@ try {
   await q('#dock #selection').waitFor();
   assert.equal(await q('#key').textContent(),'umbrella');
   assert.deepEqual(problems,[]);
-  console.log(engine,browser.version(),'624 PNG previews, 48 SVG originals, two project ZIPs, CSV and mobile inspector passed');
+  console.log(engine,browser.version(),'624 PNG previews, 48 SVG originals, two workspaces and Android ZIPs, CSV and mobile inspector passed');
 } finally {
   await browser.close();
 }

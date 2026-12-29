@@ -10,7 +10,17 @@ Convert legacy icons into adaptive launcher layers and tintable notifications. C
 
 ![Two editions of the ticket sign alongside the complete Harbour collection](docs/lab/harbour.png)
 
-Open `Harbour.html` and select the bicycle. At 24 px, the new frame encloses an extra hole in the notification mask. The gallery includes editable SVGs, both Android projects and a CSV with all 360 resources. Four revised designs account for 48 changed files.
+Open `Harbour.html` and select the bicycle. At 24 px, the new frame takes the notification mask from two holes to four. The gallery includes editable SVGs, both workspaces and Android projects, and a CSV with all 360 resources. Four revised designs account for 48 changed files.
+
+## Why did the ferry gain two holes?
+
+![Ferry masks and magnified insets with two orange pixels in WebKit](docs/lab/sampling.png)
+
+Open `Sampling.html` from the gallery. Switch the threshold from 119 to 120. Two extra holes appear in the WebKit mask. Switch to fixed sampling to see all three engines agree. The page includes both editions at five sizes and works offline.
+
+At threshold 128, browser scaling produced different stroke or hole counts in 22 of the 240 comparisons. With fixed sampling on the same sRGB PNGs, Chrome, Firefox and WebKit saved identical workspaces and byte-for-byte identical Android ZIPs. The [sampling study](docs/SAMPLING.md) links to the original measurements.
+
+[Download the offline build kit](docs/lab/CircleIcons-Tools.zip?raw=true) and run `node browser/bin/demo.mjs` in the extracted folder with Node.js 24 to reproduce the original, revised and hand-edited projects. Run it again to verify the files on disk.
 
 To check your own exports, compare the two project ZIPs in the offline lab or run the same analysis with Node.js 24.
 

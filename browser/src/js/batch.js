@@ -33,6 +33,7 @@ const Batch = (() => {
   function warnings(item) {
     const c = item.current;
     const list = [];
+    if (item.strip) list.push('图案过窄');
     if (!c.ink) list.push('仅底板');
     if (c.clipped) list.push('有裁切');
     else if (c.outside) list.push('超出安全区');
@@ -78,7 +79,7 @@ const Batch = (() => {
       title.textContent = entry.label;
       title.title = entry.label;
       content.append(title,status);
-      status.textContent = issues.length ? issues.join('，') : modified(entry)?'已调整':'轮廓吻合';
+      status.textContent = (entry.fixed?'固定采样，':'')+(issues.length ? issues.join('，') : modified(entry)?'已调整':'轮廓吻合');
       const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
       svg.setAttribute('viewBox','0 0 24 24');
       svg.setAttribute('aria-hidden','true');
@@ -123,11 +124,12 @@ const Batch = (() => {
   function focusItem(check) {
     if (!currentItem) return;
     const item=currentItem, c=item.current;
+    stripReview(item);
     byId('asset-name').textContent=item.label;
     const sizes = [...item.repairs].filter(size=>!(size===24 && item.manual)).sort((a,b)=>a-b);
     const via = [item.manual && '已采用手动调整', sizes.length && (sizes.length===5?'已修正五档通知图标':
       '已修正 '+sizes.join('、')+' px')].filter(Boolean).join('，') || '导出原始缩图';
-    byId('asset-status').textContent=(item.dimensions || 'Android 样例')+'，'+via;
+    byId('asset-status').textContent=(item.dimensions || 'Android 样例')+(item.fixed?'，固定采样':'')+'，'+via;
     byId('reset-item').disabled=!modified(item);
     ProofView.launcher(item,check || Proof.measure(item,c.scale,c.mask));
     ProofView.estimate(item);
@@ -139,6 +141,46 @@ const Batch = (() => {
     list();
     focusItem(old===currentItem?check:null);
   }
+
+  const strip=byId('strip-review'), duplicate=byId('strip-add');
+  let alternative,original;
+  function stripReview(item) {
+    strip.hidden=!item.strip;
+    duplicate.disabled=items.length>=limit;
+    if(item===original) return;
+    original=item;
+    alternative=null;
+    strip.open=false;
+    if(item.strip) byId('strip-summary').textContent=
+      '图案短边只有 '+item.strip.short+' px，查看加宽前后的效果';
+  }
+  function drawStrip() {
+    if(alternative)return;
+    alternative=entry(FixedPreview.widen(original));
+    const captions=['原宽','加宽'];
+    strip.querySelectorAll('figure').forEach((figure,i)=>{
+      const tile=[original,alternative][i].glyph.before.image;
+      const ctx=figure.querySelector('canvas').getContext('2d');
+      ctx.clearRect(0,0,24,24);
+      ctx.drawImage(tile,0,0);
+      const peak=Math.max(...new Uint8Array(Proof.alpha(tile).buffer));
+      figure.querySelector('figcaption').textContent=captions[i]+' '+peak+'/255';
+    });
+  }
+  // Details dispatches toggle on a later task. Paint before the summary
+  // opens so that the first frame already shows the selected artwork.
+  byId('strip-summary').onclick=drawStrip;
+  strip.ontoggle=()=>{if(strip.open)drawStrip();};
+  duplicate.onclick=()=>{
+    const index=items.indexOf(original)+1;
+    items.splice(index,0,alternative);
+    restart(items,false,index);
+    message('加宽副本已放在原图之后。');
+    byId('asset-name').focus();
+  };
+  byId('strip-file').onclick=()=>{
+    release(new Blob([FixedPreview.png(alternative.source)],{type:'image/png'}),alternative.label);
+  };
 
   function entry(data,stored) {
     const item = Proof.prepare(data,'round',100,stored);
@@ -193,7 +235,8 @@ const Batch = (() => {
         await nextPaint();
         if (cancelled) break;
         try {
-          loaded.push(entry(await importIcon(file)));
+          const fixed=byId('fixed-import').checked && (file.type==='image/png'||/\.png$/i.test(file.name));
+          loaded.push(entry(await (fixed?importFixedIcon:importIcon)(file)));
         } catch(e) { errors.push((file.name||'图片')+'　'+e.message); }
       }
       if (cancelled) return message('已取消添加，原列表保留。');

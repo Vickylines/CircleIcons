@@ -12,7 +12,7 @@
 
 打开 `Harbour.html`，选择「有改动 4」。单车加了斜梁，船票移动了撕票线，时刻表增加了刻度，渡轮缩短了船首中线。图册中的方角原稿按 48 格绘制，列表用圆角展示。右侧对照图取自 Android 项目文件。
 
-选择单车的 24 px 通知图，点「查看像素」。车架中间多出一个封闭区域。在「下载资源」里保存两版 Android 压缩包，回到图标实验室选入这两个文件，可复查全部差异。
+选择单车的 24 px 通知图，点「查看像素」。孔洞由两个变为四个。在「下载资源」里保存两版 Android 压缩包，回到图标实验室选入这两个文件，可复查全部差异。
 
 | 这两包中实际导出的资源 | 数量 |
 | --- | ---: |
@@ -21,7 +21,7 @@
 | 连通关系相同，越过阈值 128 | 21 |
 | 其余绘制像素变化 | 21 |
 
-四枚图标各有 12 张图片变化，合计 78,915 个像素。两版共 624 张 PNG 和 96 份配置。另附两套 SVG 原稿与 360 行对照表。下载文件的摘要见[本页样本记录](lab/harbour-chromium.json)。
+四枚图标各有 12 张图片变化，合计 73,383 个像素。两版共 624 张 PNG 和 96 份配置。另附两套 SVG 原稿、两份可继续编辑的工程与 360 行对照表。下载文件的摘要见[本页样本记录](lab/harbour-chromium.json)。
 
 ## 比较规则
 
@@ -56,15 +56,15 @@ node browser/bin/compare.mjs before.zip after.zip --format csv > changes.csv
 
 ## 测量
 
-固定两套 432 px 原图，各含 24 张。每个浏览器分别生成两份项目，再比较同一浏览器中的两版。三组都找出了同样四枚图标与 48 处文件变化。Android 15 模拟器逐包安装测试，每包匹配 445,824 个通知像素和 13,436,928 个自适应图层像素。
+图册使用[固定采样](SAMPLING.md)，三端修订前后的变化像素数都是 73,383。下表保留使用浏览器缩放时的对照数据。固定两套 432 px 原图，各含 24 张。每个浏览器分别生成两份项目，再比较同一浏览器中的两版。三组都找出了同样四枚图标与 48 处文件变化。Android 15 模拟器逐包安装测试，每包匹配 445,824 个通知像素和 13,436,928 个自适应图层像素。
 
 | 导出环境 | 连通变化 | 越过阈值 | 其余像素变化 | 变化像素总数 |
 | --- | ---: | ---: | ---: | ---: |
-| [Chrome 159](lab/harbour-chromium.json) | 6 | 21 | 21 | 78,915 |
-| [Firefox 155](lab/harbour-firefox.json) | 6 | 21 | 21 | 65,207 |
-| [WebKit 26.6](lab/harbour-webkit.json) | 7 | 20 | 21 | 65,311 |
+| [Chrome 159](lab/canvas-chromium.json) | 6 | 21 | 21 | 78,915 |
+| [Firefox 155](lab/canvas-firefox.json) | 6 | 21 | 21 | 65,207 |
+| [WebKit 26.6](lab/canvas-webkit.json) | 7 | 20 | 21 | 65,311 |
 
-WebKit 的第七处是渡轮 48 px 通知图，改稿后孔洞从三个变为五个。相同原图交给不同的浏览器做高质量缩放也会出现差异。判断一次设计修改时，宜固定导出环境。
+WebKit 的第七处是渡轮 48 px 通知图，改稿后孔洞从三个变为五个。相同原图交给不同的浏览器做高质量缩放也会出现差异。图册内的 `Sampling.html` 可以逐格核对这两处变化。
 
 性能测试换一组问题。取 Chrome 和 WebKit 导出的同一版图标，让三种引擎分别读取这对固定文件。360 份资源里有 294 组不同的 PNG 配对，三种引擎都报告 611,530 格变化。下表单位为毫秒。
 
@@ -86,9 +86,8 @@ node --test browser/test/asset-changes.mjs
 node browser/test/harbour.mjs CircleIcons.html artifacts/river chromium
 node browser/test/harbour.mjs CircleIcons.html artifacts/river firefox
 node browser/test/harbour.mjs CircleIcons.html artifacts/river webkit
-python scripts/export_harbour.py artifacts/river artifacts/exhibit
 node browser/test/benchmark-packs.mjs baseline.html CircleIcons.html chromium artifacts/river/chromium-project-full.zip artifacts/river/webkit-project-full.zip artifacts/first.json
 node browser/test/benchmark-versions.mjs CircleIcons.html chromium artifacts/river/chromium-project-full.zip artifacts/river/webkit-project-full.zip artifacts/swap.json
 ```
 
-用两次实验室构建所得的网页作为 `baseline.html` 与 `CircleIcons.html`。下载页的逐图检查使用打包时附带的摘要，独立于本机绘制结果。
+按[采样对照说明](SAMPLING.md)可重建完整图册。测速时用两次实验室构建所得的网页作为 `baseline.html` 与 `CircleIcons.html`。下载页的逐图检查使用打包时附带的摘要，独立于本机绘制结果。

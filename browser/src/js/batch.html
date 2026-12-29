@@ -2,6 +2,9 @@
   <section class="shelf" aria-labelledby="batch-title">
     <h1 id="batch-title">批量检查</h1>
     <p class="intro">检查前景裁切和通知图标的小尺寸细节。</p>
+    <label class="fixed-option"><input type="checkbox" id="fixed-import">
+      <span>导入 PNG 时固定采样<small>适合需要跨浏览器导出的 sRGB 图标</small></span>
+    </label>
     <button id="collect" class="pick-many">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       <span>添加图片 <small>可多选、粘贴或拖入，最多 24 张</small></span>
@@ -38,6 +41,21 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 14h10l1-14M10 10v6m4-6v6"/></svg>
       </button>
     </div>
+
+    <details id="strip-review" hidden>
+      <summary id="strip-summary"></summary>
+      <div class="strip-options">
+        <figure><canvas width="24" height="24" aria-label="原宽通知图"></canvas><figcaption></figcaption></figure>
+        <figure><canvas width="24" height="24" aria-label="加宽后通知图"></canvas><figcaption></figcaption></figure>
+        <div>
+          <p>把有色区域的短边扩至 36 px，长边保持原长。对照两张 24 px 通知图和各自最深一格的不透明度。</p>
+          <div>
+            <button id="strip-add" class="primary-action" type="button">添加加宽副本</button>
+            <button id="strip-file" class="text-action" type="button">下载加宽 PNG</button>
+          </div>
+        </div>
+      </div>
+    </details>
 
     <section class="sheet" aria-labelledby="mask-head">
       <div class="sheet-top">

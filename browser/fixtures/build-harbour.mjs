@@ -19,6 +19,8 @@ assert.deepEqual([...new Set(changed)].sort(),revisions);
 assert.equal(result.rows.length,360);
 assert.equal(result.changed,48);
 
+const projects=await Promise.all(['project-full','revised'].map(async name=>
+  (await readFile(join(source,'chromium-'+name+'.circleicons'))).toString('base64')));
 const left=unzip(original),right=unzip(revised);
 assert.deepEqual([...left.keys()],[...right.keys()]);
 // A common PNG appears just once. Rebuild both archives in source order.
@@ -42,7 +44,7 @@ const gallery=next.map(({name,title,art})=>{
 }).join('\n');
 const player=(await read('../src/js/versions.html')).split('<template id="asset-template">')[1].split('</template>')[0];
 const parts={
-  art:await read('river.svg'), gallery,
+  art:await read('river.svg'), gallery, projects:projects.join(' '),
   player,
   css:await read('../src/js/asset-player.css')+'\n'+await read('harbour.css'),
   script: [

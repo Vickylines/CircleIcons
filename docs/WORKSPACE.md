@@ -42,9 +42,11 @@
 
 ## 文件格式
 
-`.circleicons` 是 Gzip 压缩的 UTF-8 JSON。实验室 1.7 将 `format` 设为 `circleicons.workspace/2`。`project.icons` 保存 1 至 24 枚图标，`selected` 从 0 开始，`review` 保存同组的选择与作答位置。像素按行排列并用 Base64 表示。解压内容上限 32 MiB。
+`.circleicons` 是 Gzip 压缩的 UTF-8 JSON。普通工程采用 `circleicons.workspace/2`，含固定采样图标的工程采用 `circleicons.workspace/3`。`project.icons` 保存 1 至 24 枚图标，`selected` 从 0 开始，`review` 保存同组的选择与作答位置。像素按行排列并用 Base64 表示。解压内容上限 32 MiB。
 
 每档的 `tiles` 存原始缩图。`alternatives` 按尺寸存候选图，两者相同时写入 `null`。实验室仍能读取第一版工程，包括随附的车票练习。打开旧工程时先按旧算法还原候选图，下次保存时将这组像素写入第二版工程。
+
+第三版工程允许两种采样方式并存。固定采样图标的 `art.sampler` 为 `area1`，`art.masks` 引用 `project.masks` 中的一对圆形与系统蒙版。多枚图标可以共用一对蒙版。相同的图像样本、编辑记录和设置能在三个浏览器中生成相同的资源包。全部图标都采用[固定采样](SAMPLING.md)时，可用[离线构建工具](BUILD-KIT.md)在命令行复查。
 
 打开文件时，先在独立列表中还原图标和盲选，完成后一起切换。取消替换、文件中断或题组有误时，原列表可以继续编辑。撤销栈仅供当前编辑会话使用。
 

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Offline lab 1.9
+
+- Import sRGB PNGs with fixed sampling to produce the same editable workspace and Android ZIP across Chrome, Firefox, WebKit and Node.js 24.
+- Inspect two editions of the ferry and 23 other wayfinding signs at five sizes. Change the threshold, move the magnifier and export the full set of readings.
+- Preview very narrow artwork at notification size and add a wider copy. Keep the original alongside it.
+- Build and verify saved projects offline with the command-line kit. Its three samples include the original, revised and hand-edited Harbour collections.
+
 ### Offline lab 1.8
 
 - Compare two Android project exports by resource name, purpose and density. Open a single changed pixel, swap editions, download the full CSV or share an offline detail page.

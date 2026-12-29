@@ -100,7 +100,9 @@ const Proof = (() => {
   function measure(item, scale, mask) {
     const fg = item.plan.foreground(scale/100);
     const marks = new Int8Array(432*432), info = new Int32Array(4);
-    measureMask(alpha(fg),aperture(item.masks[mask]),marks,info);
+    const active=item.masks[mask];
+    const cut=item.fixed?FixedPreview.aperture(active).alpha:aperture(active);
+    measureMask(alpha(fg),cut,marks,info);
     const [ink,outside,clipped,diameterSquared] = info;
     return {ink,outside,clipped,diameterSquared,marks,fg,scale,mask};
   }

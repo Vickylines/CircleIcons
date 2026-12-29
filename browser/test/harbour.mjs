@@ -1,5 +1,5 @@
-// Render the same 24 original PNGs once. Import them into two browser
-// engines. Within each engine the second edition redraws exactly four signs.
+// Render the 24 original PNGs once. All three engines read those same
+// files. The second edition redraws four signs.
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -10,7 +10,7 @@ import {artwork,board,revisions} from '../fixtures/harbour.mjs';
 import {AssetPack} from '../src/js/asset-pack.mjs';
 import {AssetChanges as diff} from '../src/js/asset-changes.mjs';
 
-const [html,folder,engine='chromium']=process.argv.slice(2);
+const [html,folder,engine='chromium',fixedSources]=process.argv.slice(2);
 const url=pathToFileURL(resolve(html)).href;
 const dir=resolve(folder);
 const path=name=>join(dir,name);
@@ -31,8 +31,8 @@ async function prepare(edition,drawings) {
   const files=[];
   await mkdir(path(edition),{recursive:true});
   for(const {name,svg} of drawings) {
-    const filename=name+'.png', output=path(edition+'/'+filename);
-    if(engine==='chromium') {
+    const filename=name+'.png', output=resolve(fixedSources||dir,edition,filename);
+    if(engine==='chromium' && !fixedSources) {
       const encoded=await page.evaluate(async source=>{
         const img=new Image();
         img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(source);
@@ -65,9 +65,15 @@ async function exportPack(files,edition) {
   await page.goto(url);
   await q('[data-key=many]').click();
   await q('#batch[aria-busy=false]').waitFor();
+  if(fixedSources) await q('#fixed-import').check();
   await q('#file').setInputFiles(files);
   await q('#items button:nth-child(24)').waitFor();
   await q('#batch[aria-busy=false]').waitFor();
+  if(fixedSources) {
+    assert.match(await q('#asset-status').textContent(),/固定采样/);
+    await save('workspace-save',edition+'.circleicons');
+    await q('#batch[aria-busy=false]').waitFor();
+  }
   await click('project-start');
   await q('#project-save:enabled').waitFor();
   const pack=await save('project-save',edition+'.zip');
@@ -138,12 +144,16 @@ try {
   const referenceHashes=await Promise.all([left.project.read(resource),right.project.read(resource)]);
   assert.deepEqual(data.digests,referenceHashes.map(sha));
   await card.close();
-  const log={engine,version:browser.version(),old:sha(left.pack),next:sha(right.pack),table:sha(csv),
+  const log={engine,version:browser.version(),sampling:fixedSources?'area1':'canvas',old:sha(left.pack),next:sha(right.pack),table:sha(csv),
     sources:[originals,later].map(list=>sha(Buffer.concat(list.map(f=>f.buffer)))),
     shared:{path:resource,planeHashes:data.digests,bytes:(await readFile(path(engine+'-harbour.html'))).length},
     icons:changes.icons,rows:changes.rows.length,changed:changes.changed,counts:changes.counts,pixels:changes.pixels,
     signs:revisions.map(name=>({name,changed:changed.filter(r=>r.name===name).length,
       pixels:changed.filter(r=>r.name===name).reduce((s,r)=>s+(r.changed||0),0)}))};
+  if(fixedSources) log.projects={
+    original:sha(await readFile(path(engine+'-project-full.circleicons'))),
+    revised:sha(await readFile(path(engine+'-revised.circleicons'))),
+  };
   await writeFile(path(engine+'-harbour.json'),JSON.stringify(log,null,2)+'\n');
   assert.deepEqual(problems,[]);
   console.log(engine,log.changed,log.pixels,log.counts,revisions);

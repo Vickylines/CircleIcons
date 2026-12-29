@@ -251,7 +251,9 @@ const ProjectView = (() => {
     release=download;
     undo=null;
     busy('checking');
-    byId('project-count').textContent=items.length+' 枚图标，'+(items.length*Proof.steps.length)+' 张通知图';
+    const fixed=items.filter(item=>item.fixed).length;
+    byId('project-count').textContent=items.length+' 枚图标，'+(items.length*Proof.steps.length)+' 张通知图'+
+      (fixed?'，'+fixed+' 枚固定采样':'');
     save.textContent='下载项目 ZIP';
     repair.textContent='整组修正';
     status.textContent='正在检查五档尺寸。';

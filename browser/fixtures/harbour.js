@@ -98,6 +98,10 @@ async function unpack() {
     ['revised/'+name+'.svg',encoder.encode(b)]
   ]);
   link('svg',AssetPack.archive(paths),'harbour-svg.zip');
+  const [first,second]=id('work').textContent.split(' ');
+  id('work').remove();
+  link('drafts',AssetPack.archive([['original.circleicons',decode(first)],
+    ['revised.circleicons',decode(second)]]),'harbour-projects.zip');
   const decoded=files.map(([file,a,b])=>[file,decode(a),b?decode(b):null]);
   return Promise.all(['first','second'].map(async (key,i)=>{
     const pack=AssetPack.archive(decoded.map(([path,a,b])=>[path,i&&b?b:a]));

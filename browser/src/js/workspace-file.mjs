@@ -1,8 +1,9 @@
 // A .circleicons file is a gzip stream containing one versioned JSON document.
 // Source pixels are the normalized working canvas, without the original file's
 // path, metadata or extra frames. Alpha arrays are independent of PNG codecs.
-const WorkspaceFile = (() => {
-  const format='circleicons.workspace/2';
+export const WorkspaceFile = (() => {
+  const standard='circleicons.workspace/2';
+  const fixed='circleicons.workspace/3';
   const legacy='circleicons.workspace/1';
   const capacity=32*1024*1024;
 
@@ -24,9 +25,32 @@ const WorkspaceFile = (() => {
     return bytes;
   }
 
-  async function pack(project) {
+  function layers(icon,steps,legacy=false) {
+    const {name,initial,scale,mask,repairs,manual}=icon;
+    if (typeof name!=='string' || typeof initial!=='string' ||
+        !Number.isInteger(scale) || scale<60 || scale>110 || !['round','launcher'].includes(mask) ||
+        !Array.isArray(repairs) || !repairs.every(size=>steps.some(step=>step.size===size)))
+      throw Error('请检查工程中的资源名、尺寸和蒙版。');
+    const master=decode(icon.master,256*256);
+    const tiles=steps.map(({size})=>decode(icon.tiles[size],size*size));
+    const alternatives=legacy ? null : steps.map(({size},index)=>{
+      const encoded=icon.alternatives?.[size];
+      return encoded===null ? tiles[index] : decode(encoded,size*size);
+    });
+    return {master,tiles,alternatives,manual:manual===undefined?null:decode(manual,24*24,Uint8Array)};
+  }
+
+  function masks(project) {
+    return (project.masks||[]).map(pair=>({
+      round:decode(pair.round,432*432),launcher:decode(pair.launcher,432*432)
+    }));
+  }
+
+  async function pack(project,compress) {
+    const format=project.icons.some(icon=>icon.art?.sampler==='area1')?fixed:standard;
     const blob=new Blob([JSON.stringify({format,project})]);
     if (blob.size>capacity) throw Error('工程超过 32 MiB，请将选择记录单独导出。');
+    if(format===fixed) return new Blob([compress(new Uint8Array(await blob.arrayBuffer()))]);
     const stream=blob.stream().pipeThrough(new CompressionStream('gzip'));
     return new Response(stream).blob();
   }
@@ -47,12 +71,12 @@ const WorkspaceFile = (() => {
     }
     const doc=JSON.parse(await new Blob(parts).text());
     const project=doc?.project;
-    if (![format,legacy].includes(doc?.format) || !Array.isArray(project?.icons) || !project.icons.length ||
+    if (![fixed,standard,legacy].includes(doc?.format) || !Array.isArray(project?.icons) || !project.icons.length ||
         project.icons.length>limit || !Number.isInteger(project.selected) ||
         project.selected<0 || project.selected>=project.icons.length)
       throw Error('请选择本实验室保存的工程。');
     return {project,legacy:doc.format===legacy};
   }
 
-  return {encode,decode,pack,unpack};
+  return {encode,decode,pack,unpack,layers,masks};
 })();

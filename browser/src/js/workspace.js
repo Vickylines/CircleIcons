@@ -17,28 +17,48 @@ const Workspace = (() => {
     if (manual) icon.manual=encode(Proof.alpha(manual.image));
     if (key==='custom') {
       const source=item.source;
-      const frame=source.getContext('2d').getImageData(0,0,source.width,source.height);
-      icon.art={label,dimensions,rgba:encode(frame.data)};
+      const pixels=item.fixed?FixedPreview.pixels(source):
+        source.getContext('2d').getImageData(0,0,source.width,source.height).data;
+      icon.art={label,dimensions,rgba:encode(pixels)};
+      if(item.fixed) icon.art.sampler='area1';
     }
     return icon;
   }
 
   async function save(items,current,progress) {
     const rows=ProjectPack.rows(items);
-    const icons=[];
+    const icons=[],masks=[],indices=new Map();
     for (const [index,row] of rows.entries()) {
       if (!await progress(index,rows.length)) return;
-      icons.push(record(row));
+      const icon=record(row);
+      if(row.item.fixed) {
+        const key=row.item.masks;
+        if(!indices.has(key)) {
+          const {round,launcher}=FixedPreview.coverage(key);
+          const saved={round:encode(round),launcher:encode(launcher)};
+          const index=masks.findIndex(m=>m.round===saved.round&&m.launcher===saved.launcher);
+          indices.set(key,index<0?masks.push(saved)-1:index);
+        }
+        icon.art.masks=indices.get(key);
+      }
+      icons.push(icon);
     }
     const review=await ReviewView.snapshot(rows);
-    return WorkspaceFile.pack({selected:items.indexOf(current),icons,review});
+    const project={selected:items.indexOf(current),icons,review};
+    if(masks.length)project.masks=masks;
+    return WorkspaceFile.pack(project,bytes=>FixedEncoding.gzip(bytes,AssetPack.crc32));
   }
 
-  async function artwork(icon) {
+  async function artwork(icon,shapes) {
     if (icon.key==='custom') {
       const {label,dimensions,rgba}=icon.art;
       const side=Studio.layerSize;
       const pixels=decode(rgba,side*side*4,Uint8ClampedArray);
+      if(icon.art.sampler==='area1') {
+        const masks=shapes[icon.art.masks];
+        if(!masks) throw Error('请检查固定采样图标使用的桌面蒙版。');
+        return FixedPreview.icon(Sampling.square(pixels,side),dimensions,masks,label);
+      }
       const source=document.createElement('canvas');
       source.width=source.height=side;
       source.getContext('2d').putImageData(new ImageData(pixels,side,side),0,0);
@@ -48,33 +68,25 @@ const Workspace = (() => {
     return loadPreset(icon.key);
   }
 
-  async function restore(icon,entry,legacy) {
-    const {name,initial,scale,mask,repairs,manual}=icon;
-    if (typeof name!=='string' || typeof initial!=='string' ||
-        !Number.isInteger(scale) || scale<60 || scale>110 || !['round','launcher'].includes(mask) ||
-        !Array.isArray(repairs) || !repairs.every(size=>Proof.steps.some(step=>step.size===size)))
-      throw Error('请检查工程中的资源名、尺寸和蒙版。');
-    const master=decode(icon.master,256*256);
-    const tiles=Proof.steps.map(({size})=>decode(icon.tiles[size],size*size));
-    const alternatives=legacy ? null : Proof.steps.map(({size},index)=>{
-      const encoded=icon.alternatives?.[size];
-      return encoded===null ? tiles[index] : decode(encoded,size*size);
-    });
-    const item=entry(await artwork(icon),{master,tiles,alternatives});
+  async function restore(icon,entry,legacy,shapes) {
+    const {name,initial,scale,mask,repairs}=icon;
+    const layers=WorkspaceFile.layers(icon,Proof.steps,legacy);
+    const item=entry(await artwork(icon,shapes),layers);
     ProjectPack.restore(item,name,initial);
     Proof.evaluate(item,scale,mask);
     item.repairs=new Set(repairs);
-    if (manual!==undefined) item.manual=Proof.editor(item)(decode(manual,24*24,Uint8Array));
+    if (layers.manual) item.manual=Proof.editor(item)(layers.manual);
     return item;
   }
 
   async function open(file,limit,entry,progress) {
     const {project,legacy}=await WorkspaceFile.unpack(file,limit);
     const {icons,selected,review}=project;
+    const shapes=WorkspaceFile.masks(project).map(FixedPreview.shapes);
     const items=[];
     for (const [index,icon] of icons.entries()) {
       if (!await progress(index,icons.length)) return;
-      items.push(await restore(icon,entry,legacy));
+      items.push(await restore(icon,entry,legacy,shapes));
     }
     let ledger;
     if (review) {

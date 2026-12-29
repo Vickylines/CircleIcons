@@ -9,6 +9,7 @@ const Studio = (() => {
   }
 
   function resize(image, size, options) {
+    if (FixedPreview.has(image)) return FixedPreview.resize(image,size);
     const canvas = surface(size), ctx = canvas.getContext('2d', options);
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(image, 0, 0, size, size);
@@ -59,6 +60,7 @@ const Studio = (() => {
   }
 
   function layer(mark, ratio = 1) {
+    if (FixedPreview.has(mark)) return FixedPreview.layer(mark,ratio);
     const canvas = surface(LAYER);
     const size = Math.round(VIEW * ratio);
     const offset = (LAYER - size) / 2;
@@ -92,6 +94,7 @@ const Studio = (() => {
   }
 
   function desktop(background, foreground, aperture) {
+    if (FixedPreview.has(background)) return FixedPreview.desktop(background,foreground,aperture);
     const composite = flatten(background, foreground, LAYER);
     const canvas = surface(LAYER), ctx = canvas.getContext('2d');
     const pad = (LAYER - VIEW) / 2;

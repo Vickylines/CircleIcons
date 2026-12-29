@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f8f7ef">
+<title>图标采样对照 | CircleIcons</title>
+<style>{{css}}</style>
+</head>
+<body>
+<header>
+  <div class="brand">{{header}}</div>
+  <button id="csv" disabled>导出读数 CSV</button>
+</header>
+<main>
+  <div class="intro">
+    <div>
+      <small lang="en">HARBOUR &nbsp; / &nbsp; 24</small>
+      <h1>船头为什么多了两个孔？</h1>
+      <p>依次点 119 和 120，留意船头两侧出现的橙色小孔。</p>
+    </div>
+    {{art}}
+  </div>
+  <fieldset id="desk" disabled>
+    <legend class="sr">采样条件</legend>
+    <div class="bar controls">
+      <div class="choices">
+        <select id="sign" aria-label="选择图标"></select>
+        <select id="side" aria-label="选择边长">
+          <option>24 px</option><option>36 px</option><option selected>48 px</option><option>72 px</option><option>96 px</option>
+        </select>
+        <select id="edition" aria-label="选择版本"><option value="1">修订版</option><option value="0">初版</option></select>
+      </div>
+      <div class="methods" role="group" aria-label="采样方式">
+        <button id="native" aria-pressed="true">浏览器缩放</button>
+        <button id="stable" aria-pressed="false">固定采样</button>
+      </div>
+    </div>
+    <div class="outputs" id="results"></div>
+    <div class="focus-tools">
+      <div class="bar">
+        <div class="reading">
+          <label for="threshold">不透明度阈值</label>
+          <output id="value" for="threshold">128</output>
+        </div>
+        <div class="chips" role="group" aria-label="对照阈值">
+          <button data-at="119">119</button>
+          <button data-at="120">120</button>
+          <button data-at="128">128</button>
+          <button data-at="129">129</button>
+        </div>
+      </div>
+      <div class="range"><span>1</span><input id="threshold" type="range" min="1" max="255" value="128"><span>255</span></div>
+      <div class="bar footer">
+        <div class="legend">
+          <span><i></i>封闭区域</span><span><i></i>单格孔洞</span>
+        </div>
+        <div class="keys">
+          <label><input id="zoom" type="checkbox">只看局部</label>
+          <label><input id="source" type="checkbox">原始透明度</label>
+        </div>
+      </div>
+    </div>
+    <div class="bar inspect">
+      <div role="status" aria-atomic="true" id="status">正在读取通知图</div>
+      <div class="keys">
+        <button class="text" id="reset">回到渡轮</button>
+        <button class="next" id="next">下一处差异</button>
+      </div>
+    </div>
+  </fieldset>
+  <p class="note" id="help">点图或按方向键逐格查看。笔画按八个方向相连，孔洞按上下左右与外界隔开。不透明度达到阈值的像素属于笔画。</p>
+</main>
+<footer>来自 24 枚图标的两版 Android 项目，每版 5 档尺寸。三种浏览器均使用相同的 PNG 原稿。导出表按当前阈值列出 240 组对照。</footer>
+<template id="panel">
+  <section class="device">
+    <h2></h2>
+    <div class="dark">
+      <div class="views">
+        <div class="image">
+          <canvas role="button" tabindex="0" aria-describedby="help"></canvas>
+          <b aria-hidden="true"></b>
+        </div>
+        <div class="crop" aria-hidden="true">
+          <canvas width="9" height="9"></canvas>
+          <small>9 × 9</small>
+        </div>
+      </div>
+      <div class="quantity"><span></span><span></span></div>
+    </div>
+    <p></p>
+  </section>
+</template>
+<script id="data" type="application/octet-stream">{{data}}</script>
+<script>
+'use strict';
+{{script}}
+</script>
+</body>
+</html>

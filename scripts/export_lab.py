@@ -4,6 +4,7 @@ import base64
 from html import escape
 import json
 from pathlib import Path
+import re
 import subprocess
 import zipfile
 
@@ -49,6 +50,9 @@ def main():
         template = (folder / (section + ".html")).read_text(encoding="utf-8")
         html = html.replace("<!-- " + section.upper() + " -->", template)
     files = {"KERNEL": args.kernel, "LAB_CSS": folder / "lab.css",
+             "SAMPLING": folder / "sampling.mjs", "FIXED_ENCODING": folder / "fixed-encoding.mjs",
+             "PNG_SOURCE": folder / "png-source.mjs", "FIXED_ART": folder / "fixed-art.mjs",
+             "FIXED_PREVIEW": folder / "fixed-preview.js",
              "STUDIO": folder / "studio.js", "PROOF": folder / "proof.js", "RESOURCES": folder / "resources.js",
              "CONTROLS": folder / "controls.js", "BATCH_CSS": folder / "batch.css",
              "PROOF_VIEW": folder / "proof-view.js",
@@ -62,13 +66,13 @@ def main():
              "VERSIONS_JS": folder / "versions.js", "VERSIONS_CSS": folder / "versions.css",
              "ASSET_PLAYER": folder / "asset-player.js", "ASSET_STYLE": folder / "asset-player.css",
              "PROJECT_CSS": folder / "project.css", "PROJECT_JS": folder / "project.js",
-             "PROJECT_PACK": folder / "project-pack.js", "PROJECT_SHEET": folder / "project-sheet.js",
-             "WORKSPACE_FILE": folder / "workspace-file.js", "WORKSPACE": folder / "workspace.js",
+             "PROJECT_PACK": folder / "project-pack.js", "PROJECT_FILES": folder / "project-files.mjs",
+             "WORKSPACE_FILE": folder / "workspace-file.mjs", "WORKSPACE": folder / "workspace.js",
              "PIXEL_EDITOR": folder / "editor.js", "BATCH_JS": folder / "batch.js"}
     for marker, path in files.items():
         code = path.read_text(encoding="utf-8").replace("</script", r"<\/script")
         if path.suffix == ".mjs":
-            code = code.removeprefix("export ")
+            code = re.sub(r"^export ", "", code, flags=re.MULTILINE)
         html = html.replace("/* " + marker + " */", code)
     example = ROOT / "docs/lab/boat-ticket.circleicons"
     ticket = example.read_bytes()

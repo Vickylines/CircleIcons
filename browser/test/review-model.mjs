@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {WorkspaceFile as file} from '../src/js/workspace-file.mjs';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { runInThisContext } from 'node:vm';
@@ -110,7 +111,6 @@ test('a saved ballot resumes the displayed pair, completed records and partial c
   }
 });
 
-const file=await module('workspace-file','WorkspaceFile');
 test('an editable project carries arbitrary alpha and RGBA bytes including typed array views',async()=>{
   const bytes=Uint8Array.from({length:432*432*4+5},(_,i)=>(i*19+12)%256);
   const rgba=bytes.subarray(3,-2);

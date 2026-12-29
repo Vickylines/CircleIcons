@@ -77,7 +77,7 @@
 </main>
 <footer>
   <span>CircleIcons <span lang="en"> / HARBOUR 24</span></span>
-  <span class="note">两版 SVG 原稿与 Android 项目随页提供</span>
+  <span class="note">两版 SVG 原稿、可编辑工程与 Android 资源随页提供</span>
   <span class="print-only">新版导向图标　48 × 48 网格　橙点标注修订</span>
 </footer>
 <dialog id="sheet" aria-labelledby="sign"></dialog>
@@ -90,11 +90,13 @@
   <div class="row"><h2 id="save-title" tabindex="-1" autofocus>下载资源</h2><button class="close">关闭</button></div>
   <p id="stats"></p>
   <a id="svg" download><strong>SVG 原稿</strong><span>24 枚图标，两套可编辑的矢量图</span></a>
+  <a id="drafts" download><strong>可编辑工程</strong><span>两版 .circleicons 文件，解压后在实验室打开</span></a>
   <a id="first" download><strong>Android 初版</strong><span>312 张 PNG，48 份自适应图标配置</span></a>
   <a id="second" download><strong>Android 新版</strong><span>312 张 PNG，48 份自适应图标配置</span></a>
   <a id="csv" download><strong>对照清单 CSV</strong><span>按变化类型列出全部 360 份资源</span></a>
   <p>将两份 Android 压缩包放入 CircleIcons 实验室的「核对两版」，可以逐格复查。</p>
 </dialog>
+<script type="application/octet-stream" id="work">{{projects}}</script>
 <script type="application/octet-stream" id="payload">{{data}}</script>
 <script>
 'use strict';
