@@ -39,7 +39,8 @@ async function prepare(edition,drawings) {
         await img.decode();
         const canvas=document.createElement('canvas');
         canvas.width=canvas.height=432;
-        canvas.getContext('2d').drawImage(img,0,0);
+        // Keep the same raster path for the first and the last sign.
+        canvas.getContext('2d',{willReadFrequently:true}).drawImage(img,0,0);
         return canvas.toDataURL('image/png').split(',')[1];
       },svg);
       await writeFile(output,Buffer.from(encoded,'base64'));
@@ -96,6 +97,8 @@ try {
   }
   const originals=await prepare('original',artwork(false));
   const later=await prepare('revised',artwork(true));
+  const edits=originals.filter((f,i)=>!f.buffer.equals(later[i].buffer)).map(f=>f.name.slice(0,-4)).sort();
+  assert.deepEqual(edits,revisions);
   const left=await exportPack(originals,'project-full');
   const right=await exportPack(later,'revised');
   const changes=await diff.compare(left.project,right.project);
@@ -119,7 +122,25 @@ try {
   await q('#asset-panel[aria-busy=false] .delta').waitFor();
   await page.screenshot({path:path(engine+'-harbour.png')});
   await save('asset-share','harbour.html');
+  const resource=await q('.delta-file').textContent();
+  const card=await browser.newPage({offline:engine===chromium});
+  await card.route(/^https?:/,route=>{problems.push(route.request().url());return route.abort();});
+  card.setDefaultTimeout(90000);
+  await card.goto(pathToFileURL(path(engine+'-harbour.html')).href);
+  await card.locator('.delta').waitFor();
+  const data=await card.evaluate(async()=>{
+    const images=await decoded;
+    const digests=await Promise.all(images.map(async pixels=>Array.from(
+      new Uint8Array(await crypto.subtle.digest('SHA-256',pixels)),v=>v.toString(16).padStart(2,'0')).join('')));
+    return {path:document.querySelector('.delta-file').textContent,digests};
+  });
+  assert.equal(data.path,resource);
+  const referenceHashes=await Promise.all([left.project.read(resource),right.project.read(resource)]);
+  assert.deepEqual(data.digests,referenceHashes.map(sha));
+  await card.close();
   const log={engine,version:browser.version(),old:sha(left.pack),next:sha(right.pack),table:sha(csv),
+    sources:[originals,later].map(list=>sha(Buffer.concat(list.map(f=>f.buffer)))),
+    shared:{path:resource,planeHashes:data.digests,bytes:(await readFile(path(engine+'-harbour.html'))).length},
     icons:changes.icons,rows:changes.rows.length,changed:changes.changed,counts:changes.counts,pixels:changes.pixels,
     signs:revisions.map(name=>({name,changed:changed.filter(r=>r.name===name).length,
       pixels:changed.filter(r=>r.name===name).reduce((s,r)=>s+(r.changed||0),0)}))};

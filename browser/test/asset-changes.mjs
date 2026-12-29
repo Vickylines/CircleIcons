@@ -52,6 +52,8 @@ test('decode every PNG filter, wrapped subtraction, IDAT boundaries and partial 
   for(const modes of [[0],[1],[2],[3],[4],[1,4,0,3,2]]) {
     const x=await pack([[file('letter'),png(src,24,modes)]]);
     assert.deepEqual(await x.read(file('letter')),src);
+    const mask=await x.read(file('letter'),true);
+    assert.deepEqual(mask.filter((_,i)=>i%4===3),src.filter((_,i)=>i%4===3));
   }
 });
 
@@ -153,6 +155,22 @@ test('all 262,144 ordered pairs of 3 × 3 masks agree with the bit-set oracle',(
         assert.fail(JSON.stringify({i,j,ink,a,b,r}));
     }
   }
+});
+
+test('reuse only matching PNG pairs and count every resource, including repeated art',async()=>{
+  const draw=at=>png(rgba(24,i=>i===at?255:0));
+  const blank=draw(-1),mark=draw(2),other=draw(3);
+  const a=await pack([[file('a'),blank],[file('b'),blank],[file('c'),blank]]);
+  const b=await pack([[file('a'),mark],[file('b'),mark],[file('c'),other]]);
+  const read=b.read;
+  let calls=0;
+  b.read=(...args)=>{calls++;return read(...args);};
+  b.entries.get(file('c')).checksum=b.entries.get(file('b')).checksum;
+  const result=await diff.compare(a,b);
+  assert.equal(calls,2);
+  assert.equal(result.changed,3);
+  assert.equal(result.pixels,3);
+  assert.deepEqual(result.rows.map(row=>row.peak.x),[2,2,3]);
 });
 
 test('swapping direction is identical to re-reading both packs, including topology and file order',async()=>{

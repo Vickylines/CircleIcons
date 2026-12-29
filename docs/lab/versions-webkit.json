@@ -1,0 +1,314 @@
+{
+  "baseline": "099d20b146b86ce44c4fe3aa57317aaed21892c4",
+  "fresh": {
+    "engine": "webkit",
+    "version": "26.6",
+    "bytes": [
+      2169676,
+      1311716
+    ],
+    "archives": [
+      "c8abc9d1dba651e006bf5dbe86212309290e0950f6352b84a78f2d70a96d1567",
+      "dcf9060fa7bd7c0f45ad2334357f42a16aa40dc231044a9ec488ccb129500a07"
+    ],
+    "icons": 24,
+    "uniquePngPairs": 294,
+    "resources": 360,
+    "counts": {
+      "removed": 0,
+      "shape": 10,
+      "edge": 219,
+      "pixels": 59,
+      "xml": 0,
+      "added": 0,
+      "encoded": 24,
+      "same": 48
+    },
+    "changedPixels": 611530,
+    "readingSHA256": "930ba6f05d33a6b0f7f058b55e2bbaa6f6436c9a4d34badeaa66096c9d07bed1",
+    "medianMs": {
+      "before": {
+        "index": 22.5,
+        "compare": 4892.5,
+        "total": 4915.5
+      },
+      "after": {
+        "index": 9.5,
+        "compare": 1431,
+        "total": 1440.5
+      }
+    },
+    "rawMs": {
+      "before": [
+        {
+          "index": 25,
+          "compare": 5323,
+          "total": 5348
+        },
+        {
+          "index": 26,
+          "compare": 4904,
+          "total": 4930
+        },
+        {
+          "index": 20,
+          "compare": 4944,
+          "total": 4964
+        },
+        {
+          "index": 28,
+          "compare": 4815,
+          "total": 4843
+        },
+        {
+          "index": 20,
+          "compare": 4881,
+          "total": 4901
+        },
+        {
+          "index": 20,
+          "compare": 4852,
+          "total": 4872
+        }
+      ],
+      "after": [
+        {
+          "index": 8,
+          "compare": 1424,
+          "total": 1432
+        },
+        {
+          "index": 9,
+          "compare": 1390,
+          "total": 1399
+        },
+        {
+          "index": 11,
+          "compare": 1438,
+          "total": 1449
+        },
+        {
+          "index": 8,
+          "compare": 1513,
+          "total": 1521
+        },
+        {
+          "index": 10,
+          "compare": 1392,
+          "total": 1402
+        },
+        {
+          "index": 10,
+          "compare": 1816,
+          "total": 1826
+        }
+      ]
+    }
+  },
+  "repeated": {
+    "engine": "webkit",
+    "version": "26.6",
+    "bytes": [
+      2813984,
+      1424328
+    ],
+    "archives": [
+      "ec61d46b8bb55728279b62a87377cb4f3bfcb07f97b6940d8b173240327e750c",
+      "cc664851589ddb4b0e86441d8bf557d7654ab5d6ecd004e4daa8c2839b62d3af"
+    ],
+    "icons": 24,
+    "uniquePngPairs": 78,
+    "resources": 360,
+    "counts": {
+      "removed": 0,
+      "shape": 76,
+      "edge": 164,
+      "pixels": 52,
+      "xml": 0,
+      "added": 0,
+      "encoded": 20,
+      "same": 48
+    },
+    "changedPixels": 704960,
+    "readingSHA256": "5dc1c76f3eec7f64aacee071998026c9cd39cbdd2f741faf4396f2e5bc45d3bc",
+    "medianMs": {
+      "before": {
+        "index": 32,
+        "compare": 4975,
+        "total": 5006
+      },
+      "after": {
+        "index": 17,
+        "compare": 412.5,
+        "total": 434.5
+      }
+    },
+    "rawMs": {
+      "before": [
+        {
+          "index": 35,
+          "compare": 5010,
+          "total": 5045
+        },
+        {
+          "index": 40,
+          "compare": 5257,
+          "total": 5297
+        },
+        {
+          "index": 29,
+          "compare": 5086,
+          "total": 5115
+        },
+        {
+          "index": 25,
+          "compare": 4872,
+          "total": 4897
+        },
+        {
+          "index": 27,
+          "compare": 4940,
+          "total": 4967
+        },
+        {
+          "index": 53,
+          "compare": 4880,
+          "total": 4933
+        }
+      ],
+      "after": [
+        {
+          "index": 17,
+          "compare": 461,
+          "total": 478
+        },
+        {
+          "index": 11,
+          "compare": 406,
+          "total": 417
+        },
+        {
+          "index": 27,
+          "compare": 404,
+          "total": 431
+        },
+        {
+          "index": 17,
+          "compare": 475,
+          "total": 492
+        },
+        {
+          "index": 11,
+          "compare": 385,
+          "total": 396
+        },
+        {
+          "index": 19,
+          "compare": 419,
+          "total": 438
+        }
+      ]
+    }
+  },
+  "swap": {
+    "engine": "webkit",
+    "version": "26.6",
+    "bytes": [
+      2169676,
+      1311716
+    ],
+    "archives": [
+      "c8abc9d1dba651e006bf5dbe86212309290e0950f6352b84a78f2d70a96d1567",
+      "dcf9060fa7bd7c0f45ad2334357f42a16aa40dc231044a9ec488ccb129500a07"
+    ],
+    "icons": 24,
+    "entries": 360,
+    "counts": {
+      "removed": 0,
+      "shape": 10,
+      "edge": 219,
+      "pixels": 59,
+      "xml": 0,
+      "added": 0,
+      "encoded": 24,
+      "same": 48
+    },
+    "changedPixels": 611530,
+    "tableSHA256": "87e17ab572f22350500dfc3ff68f70f8924b04dc7a421f5b88934814b3e04ebb",
+    "reverseRepetitions": 100,
+    "medianMs": {
+      "recompute": 1584.5,
+      "reverse": 0.04,
+      "uiLayout": 21.5,
+      "uiWithFrames": 58.5
+    },
+    "modelMs": [
+      {
+        "reverse": 0.04,
+        "read": 1721
+      },
+      {
+        "read": 1971,
+        "reverse": 0.05
+      },
+      {
+        "reverse": 0.04,
+        "read": 1448
+      },
+      {
+        "read": 1732,
+        "reverse": 0.04
+      },
+      {
+        "reverse": 0.04,
+        "read": 1405
+      },
+      {
+        "read": 1423,
+        "reverse": 0.04
+      }
+    ],
+    "uiMs": [
+      {
+        "layout": 25,
+        "total": 59
+      },
+      {
+        "layout": 24,
+        "total": 66
+      },
+      {
+        "layout": 18,
+        "total": 58
+      },
+      {
+        "layout": 14,
+        "total": 48
+      },
+      {
+        "layout": 19,
+        "total": 58
+      },
+      {
+        "layout": 14,
+        "total": 32
+      },
+      {
+        "layout": 13,
+        "total": 52
+      },
+      {
+        "layout": 27,
+        "total": 73
+      },
+      {
+        "layout": 24,
+        "total": 71
+      },
+      {
+        "layout": 24,
+        "total": 59
+      }
+    ]
+  }
+}

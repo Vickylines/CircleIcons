@@ -99,6 +99,11 @@ jobs:
       - name: Install offline preview checks
         if: matrix.api == 35
         run: npm ci --prefix browser --ignore-scripts --no-fund --no-audit
+      - name: Verify every image and download in the published Harbour exhibit
+        if: matrix.api == 35
+        run: |
+          unzip -q docs/lab/Harbour.zip -d "$RUNNER_TEMP/harbour"
+          CHROME_CHANNEL=chrome node browser/test/harbour-view.mjs "$RUNNER_TEMP/harbour/Harbour.html" docs/lab/harbour-chromium.json
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

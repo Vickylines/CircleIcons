@@ -4,6 +4,16 @@
 
 [下载离线实验室](docs/lab/CircleIcons-Lab.zip?raw=true)　[六图 Android 资源包](docs/lab/CircleIcons-Android.zip?raw=true)　[算法与实测](docs/RENDERING.md)　[English](README.en.md)
 
+## 江岸通行
+
+[离线图册和演示](docs/lab/Harbour.zip?raw=true)　[两版核对与命令行工具](docs/VERSIONS.md)
+
+![江岸通行，选择 24 枚轮渡站图标中的船票，查看两版 Android 桌面图标](docs/lab/harbour.png)
+
+解压后打开 `Harbour.html`，点「有改动 4」，选单车的 24 px 通知图。加了斜梁以后，车架中间多出一个小孔。点「查看像素」放大检查，点「下载资源」可取两套 SVG 原稿和 Android 项目。
+
+在实验室打开「批量检查」「核对两版」，选入两份 Android 压缩包。360 份资源中有 48 份发生改动。选「车票示例」还可以试试从 90 份资源中找到唯一变化的一格。
+
 ## 星环上方的圆点去哪了
 
 解压离线实验室，打开 `CircleIcons.html`，选「批量检查」和「项目导出」。网页在本机处理图像。

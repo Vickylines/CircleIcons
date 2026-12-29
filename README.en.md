@@ -4,6 +4,22 @@ Convert legacy icons into adaptive launcher layers and tintable notifications. C
 
 [Download the offline lab](docs/lab/CircleIcons-Lab.zip?raw=true) | [Six-icon Android resource pack](docs/lab/CircleIcons-Android.zip?raw=true) | [中文](README.md) | [Rendering and measurements](docs/RENDERING.md)
 
+## Harbour, a set of 24 wayfinding icons
+
+[Download the interactive gallery and printable sheet](docs/lab/Harbour.zip?raw=true) | [Comparison method and measurements](docs/VERSIONS.md)
+
+![Two editions of the ticket sign alongside the complete Harbour collection](docs/lab/harbour.png)
+
+Open `Harbour.html` and select the bicycle. At 24 px, the new frame encloses an extra hole in the notification mask. The gallery includes editable SVGs, both Android projects and a CSV with all 360 resources. Four revised designs account for 48 changed files.
+
+To check your own exports, compare the two project ZIPs in the offline lab or run the same analysis with Node.js 24.
+
+```sh
+node browser/bin/compare.mjs before.zip after.zip --format json --fail-on shape
+```
+
+The shape rule flags removed resources and changes in the connectivity of strokes and holes. Exit codes are 0 for a pass, 1 for a matching change and 2 for invalid input.
+
 ## Where did the little moon go?
 
 Unzip the lab and open `CircleIcons.html`. The browser UI is in Chinese. All image processing runs locally.

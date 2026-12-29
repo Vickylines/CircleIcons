@@ -146,10 +146,18 @@ const AssetView = (() => {
     }
   }
 
-  function sharePage() {
-    const {row,images}=current;
-    const data=JSON.stringify({...current,view:info(),
-      images:images.map(array=>array?WorkspaceFile.encode(array):null)});
+  async function compressed(image) {
+    if(!image) return null;
+    const stream=new Blob([image]).stream().pipeThrough(new CompressionStream('gzip'));
+    return WorkspaceFile.encode(new Uint8Array(await new Response(stream).arrayBuffer()));
+  }
+
+  async function sharePage() {
+    const ticket=view, {row,images}=current;
+    share.disabled=true;
+    const data=JSON.stringify({...current,view:info(),images:await Promise.all(images.map(compressed))});
+    if(ticket!==view || !dialog.open) return;
+    share.disabled=false;
     const html=`<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -162,13 +170,23 @@ const AssetView = (() => {
 <body class="delta-page">
 <main>
 <h1>两版资源核对</h1>
-${template.innerHTML.replace('<h3></h3>','<h2></h2>')}
+<template>${template.innerHTML.replace('<h3></h3>','<h2></h2>')}</template>
 </main>
 <script>
 ${byId('asset-player').textContent}
 const data=${data};
-data.images=data.images.map(s=>s?Uint8Array.from(atob(s),c=>c.charCodeAt(0)):null);
-AssetPlayer.mount(document.querySelector('main'),data);
+async function readImage(value) {
+  if(!value) return null;
+  const bytes=Uint8Array.from(atob(value),c=>c.charCodeAt(0));
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+const decoded=Promise.all(data.images.map(readImage));
+decoded.then(images=>{
+  const main=document.querySelector('main');
+  main.append(main.querySelector('template').content.cloneNode(true));
+  AssetPlayer.mount(main,{...data,images});
+});
 </script>
 </body>
 </html>`;

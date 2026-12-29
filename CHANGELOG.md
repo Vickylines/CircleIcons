@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Offline lab 1.8
+
+- Compare two Android project exports by resource name, purpose and density. Open a single changed pixel, swap editions, download the full CSV or share an offline detail page.
+- Check the same files from Node.js with optional rules for removed resources, stroke and hole changes, threshold crossings or any visible change.
+- Explore the 24 original Harbour icons with their source SVGs, two working Android projects and a print sheet.
+
+### Icon Lab 1.7
+
+- Inspect all 255 opacity thresholds. Compare the original, the scaled icon and its correction with a shared cursor in the browser and on Android.
+- Repair narrow gaps and preserve local detail when reducing the artwork to a notification mask.
+
+### Offline lab 1.6
+
+- Save a project with source images, editable strokes and per-density choices. Reopen the project and undo a previous change.
+
 ### Offline lab 1.5
 
 - Compare the two notification masks in a blind review at their original size, on light and dark surfaces, or magnified.

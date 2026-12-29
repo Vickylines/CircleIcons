@@ -157,25 +157,40 @@ export const AssetChanges = (() => {
   async function compare(left,right,progress=()=>true) {
     const paths=new Set([...left.entries.keys(),...right.entries.keys()]);
     const counts=Object.fromEntries(Object.keys(kinds).map(k=>[k,0]));
-    const rows=[], changedNames=new Set();
-    let changed=0, pixels=0;
-    for(const path of paths) {
-      if(!await progress(rows.length,paths.size)) return null;
+    const rows=[], changedNames=new Set(), cache=new Map();
+    let changed=0,pixels=0;
+    function inspect(a,b) {
+      if(!a || !b) return {kind:a?'removed':'added'};
+      if(identical(a.data,b.data)) return {kind:'same',changed:0};
+      if(!a.size) return {kind:'xml'};
+      // A checksum is only a lookup hint. Confirm both byte sequences before
+      // reusing a result. Keep the small measurements, not decoded images.
+      const key=a.role+'/'+a.checksum+'/'+b.checksum;
+      const match=cache.get(key);
+      if(match && identical(a.data,match.a) && identical(b.data,match.b)) return match.delta;
+      const mask=tint(a.role);
+      const delta=Promise.all([left.read(a.path,mask),right.read(b.path,mask)])
+        .then(([x,y])=>measure(x,y,a.size,a.role));
+      cache.set(key,{a:a.data,b:b.data,delta});
+      return delta;
+    }
+    async function row(path) {
       const a=left.entries.get(path), b=right.entries.get(path);
       const {name,role,density,size}=a||b;
-      let delta;
-      if(!a || !b) delta={kind:a?'removed':'added'};
-      else if(identical(a.data,b.data)) delta={kind:'same',changed:0};
-      else if(!size) delta={kind:'xml'};
-      else {
-        const [before,after]=await Promise.all([left.read(path),right.read(path)]);
-        delta=measure(before,after,size,role);
-      }
+      const delta=await inspect(a,b);
       counts[delta.kind]++;
       if(group(delta)!=='stable') {changed++;changedNames.add(name);}
       pixels+=delta.changed||0;
-      rows.push({name,role,density,size,path,...delta});
+      return {name,role,density,size,path,...delta};
     }
+    // Limit concurrent decoders to four pairs even on large projects.
+    const pending=[];
+    for(const path of paths) {
+      if(!await progress(rows.length+pending.length,paths.size)) return null;
+      pending.push(path);
+      if(pending.length===4) rows.push(...await Promise.all(pending.splice(0).map(row)));
+    }
+    rows.push(...await Promise.all(pending.map(row)));
     sortRows(rows);
     const added=[...right.names].filter(n=>!left.names.has(n)).sort();
     const removed=[...left.names].filter(n=>!right.names.has(n)).sort();

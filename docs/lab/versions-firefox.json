@@ -1,0 +1,314 @@
+{
+  "baseline": "099d20b146b86ce44c4fe3aa57317aaed21892c4",
+  "fresh": {
+    "engine": "firefox",
+    "version": "155.0",
+    "bytes": [
+      2169676,
+      1311716
+    ],
+    "archives": [
+      "c8abc9d1dba651e006bf5dbe86212309290e0950f6352b84a78f2d70a96d1567",
+      "dcf9060fa7bd7c0f45ad2334357f42a16aa40dc231044a9ec488ccb129500a07"
+    ],
+    "icons": 24,
+    "uniquePngPairs": 294,
+    "resources": 360,
+    "counts": {
+      "removed": 0,
+      "shape": 10,
+      "edge": 219,
+      "pixels": 59,
+      "xml": 0,
+      "added": 0,
+      "encoded": 24,
+      "same": 48
+    },
+    "changedPixels": 611530,
+    "readingSHA256": "930ba6f05d33a6b0f7f058b55e2bbaa6f6436c9a4d34badeaa66096c9d07bed1",
+    "medianMs": {
+      "before": {
+        "index": 36,
+        "compare": 810.5,
+        "total": 846.5
+      },
+      "after": {
+        "index": 31.5,
+        "compare": 638.5,
+        "total": 670
+      }
+    },
+    "rawMs": {
+      "before": [
+        {
+          "index": 36,
+          "compare": 812,
+          "total": 848
+        },
+        {
+          "index": 36,
+          "compare": 809,
+          "total": 845
+        },
+        {
+          "index": 36,
+          "compare": 823,
+          "total": 859
+        },
+        {
+          "index": 36,
+          "compare": 807,
+          "total": 843
+        },
+        {
+          "index": 37,
+          "compare": 834,
+          "total": 871
+        },
+        {
+          "index": 37,
+          "compare": 798,
+          "total": 835
+        }
+      ],
+      "after": [
+        {
+          "index": 31,
+          "compare": 641,
+          "total": 672
+        },
+        {
+          "index": 32,
+          "compare": 710,
+          "total": 742
+        },
+        {
+          "index": 32,
+          "compare": 636,
+          "total": 668
+        },
+        {
+          "index": 31,
+          "compare": 579,
+          "total": 610
+        },
+        {
+          "index": 31,
+          "compare": 651,
+          "total": 682
+        },
+        {
+          "index": 32,
+          "compare": 623,
+          "total": 655
+        }
+      ]
+    }
+  },
+  "repeated": {
+    "engine": "firefox",
+    "version": "155.0",
+    "bytes": [
+      2813984,
+      1424328
+    ],
+    "archives": [
+      "ec61d46b8bb55728279b62a87377cb4f3bfcb07f97b6940d8b173240327e750c",
+      "cc664851589ddb4b0e86441d8bf557d7654ab5d6ecd004e4daa8c2839b62d3af"
+    ],
+    "icons": 24,
+    "uniquePngPairs": 78,
+    "resources": 360,
+    "counts": {
+      "removed": 0,
+      "shape": 76,
+      "edge": 164,
+      "pixels": 52,
+      "xml": 0,
+      "added": 0,
+      "encoded": 20,
+      "same": 48
+    },
+    "changedPixels": 704960,
+    "readingSHA256": "5dc1c76f3eec7f64aacee071998026c9cd39cbdd2f741faf4396f2e5bc45d3bc",
+    "medianMs": {
+      "before": {
+        "index": 45,
+        "compare": 849.5,
+        "total": 894
+      },
+      "after": {
+        "index": 40,
+        "compare": 198.5,
+        "total": 238.5
+      }
+    },
+    "rawMs": {
+      "before": [
+        {
+          "index": 44,
+          "compare": 847,
+          "total": 891
+        },
+        {
+          "index": 44,
+          "compare": 852,
+          "total": 896
+        },
+        {
+          "index": 45,
+          "compare": 840,
+          "total": 885
+        },
+        {
+          "index": 45,
+          "compare": 859,
+          "total": 904
+        },
+        {
+          "index": 49,
+          "compare": 843,
+          "total": 892
+        },
+        {
+          "index": 46,
+          "compare": 863,
+          "total": 909
+        }
+      ],
+      "after": [
+        {
+          "index": 40,
+          "compare": 189,
+          "total": 229
+        },
+        {
+          "index": 40,
+          "compare": 208,
+          "total": 248
+        },
+        {
+          "index": 39,
+          "compare": 185,
+          "total": 224
+        },
+        {
+          "index": 40,
+          "compare": 209,
+          "total": 249
+        },
+        {
+          "index": 40,
+          "compare": 209,
+          "total": 249
+        },
+        {
+          "index": 40,
+          "compare": 183,
+          "total": 223
+        }
+      ]
+    }
+  },
+  "swap": {
+    "engine": "firefox",
+    "version": "155.0",
+    "bytes": [
+      2169676,
+      1311716
+    ],
+    "archives": [
+      "c8abc9d1dba651e006bf5dbe86212309290e0950f6352b84a78f2d70a96d1567",
+      "dcf9060fa7bd7c0f45ad2334357f42a16aa40dc231044a9ec488ccb129500a07"
+    ],
+    "icons": 24,
+    "entries": 360,
+    "counts": {
+      "removed": 0,
+      "shape": 10,
+      "edge": 219,
+      "pixels": 59,
+      "xml": 0,
+      "added": 0,
+      "encoded": 24,
+      "same": 48
+    },
+    "changedPixels": 611530,
+    "tableSHA256": "87e17ab572f22350500dfc3ff68f70f8924b04dc7a421f5b88934814b3e04ebb",
+    "reverseRepetitions": 100,
+    "medianMs": {
+      "recompute": 684.5,
+      "reverse": 0.09,
+      "uiLayout": 7,
+      "uiWithFrames": 31
+    },
+    "modelMs": [
+      {
+        "reverse": 0.1,
+        "read": 671
+      },
+      {
+        "read": 682,
+        "reverse": 0.09
+      },
+      {
+        "reverse": 0.07,
+        "read": 705
+      },
+      {
+        "read": 689,
+        "reverse": 0.08
+      },
+      {
+        "reverse": 0.1,
+        "read": 687
+      },
+      {
+        "read": 664,
+        "reverse": 0.09
+      }
+    ],
+    "uiMs": [
+      {
+        "layout": 7,
+        "total": 31
+      },
+      {
+        "layout": 7,
+        "total": 31
+      },
+      {
+        "layout": 8,
+        "total": 32
+      },
+      {
+        "layout": 7,
+        "total": 31
+      },
+      {
+        "layout": 7,
+        "total": 31
+      },
+      {
+        "layout": 7,
+        "total": 31
+      },
+      {
+        "layout": 8,
+        "total": 32
+      },
+      {
+        "layout": 6,
+        "total": 30
+      },
+      {
+        "layout": 6,
+        "total": 31
+      },
+      {
+        "layout": 7,
+        "total": 32
+      }
+    ]
+  }
+}

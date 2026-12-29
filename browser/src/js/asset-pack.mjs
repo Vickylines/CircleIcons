@@ -7,7 +7,7 @@ export const AssetPack = (() => {
 
   function crc32(bytes) {
     let crc = 0xffffffff;
-    for (const byte of bytes) crc = table[(crc ^ byte) & 255] ^ (crc >>> 8);
+    for (let i=0;i<bytes.length;i++) crc = table[(crc ^ bytes[i]) & 255] ^ (crc >>> 8);
     return (crc ^ 0xffffffff) >>> 0;
   }
 
@@ -82,15 +82,16 @@ export const AssetPack = (() => {
       const info=describe(path);
       if (info) {
         const data=bytes.subarray(offset,offset+size);
-        if(crc32(data)!==u32(position+16)) throw new Error('资源校验失败，'+path);
+        const checksum=u32(position+16);
+        if(crc32(data)!==checksum) throw new Error('资源校验失败，'+path);
         if(info.size) header(data,info.size);
-        entries.set(path,{path,...info,data});
+        entries.set(path,{path,...info,data,checksum});
         names.add(info.name);
       } else if (!['report.csv','README.txt','index.html'].includes(path)) throw new Error(format);
       position+=46+length+u16(position+30)+u16(position+32);
     }
     if (position!==end || !entries.size || names.size>24) throw new Error(format);
-    return {entries,names,read:path=>rgba(entries.get(path))};
+    return {entries,names,read:(path,alphaOnly)=>rgba(entries.get(path),alphaOnly)};
   }
 
   const invalid='图片应为项目导出尺寸的 8 位 RGBA PNG。';
@@ -108,7 +109,7 @@ export const AssetPack = (() => {
 
   // Canvas readback can premultiply colour channels. Decode the exported
   // RGBA samples directly so the CLI and all browsers compare the same bytes.
-  async function rgba({data,size}) {
+  async function rgba({data,size},alphaOnly=false) {
     const chunks=[];
     for (let start=33; start+12<=data.length;) {
       const length=big(data,start), kind=big(data,start+4);
@@ -133,21 +134,31 @@ export const AssetPack = (() => {
     }
     if(filled!==encoded.length) throw new Error(invalid);
     const pixels=new Uint8Array(stride*size);
-    let pos=0;
+    // In RGBA PNGs, every filter predicts alpha exclusively from alpha.
+    // A tinted glyph never needs reconstruction of the other channels.
+    const step=alphaOnly?4:1;
     for(let row=0;row<size;row++) {
-      const method=encoded[pos++];
-      const first=row*stride, end=first+stride;
-      if(method===0) {
-        pixels.set(encoded.subarray(pos,pos+stride),first);
-        pos+=stride;
+      const first=row*stride, end=first+stride, offset=row+1;
+      const method=encoded[first+row];
+      if(method===0 || (method===2 && row===0)) {
+        pixels.set(encoded.subarray(first+offset,end+offset),first);
         continue;
       }
       if(method>4) throw new Error(invalid);
-      for(let i=first;i<end;i++) {
-        const a=i-first>=4 ? pixels[i-4] : 0;
-        const b=row ? pixels[i-stride] : 0;
-        const c=row && i-first>=4 ? pixels[i-stride-4] : 0;
-        pixels[i]=encoded[pos++] + (method===1?a : method===2?b : method===3?(a+b)>>1 : paeth(a,b,c));
+      const start=first+(alphaOnly?3:0);
+      if(method===1) {
+        for(let i=start;i<end;i+=step)
+          pixels[i]=encoded[i+offset]+(i-first>=4?pixels[i-4]:0);
+      } else if(method===2) {
+        for(let i=start;i<end;i+=step)
+          pixels[i]=encoded[i+offset]+pixels[i-stride];
+      } else {
+        for(let i=start;i<end;i+=step) {
+          const a=i-first>=4 ? pixels[i-4] : 0;
+          const b=row ? pixels[i-stride] : 0;
+          const c=row && i-first>=4 ? pixels[i-stride-4] : 0;
+          pixels[i]=encoded[i+offset] + (method===3?(a+b)>>1 : paeth(a,b,c));
+        }
       }
     }
     return pixels;
