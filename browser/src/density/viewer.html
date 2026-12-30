@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>两档之间 | CircleIcons 通知图标</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#122f34"/><path d="M6 17h6v8H6zm7-6h6v14h-6zm7-5h6v19h-6z" fill="#ffad66"/></svg>CircleIcons</div>
+  <span>通知图标</span>
+  <button id="method" aria-haspopup="dialog">测量方法</button>
+</header>
+<p role="status" id="busy">正在读取 Android 画面…</p>
+<main hidden>
+  <section class="intro">
+    <h1>两档之间</h1>
+    <p id="lead"></p>
+  </section>
+  <div class="work">
+    <section class="settings" aria-labelledby="target">
+      <h2 id="target">怎么选补图</h2>
+      <div id="limits">
+        <div class="line"><label for="budget">最多添加</label><output for="budget" id="amount"></output></div>
+        <input id="budget" type="range" min="1" value="1">
+      </div>
+      <div class="switch" role="group" aria-label="选择策略">
+        <button id="safe" aria-pressed="true">逐项保护</button>
+        <button id="fewer" aria-pressed="false">总量优先</button>
+      </div>
+      <p id="rule"></p>
+      <div id="totals" aria-live="polite" aria-atomic="true">
+        <div><span>改善</span><b id="wins"></b></div>
+        <div><span>变差</span><b id="loss"></b></div>
+        <div><span>新增字节</span><b id="volume"></b></div>
+      </div>
+      <p id="summary"></p>
+      <div id="suggestions">
+        <h3 id="list-title">选中的补图</h3>
+        <div id="list" role="group" aria-labelledby="list-title"></div>
+      </div>
+    </section>
+    <section class="inspector" aria-labelledby="subject">
+      <div class="blue">
+        <div class="caps">
+          <h2 id="subject"></h2>
+          <label><span class="sr">查看系统</span><select id="api"></select></label>
+        </div>
+        <div class="pair">
+          <figure>
+            <figcaption><span>原来</span><strong id="srcA"></strong></figcaption>
+            <canvas id="a" role="img" aria-label="原资源实际绘制"></canvas>
+            <div class="foot"><canvas id="tinyA" aria-hidden="true"></canvas><span id="factsA"></span></div>
+          </figure>
+          <figure>
+            <figcaption><span>调整后</span><strong id="srcB"></strong></figcaption>
+            <canvas id="b" role="img" aria-label="补图后实际绘制"></canvas>
+            <div class="foot"><canvas id="tinyB" aria-hidden="true"></canvas><span id="factsB"></span></div>
+          </figure>
+        </div>
+        <div class="inspect">
+          <label><input id="ink" type="checkbox" checked> 标出变化格</label>
+          <button id="detail" aria-pressed="false">放大变化</button>
+        </div>
+      </div>
+      <div class="meter">
+        <div class="line">
+          <label for="position">屏幕密度</label>
+          <div class="counter">
+            <button id="prev" aria-label="降低 1 dpi">−</button>
+            <output id="pos" for="position"></output>
+            <button id="next" aria-label="提高 1 dpi">+</button>
+          </div>
+          <span id="size"></span>
+        </div>
+        <div class="track">
+          <canvas id="rail" aria-hidden="true" height="28"></canvas>
+          <input id="position" type="range">
+        </div>
+        <div id="ruler" aria-hidden="true"></div>
+        <div class="steps">
+          <button id="gain"><i></i>看改善处</button>
+          <button id="cost"><i></i>看变差处</button>
+          <span>按区间跳转</span>
+        </div>
+        <p id="message" role="status"></p>
+      </div>
+    </section>
+    <section class="transfer" aria-label="带走结果">
+      <button id="save">下载补图 ZIP</button>
+      <button id="details">保存换图明细</button>
+      <p id="saved" role="status"></p>
+    </section>
+  </div>
+  <footer id="scope"></footer>
+</main>
+<dialog aria-labelledby="explained" id="notes">
+  <div class="line"><h2 id="explained">怎样读这组结果</h2><button id="close" autofocus>关闭</button></div>
+  <h3>画面从哪里来</h3>
+  <p id="coverage"></p>
+  <p>五档原图分别为 160、240、320、480、640 dpi。在中间每隔 20 dpi 放一张候选图。系统决定用哪档，测试应用把图标画到边长 24 dp 的透明画布，逐点记录不透明度。</p>
+  <h3>轮廓怎么比较</h3>
+  <p>以 256 像素母图为参照，分别数缺失的笔画、闭合的孔、增加的笔画、增加的孔和细线缺口。前四项的总和称为轮廓差异。查看器用橙色标出消失的格，青色标出增加的格，分界是 128。</p>
+  <h3>两种策略</h3>
+  <p>逐项保护会跳过任何一项计数增加的方案。总量优先先看轮廓差异合计，再比较细线缺口和受影响的画面数。五项中有一项增加就算变差，只有减少才算改善。屏幕密度与各系统等权，每个画面只计一次。</p>
+  <p>图上的读数来自资源绘制。通知栏的着色、留白和不同机型上的辨认效果可在装机后继续检查。</p>
+  <h3>如何使用</h3>
+  <p>按原目录把补图合入 Android 工程的 res。明细表列出系统切换了来源的画面，包含前后档位和每项计数。重复比较方案时先取出上一份补图。</p>
+</dialog>
+<script type="application/gzip" id="data">@@PAYLOAD@@</script>
+<script>/*JS*/</script>
+</body></html>

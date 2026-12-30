@@ -8,4 +8,5 @@ gradlew.bat text eol=crlf
 *.jar binary
 *.png binary
 *.zip binary
+*.gz binary
 *.circleicons binary

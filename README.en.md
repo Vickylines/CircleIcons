@@ -4,6 +4,14 @@ Convert legacy icons into adaptive launcher layers and tintable notifications. C
 
 [Download the offline lab](docs/lab/CircleIcons-Lab.zip?raw=true) | [Six-icon Android resource pack](docs/lab/CircleIcons-Android.zip?raw=true) | [中文](README.md) | [Rendering and measurements](docs/RENDERING.md)
 
+## Room for one more PNG
+
+[Download the offline density study](docs/lab/Density.zip?raw=true) | [Measurements](docs/DENSITY.md) | [Run the probe](docs/DENSITY-RUN.md)
+
+Open `Single.html`. At 380 dpi on the Android 15 emulator the anchor has two tiny holes in its arms. Adding a 440 dpi PNG closes them. Select 总量优先 to spend the same one-file allowance on the tram. Choose 看变差处 to inspect a window that fills in at 213 dpi.
+
+In `Density.html`, raise the allowance to eight and select 逐项保护. Across 24 icons, 481 density settings and three Android emulators, the extra 12,918 bytes improve 210 renderings while preserving the five measured counts in every other rendering. Download the additional resources with 下载补图 ZIP.
+
 ## Can you tell the ferries apart?
 
 Open the offline lab, then choose 批量检查 and 进港与离港. The first pair uses teal and orange to distinguish arrival from departure. After tinting, the two notifications share every alpha value at all five densities.

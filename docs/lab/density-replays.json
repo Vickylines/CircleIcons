@@ -1,0 +1,340 @@
+{
+  "strict": {
+    "plan": {
+      "sha256": "dd8b02ef8ee9a90c3fff4b283768d2881c42b10d05e50e5790a913665ee1891f",
+      "names": [
+        "ferry",
+        "bridge",
+        "lighthouse",
+        "anchor",
+        "sail",
+        "waves",
+        "wind",
+        "beacon",
+        "bus",
+        "train",
+        "bike",
+        "walk",
+        "parking",
+        "taxi",
+        "tram",
+        "route",
+        "boat_ticket",
+        "clock",
+        "lockers",
+        "map",
+        "camera",
+        "umbrella",
+        "coffee",
+        "flag"
+      ],
+      "limit": 8,
+      "strict": true,
+      "readings": [
+        {
+          "api": 27,
+          "android": "8.1.0",
+          "step": 1,
+          "observations": 55776,
+          "measured": 7176,
+          "originals": 11544,
+          "low": 1655,
+          "high": 3853
+        },
+        {
+          "api": 30,
+          "android": "11",
+          "step": 1,
+          "observations": 55776,
+          "measured": 7128,
+          "originals": 11544,
+          "low": 1655,
+          "high": 3853
+        },
+        {
+          "api": 35,
+          "android": "15",
+          "step": 1,
+          "observations": 55728,
+          "measured": 7224,
+          "originals": 11544,
+          "low": 0,
+          "high": 5508
+        }
+      ],
+      "before": {
+        "changes": 1947,
+        "thin": 0,
+        "affected": 1582,
+        "worse": 0,
+        "better": 0,
+        "switched": 0,
+        "bytes": 0,
+        "files": []
+      },
+      "changes": 1648,
+      "thin": 0,
+      "affected": 1372,
+      "worse": 0,
+      "better": 210,
+      "switched": 1458,
+      "bytes": 12918,
+      "files": [
+        {
+          "i": 13,
+          "name": "taxi",
+          "dpi": 180
+        },
+        {
+          "i": 10,
+          "name": "bike",
+          "dpi": 300
+        },
+        {
+          "i": 14,
+          "name": "tram",
+          "dpi": 280
+        },
+        {
+          "i": 3,
+          "name": "anchor",
+          "dpi": 440
+        },
+        {
+          "i": 21,
+          "name": "umbrella",
+          "dpi": 380
+        },
+        {
+          "i": 21,
+          "name": "umbrella",
+          "dpi": 420
+        },
+        {
+          "i": 3,
+          "name": "anchor",
+          "dpi": 560
+        },
+        {
+          "i": 21,
+          "name": "umbrella",
+          "dpi": 560
+        }
+      ]
+    },
+    "measurements": [
+      {
+        "screens": 11544,
+        "pixels": 46603008,
+        "switched": 479,
+        "better": 69,
+        "worse": 0,
+        "before": 645,
+        "after": 559,
+        "thinBefore": 0,
+        "thinAfter": 0,
+        "api": 27,
+        "android": "8.1.0",
+        "sha256": "3898e87823db453b25d3407d630ea0212826a09d0bc345d0f56826784371a522"
+      },
+      {
+        "screens": 11544,
+        "pixels": 46603008,
+        "switched": 479,
+        "better": 69,
+        "worse": 0,
+        "before": 645,
+        "after": 559,
+        "thinBefore": 0,
+        "thinAfter": 0,
+        "api": 30,
+        "android": "11",
+        "sha256": "1be2992be5165a25f3df7d386fe81daa42d4f214ae66a5b3f7868f9a39c2a000"
+      },
+      {
+        "screens": 11544,
+        "pixels": 46603008,
+        "switched": 500,
+        "better": 72,
+        "worse": 0,
+        "before": 657,
+        "after": 530,
+        "thinBefore": 0,
+        "thinAfter": 0,
+        "api": 35,
+        "android": "15",
+        "sha256": "73de4dd367b09e1c010546c7793a6efcfe3824d3a34966d6c1ecd3e6326f5c71"
+      }
+    ],
+    "zipSHA256": "aa9ab72e4d631453a36095f9f2f20cb50b0b5bf25b64e9e3d2661d92c1453cfe"
+  },
+  "total": {
+    "plan": {
+      "sha256": "dd8b02ef8ee9a90c3fff4b283768d2881c42b10d05e50e5790a913665ee1891f",
+      "names": [
+        "ferry",
+        "bridge",
+        "lighthouse",
+        "anchor",
+        "sail",
+        "waves",
+        "wind",
+        "beacon",
+        "bus",
+        "train",
+        "bike",
+        "walk",
+        "parking",
+        "taxi",
+        "tram",
+        "route",
+        "boat_ticket",
+        "clock",
+        "lockers",
+        "map",
+        "camera",
+        "umbrella",
+        "coffee",
+        "flag"
+      ],
+      "limit": 8,
+      "strict": false,
+      "readings": [
+        {
+          "api": 27,
+          "android": "8.1.0",
+          "step": 1,
+          "observations": 55776,
+          "measured": 7176,
+          "originals": 11544,
+          "low": 1655,
+          "high": 3853
+        },
+        {
+          "api": 30,
+          "android": "11",
+          "step": 1,
+          "observations": 55776,
+          "measured": 7128,
+          "originals": 11544,
+          "low": 1655,
+          "high": 3853
+        },
+        {
+          "api": 35,
+          "android": "15",
+          "step": 1,
+          "observations": 55728,
+          "measured": 7224,
+          "originals": 11544,
+          "low": 0,
+          "high": 5508
+        }
+      ],
+      "before": {
+        "changes": 1947,
+        "thin": 0,
+        "affected": 1582,
+        "worse": 0,
+        "better": 0,
+        "switched": 0,
+        "bytes": 0,
+        "files": []
+      },
+      "changes": 1578,
+      "thin": 0,
+      "affected": 1336,
+      "worse": 62,
+      "better": 330,
+      "switched": 1532,
+      "bytes": 12665,
+      "files": [
+        {
+          "i": 7,
+          "name": "beacon",
+          "dpi": 200
+        },
+        {
+          "i": 14,
+          "name": "tram",
+          "dpi": 220
+        },
+        {
+          "i": 10,
+          "name": "bike",
+          "dpi": 300
+        },
+        {
+          "i": 3,
+          "name": "anchor",
+          "dpi": 440
+        },
+        {
+          "i": 10,
+          "name": "bike",
+          "dpi": 400
+        },
+        {
+          "i": 21,
+          "name": "umbrella",
+          "dpi": 380
+        },
+        {
+          "i": 21,
+          "name": "umbrella",
+          "dpi": 420
+        },
+        {
+          "i": 3,
+          "name": "anchor",
+          "dpi": 560
+        }
+      ]
+    },
+    "measurements": [
+      {
+        "screens": 11544,
+        "pixels": 46603008,
+        "switched": 496,
+        "better": 107,
+        "worse": 22,
+        "before": 645,
+        "after": 535,
+        "thinBefore": 0,
+        "thinAfter": 0,
+        "api": 27,
+        "android": "8.1.0",
+        "sha256": "55bef46320d18881a731991ea6b13eeafc41fdc385fc139f84510f9f5251a9c4"
+      },
+      {
+        "screens": 11544,
+        "pixels": 46603008,
+        "switched": 496,
+        "better": 107,
+        "worse": 23,
+        "before": 645,
+        "after": 537,
+        "thinBefore": 0,
+        "thinAfter": 0,
+        "api": 30,
+        "android": "11",
+        "sha256": "5376a47e0f462f4eea877bcb3b9a749baae12270422e962fb3d8c823e59a95f1"
+      },
+      {
+        "screens": 11544,
+        "pixels": 46603008,
+        "switched": 540,
+        "better": 116,
+        "worse": 17,
+        "before": 657,
+        "after": 506,
+        "thinBefore": 0,
+        "thinAfter": 0,
+        "api": 35,
+        "android": "15",
+        "sha256": "74b85202b282de307b106a0137c24f2161fa9ed72e272146ed36758f22a442ea"
+      }
+    ],
+    "zipSHA256": "0f207a320421b66d78f637b3e40fe3b9221a562687655bd407d66212a8cfa231"
+  }
+}

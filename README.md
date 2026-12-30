@@ -4,6 +4,16 @@
 
 [下载离线实验室](docs/lab/CircleIcons-Lab.zip?raw=true)　[六图 Android 资源包](docs/lab/CircleIcons-Android.zip?raw=true)　[算法与实测](docs/RENDERING.md)　[English](README.en.md)
 
+## 只能多带一张通知图，补给谁
+
+[下载《两档之间》](docs/lab/Density.zip?raw=true)　[测量与复算](docs/DENSITY.md)　[在自己的工程上试](docs/DENSITY-RUN.md)
+
+![船锚在 380 dpi 下的两次绘制，左右对照原图和补图](docs/lab/density.png)
+
+解压后打开 `Single.html`。在 Android 15 的 380 dpi 画面里，船锚两侧各有一个小孔。加一张 440 dpi 图，两个小孔都消失了。切到「总量优先」，程序会建议补有轨电车。点「看变差处」，看看车顶在 213 dpi 时发生了什么。
+
+`Density.html` 可以把预算调到 8 张。把补图编译成应用，在三套模拟器上逐一加载 24 枚图标和 481 档密度。逐项保护方案让 210 个画面的计数改善，其余画面的五项计数保持原值。点「下载补图 ZIP」，把新增的 PNG 合入 Android 工程。
+
 ## 进港和离港，只换颜色够吗
 
 打开离线实验室，选「批量检查」「进港与离港」。第一版用青色和橙色表示方向。两图变成单色通知后，五档都完全相同。

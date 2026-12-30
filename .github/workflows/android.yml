@@ -42,7 +42,8 @@ jobs:
           node browser/test/proof.mjs
           java -cp browser/build/classes/java/test:browser/build/classes/java/main com.yusd.circleicons.ContourStudy > /tmp/contour-study.csv
           diff -u docs/lab/contour-study.csv /tmp/contour-study.csv
-          node --test browser/test/review-model.mjs browser/test/asset-changes.mjs browser/test/sampling.mjs browser/test/fixed-encoding.mjs browser/test/silhouettes.mjs
+          node --test browser/test/review-model.mjs browser/test/asset-changes.mjs browser/test/sampling.mjs browser/test/fixed-encoding.mjs browser/test/silhouettes.mjs browser/test/density-plan.mjs
+          node browser/test/density-study.mjs
       - name: Rebuild the three fixed-sampling examples and compare them byte for byte
         run: |
           unzip -q docs/lab/CircleIcons-Tools.zip -d "$RUNNER_TEMP/tools"
@@ -50,6 +51,10 @@ jobs:
           for project in original revised edited; do
             node browser/bin/build.mjs "$RUNNER_TEMP/tools/samples/$project.circleicons" --check "$RUNNER_TEMP/tools/output/$project.zip"
           done
+      - name: Compile the density probe from saved notification images
+        run: |
+          node browser/bin/density-seed.mjs "$RUNNER_TEMP/tools/samples/revised.circleicons" "$RUNNER_TEMP/plates"
+          ./gradlew -p browser/density "-Pplates=$RUNNER_TEMP/plates" assembleDebug --no-daemon
       - name: Collect inspection APKs
         run: |
           mkdir inspection-apks
@@ -112,6 +117,8 @@ jobs:
           unzip -q docs/lab/Harbour.zip -d "$RUNNER_TEMP/harbour"
           CHROME_CHANNEL=chrome node browser/test/harbour-view.mjs "$RUNNER_TEMP/harbour/Harbour.html" docs/lab/harbour-chromium.json
           CHROME_CHANNEL=chrome node browser/test/sampling-view.mjs "$RUNNER_TEMP/harbour"
+          unzip -q docs/lab/Density.zip -d "$RUNNER_TEMP/density"
+          CHROME_CHANNEL=chrome node browser/test/density-view.mjs "$RUNNER_TEMP/density"
       - name: Edit a real offline project and verify its Android export
         if: matrix.api == 35
         env:

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="CircleIcons density probe" android:icon="@drawable/density_mark" />
+    <instrumentation
+        android:name=".DensityCheck"
+        android:targetPackage="com.yusd.circleicons.density" />
+</manifest>

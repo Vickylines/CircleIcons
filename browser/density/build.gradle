@@ -1,0 +1,18 @@
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+def plates = file(providers.gradleProperty('plates').get())
+android {
+    namespace = 'com.yusd.circleicons.density'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.yusd.circleicons.density'
+        minSdk 23
+        targetSdk 36
+        versionCode 1
+        versionName '1'
+    }
+    sourceSets.main.res.srcDir new File(plates, 'res')
+    sourceSets.main.assets.srcDir new File(plates, 'assets')
+}
