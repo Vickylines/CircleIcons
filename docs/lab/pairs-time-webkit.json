@@ -1,0 +1,44 @@
+{
+  "engine": "webkit",
+  "version": "26.6",
+  "sha": "0dfcfbb4652bd92aea49bb5c16e303cdee1cc66dac8c9dbe5966ea1b9f398ea5",
+  "icons": 24,
+  "layers": 120,
+  "pairs": 1380,
+  "candidates": 28980,
+  "checked": 28980,
+  "ms": {
+    "dense": [
+      218,
+      220,
+      217,
+      216,
+      216,
+      218,
+      218
+    ],
+    "runs": [
+      31,
+      31,
+      32,
+      31,
+      32,
+      31,
+      31
+    ],
+    "complete": [
+      39,
+      38,
+      37,
+      39,
+      38,
+      37,
+      37
+    ]
+  },
+  "medians": {
+    "dense": 218,
+    "runs": 31,
+    "complete": 38
+  }
+}

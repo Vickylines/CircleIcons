@@ -182,8 +182,9 @@ const Batch = (() => {
     release(new Blob([FixedPreview.png(alternative.source)],{type:'image/png'}),alternative.label);
   };
 
-  function entry(data,stored) {
+  function entry(data,stored,useSuggestion=false) {
     const item = Proof.prepare(data,'round',100,stored);
+    if (useSuggestion) item.current=item.suggestion;
     item.thumb = Studio.resize(Proof.render(item).desktop,84).toDataURL();
     return item;
   }
@@ -467,13 +468,32 @@ const Batch = (() => {
   byId('table').onclick=()=>release(new Blob([Resources.report(items)],{type:'text/csv;charset=utf-8'}),
     'circleicons-report.csv');
   byId('bundle-all').onclick=exportAll;
-  byId('project-start').onclick=()=>{
+  function project(study=false) {
     const previous=items.map(item=>Proof.active(item));
     byId('project').addEventListener('close',()=>{
       if (items.some((item,i)=>Proof.active(item)!==previous[i])) undoGroup=null;
       refresh();
     },{once:true});
-    ProjectView.open(items,currentItem,release);
+    ProjectView.open(items,currentItem,release,study);
+  }
+  byId('project-start').onclick=()=>project();
+  byId('workspace-pier').onclick=async()=>{
+    if (items.length && (!samplesOnly || editedSamples()) &&
+        !confirm('用进港与离港的六枚图标替换当前列表？要保留调整和盲选时，请先保存工程。')) return;
+    working(true);
+    try {
+      const masks=await apertures, loaded=[];
+      for (const [index,name] of Pier.names.entries()) {
+        message('正在绘制渡轮 '+(index+1)+' / '+Pier.names.length);
+        await nextPaint();
+        if (cancelled) return message('已取消载入。');
+        const data=FixedPreview.icon(Pier.draw(index),'432 × 432',masks,name+'.png');
+        loaded.push(entry(data,undefined,true));
+      }
+      restart(loaded,false);
+      message('三版进港与离港图标。选「项目导出」「相似图标」重看各版。');
+    } finally { working(false); }
+    project(true);
   };
   refresh();
   return { add, openWork };

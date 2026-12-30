@@ -1,6 +1,7 @@
 const ProjectView = (() => {
   const dialog=byId('project'), grid=byId('project-items'), picker=byId('project-choice');
   const field=byId('project-key'), reference=byId('project-id'), steps=byId('project-steps');
+  const similar=byId('project-similar');
   const review=byId('project-review'), compare=byId('project-compare');
   const repair=byId('project-repair'), save=byId('project-save'), use=byId('project-use');
   const status=byId('project-status'), work=dialog.querySelector('.project-work');
@@ -82,6 +83,9 @@ const ProjectView = (() => {
     const counts=rows.map(ProjectPack.tally);
     const count=key=>counts.reduce((n,x)=>n+x[key],0);
     const available=count('available'), issues=count('issues'), changed=count('changed');
+    similar.hidden=rows.length<2;
+    similar.disabled=!!invalid;
+    similar.title=invalid?'请先调整资源名':'比较不同图标在五档尺寸下的重合度';
     review.disabled=!ReviewView.available(rows);
     review.title=review.disabled?'当前项目的缩图都已确认，手工调整优先保留':'隐藏处理方式，按辨识度选择缩图';
     repair.disabled=!undo && !available;
@@ -157,6 +161,10 @@ const ProjectView = (() => {
       summary();
     };
     review.onclick=openReview;
+    similar.onclick=()=>SimilarView.open(rows,release,inspect,()=>{
+      drawStrip();
+      summary();
+    });
     byId('project-profile').onclick=()=>ContourView.open(row,size,release);
     byId('project-zoom').onclick=()=>PixelInspector.open(ProjectPack.tile(row,size),use);
     save.onclick=()=>download(false);
@@ -212,7 +220,7 @@ const ProjectView = (() => {
     running=mode;
     const exporting=mode==='saving' || mode==='preparing';
     dialog.querySelector('.project-home').inert=exporting;
-    compare.disabled=review.disabled=repair.disabled=save.disabled=!!mode;
+    similar.disabled=compare.disabled=review.disabled=repair.disabled=save.disabled=!!mode;
     byId('project-close').textContent=mode?'取消':'关闭';
   }
 
@@ -247,7 +255,7 @@ const ProjectView = (() => {
     }
   }
 
-  async function open(items,selected,download) {
+  async function open(items,selected,download,study=false) {
     const id=++task;
     rows=ProjectPack.rows(items);
     release=download;
@@ -283,6 +291,7 @@ const ProjectView = (() => {
     }
     busy(null);
     summary();
+    if (study) similar.click();
   }
 
   init();

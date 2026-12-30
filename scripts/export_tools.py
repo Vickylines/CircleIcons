@@ -9,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 MODULES = ("asset-changes", "asset-pack", "fixed-art", "fixed-encoding",
-           "project-files", "sampling", "workspace-file")
+           "project-files", "sampling", "silhouettes", "workspace-file")
 
 
 def main():
@@ -21,6 +21,7 @@ def main():
     entries = {}
     for name in ("LICENSE", "NOTICE.md", "browser/build/generated/teavm/js/renderer.js",
                  "browser/bin/build.mjs", "browser/bin/compare.mjs", "browser/bin/demo.mjs",
+                 "browser/bin/similar.mjs",
                  *("browser/src/js/" + key + ".mjs" for key in MODULES)):
         entries[name] = (ROOT / name).read_bytes()
     entries["README.md"] = (ROOT / "docs/BUILD-KIT.md").read_bytes()

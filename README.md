@@ -4,6 +4,16 @@
 
 [下载离线实验室](docs/lab/CircleIcons-Lab.zip?raw=true)　[六图 Android 资源包](docs/lab/CircleIcons-Android.zip?raw=true)　[算法与实测](docs/RENDERING.md)　[English](README.en.md)
 
+## 进港和离港，只换颜色够吗
+
+打开离线实验室，选「批量检查」「进港与离港」。第一版用青色和橙色表示方向。两图变成单色通知后，五档都完全相同。
+
+![两枚渡轮信号的箭头方向相反，24 像素下重合 99%](docs/lab/pier.png)
+
+切到「加小箭头」，勾选「只看轮廓」。24 px 下，两支箭头只差两格。选「重画轮廓」，区别扩大到 128 格。也可以点「编辑 A」改一格，再导出 Android 项目。
+
+[三版对照与 SDK 实测](docs/SIMILAR.md)　[命令行检查](docs/BUILD-KIT.md#查找同一包中的相似通知图)
+
 ## 江岸通行
 
 [离线图册和演示](docs/lab/Harbour.zip?raw=true)　[核对两版](docs/VERSIONS.md)　[命令行构建工具](docs/lab/CircleIcons-Tools.zip?raw=true)

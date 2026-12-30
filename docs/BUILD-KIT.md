@@ -35,3 +35,26 @@ node browser/bin/compare.mjs before.zip after.zip --fail-on shape
 ```
 
 `removed` 检查资源移除，`shape` 加查笔画和孔洞的连通变化，`mask` 加查蒙版越过不透明度 128 的变化。`any` 覆盖新增、移除、配置和全部可见改动。命中规则返回 1。默认只打印报告。
+
+## 查找同一包中的相似通知图
+
+```sh
+node browser/bin/similar.mjs output/revised.zip
+node browser/bin/similar.mjs output/revised.zip --format csv > pairs.csv
+node browser/bin/similar.mjs output/revised.zip --fail-on identical
+```
+
+默认列出最接近的十对图标，每对取重合度最高的尺寸。`csv` 和 `json` 输出全表。修订版的 24 枚图标共有 276 对、1,380 个读数。24 px 公交车和船票在原位重合 50.9%，船票上移一格后重合 64.3%。
+
+| `--fail-on` | 退出码为 1 的条件 |
+| --- | --- |
+| `identical` | 任一尺寸的两张非空图逐格不透明度相同 |
+| `aligned` | 原位相同，或在 1 dp 内平移后相同 |
+| `outline` | 原位按 128 划出的非空轮廓相同 |
+| `empty` | 有一张图完全透明 |
+
+默认只生成报告。输入应为图标实验室或 `build.mjs` 生成的项目 ZIP，包含每枚图标的五档通知图。用法或文件格式有误时退出码为 2。
+
+表中 `left`、`right` 是两图不透明度总和，`fixed`、`best` 是原位和对齐后逐格取小值的总和。重合度为小值总和的两倍除以两图总和，范围为 0 至 1。空白图的比值列留空。正的 `dx`、`dy` 分别表示将第二张图向右、向下移动的像素数。
+
+`different` 记录原位不透明度不同的格数。`left_ink`、`right_ink`、`outline` 记录在阈值 128 下各自的前景格数和轮廓不同的格数。`same` 统计阈值从 1 到 255 时，两张图轮廓完全相同的档数。

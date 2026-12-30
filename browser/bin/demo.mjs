@@ -33,3 +33,13 @@ assert.deepEqual(results,sample.results);
 console.log('初版和修订版共有 '+results.rows+' 份资源。'+results.icons+' 枚图标、'+results.changed+
   ' 份资源、'+results.pixels+' 格发生变化。');
 console.log('三个输出包均与浏览器逐字节一致。');
+
+const survey=JSON.parse(run('similar',['output/revised.zip','--format','json','--fail-on','identical']));
+assert.equal(survey.names.length,24);
+assert.equal(survey.pairs.length,276);
+assert.equal(survey.empty.length,0);
+const spot=survey.pairs.find(({i,j})=>survey.names[i]==='bus' && survey.names[j]==='boat_ticket');
+assert.equal(spot.levels.length,5);
+const first=spot.levels[0];
+assert.deepEqual([first.size,first.fixed,first.best,first.dx,first.dy],[24,14969,18889,0,-1]);
+console.log('修订版共 276 对图标。已核对五档通知图和船票向上移动 1 px 的重合度。');

@@ -1,0 +1,67 @@
+<dialog id="similar" aria-labelledby="similar-title">
+  <div class="similar-head">
+    <h2 id="similar-title" tabindex="-1" autofocus>相似图标</h2>
+    <span id="similar-total"></span>
+    <button type="button" id="similar-csv" class="soft-action">导出 CSV</button>
+    <button type="button" id="similar-close" class="text-action">关闭</button>
+  </div>
+  <div id="similar-loading" role="status"></div>
+  <div class="similar-home">
+    <div class="similar-pick">
+      <select id="similar-filter" aria-label="按图标筛选"></select>
+      <div id="similar-list" role="group" aria-label="按重合度从高到低排列"></div>
+      <select id="similar-choice" aria-label="按重合度选择图标对"></select>
+    </div>
+    <div class="similar-work">
+      <div id="similar-ferry" hidden>
+        <h3>进港与离港</h3>
+        <div role="group" aria-label="对照三版渡轮信号">
+          <button type="button">只换颜色</button>
+          <button type="button">加小箭头</button>
+          <button type="button">重画轮廓</button>
+        </div>
+      </div>
+      <div class="similar-options">
+        <h3>通知图标</h3>
+        <label><input type="checkbox" id="similar-original">原始缩图</label>
+        <label><input type="checkbox" id="similar-align">平移对齐</label>
+        <label><input type="checkbox" id="similar-light">浅色</label>
+      </div>
+      <div id="similar-sizes" role="group" aria-label="选择尺寸并按该尺寸排序"></div>
+      <div class="similar-plate">
+        <div class="similar-stamps">
+          <div><img id="similar-a-thumb" alt=""><span id="similar-a-name"></span></div>
+          <div><img id="similar-b-thumb" alt=""><span id="similar-b-name"></span></div>
+        </div>
+        <div class="similar-images">
+          <figure><canvas id="similar-a" role="img"></canvas><figcaption>A</figcaption></figure>
+          <figure><canvas id="similar-delta" role="img" aria-label="笔画差异"></canvas><figcaption>差异</figcaption></figure>
+          <figure><canvas id="similar-b" role="img"></canvas><figcaption>B</figcaption></figure>
+        </div>
+        <div class="similar-legend">
+          <span>A 较深 <strong id="similar-left"></strong></span>
+          <span>B 较深 <strong id="similar-right"></strong></span>
+        </div>
+      </div>
+      <p id="similar-measure" aria-live="polite" aria-atomic="true"></p>
+      <div class="similar-tools">
+        <label><input type="checkbox" id="similar-mask">只看轮廓</label>
+        <span id="similar-match"></span>
+      </div>
+      <div id="similar-threshold" hidden>
+        <div><label for="similar-cut">不透明度</label><output id="similar-value" for="similar-cut"></output></div>
+        <input id="similar-cut" type="range" min="1" max="255" value="128" aria-describedby="similar-help">
+        <button type="button" id="similar-find" class="text-action">差异最多</button>
+      </div>
+      <div class="similar-actions">
+        <button type="button" id="similar-edit-a" class="soft-action"></button>
+        <div class="similar-actual" role="img" aria-label="两张通知图的导出尺寸预览">
+          <canvas id="similar-a-small" aria-hidden="true"></canvas>
+          <canvas id="similar-b-small" aria-hidden="true"></canvas>
+        </div>
+        <button type="button" id="similar-edit-b" class="soft-action"></button>
+      </div>
+      <p id="similar-help">两张小图按导出尺寸显示。放大图可将 B 平移至多 1 dp。重合度按两图共有的不透明度计算。</p>
+    </div>
+  </div>
+</dialog>

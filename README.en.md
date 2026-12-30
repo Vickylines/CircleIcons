@@ -4,6 +4,16 @@ Convert legacy icons into adaptive launcher layers and tintable notifications. C
 
 [Download the offline lab](docs/lab/CircleIcons-Lab.zip?raw=true) | [Six-icon Android resource pack](docs/lab/CircleIcons-Android.zip?raw=true) | [中文](README.md) | [Rendering and measurements](docs/RENDERING.md)
 
+## Can you tell the ferries apart?
+
+Open the offline lab, then choose 批量检查 and 进港与离港. The first pair uses teal and orange to distinguish arrival from departure. After tinting, the two notifications share every alpha value at all five densities.
+
+![Arrival and departure at 24 px, with the two arrowheads compared in the centre](docs/lab/pier.png)
+
+Select 加小箭头 and check 只看轮廓. At 24 px and an alpha cutoff of 128, just two pixels separate the silhouettes. Choose 重画轮廓 to compare the new pier and bow. The difference grows to 128 pixels. Edit one icon, save the project and run `node browser/bin/similar.mjs project.zip --format csv` to inspect every pair in the Android export.
+
+[Measurements and replication steps](docs/SIMILAR.md) | [Node.js kit](docs/lab/CircleIcons-Tools.zip?raw=true)
+
 ## Harbour, a set of 24 wayfinding icons
 
 [Download the interactive gallery and printable sheet](docs/lab/Harbour.zip?raw=true) | [Comparison method and measurements](docs/VERSIONS.md)

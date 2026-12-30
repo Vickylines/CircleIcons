@@ -10,6 +10,8 @@ import { chromium, firefox, webkit } from 'playwright';
 const [lab, output, engine = 'chromium'] = process.argv.slice(2);
 const platform = join(process.env.ANDROID_HOME, 'platforms', 'android-36');
 const vectors=process.argv.includes('--vectors');
+const compare=vectors && process.argv.includes('--similar');
+const planes=[];
 const hash = buffer => createHash('sha256').update(buffer).digest('hex');
 const program = {chromium,firefox,webkit}[engine];
 const options = engine === 'chromium' && process.env.CHROME_CHANNEL ? {channel:process.env.CHROME_CHANNEL} : {};
@@ -157,6 +159,7 @@ try {
     filesHash.update(name);
     for (const file of files) filesHash.update(hash(file));
     const digest=data=>hash(Buffer.from(data,'base64'));
+    if (compare) planes.push(result.cells.map(cell=>Buffer.from(cell.rasters[0],'base64')));
     const cells=result.cells.map(({rasters,...metrics})=>{
       const [raw,reference,corrected]=rasters.map(digest);
       return {...metrics,raw,reference,corrected};
@@ -189,5 +192,14 @@ function summarize(dp) {
 const revision=(await readFile(join(platform,'source.properties'),'utf8')).match(/Pkg.Revision=(.+)/)[1].trim();
 const report={input:vectors?'vector':'png',engine,browser:browser.version(),platform:36,revision,
   assets:filesHash.digest('hex'),lab:hash(await readFile(lab)),results:(vectors?[24]:[24,32]).map(summarize)};
+if (compare) {
+  const {compareSet,verify}=await import('./sdk-similar.mjs');
+  const {engine,browser,platform,revision,assets,lab}=report;
+  const result=compareSet(planes,entries);
+  const reference=process.argv.find(arg=>arg.startsWith('--reference='));
+  if (reference) await verify(planes,result,reference.slice('--reference='.length));
+  console.log(result.counts);
+  await writeFile(output+'.similar.json',JSON.stringify({engine,browser,platform,revision,assets,lab,...result},null,2)+'\n');
+}
 console.log(JSON.stringify(report));
 await writeFile(output,JSON.stringify({...report,entries},null,2)+'\n');

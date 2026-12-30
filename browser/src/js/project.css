@@ -43,7 +43,7 @@ body:has(#project[open]){overflow:hidden}
 #project-name{font-size:21px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .project-name label{flex-shrink:0;font-size:14px}
 #project-key,#project-choice{border:1px solid var(--rule);border-radius:9px;color:inherit;background:var(--paper);min-height:44px;padding:6px 10px}
-#project-choice{
+#project-choice,#similar select{
   appearance:none;
   padding-inline-end:34px;
   background-image:linear-gradient(45deg, transparent 50%, currentColor 50%),
@@ -53,7 +53,7 @@ body:has(#project[open]){overflow:hidden}
   background-repeat:no-repeat
 }
 @media(forced-colors:active){
-  #project-choice{appearance:auto;background-image:none;padding-inline-end:8px}
+  #project-choice,#similar select{appearance:auto;background-image:none;padding-inline-end:8px}
 }
 #project-key{width:210px;font:16px/1.5 Consolas,monospace}
 #project-key[aria-invalid=true]{border-color:var(--warning)}

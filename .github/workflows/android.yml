@@ -42,7 +42,7 @@ jobs:
           node browser/test/proof.mjs
           java -cp browser/build/classes/java/test:browser/build/classes/java/main com.yusd.circleicons.ContourStudy > /tmp/contour-study.csv
           diff -u docs/lab/contour-study.csv /tmp/contour-study.csv
-          node --test browser/test/review-model.mjs browser/test/asset-changes.mjs browser/test/sampling.mjs browser/test/fixed-encoding.mjs
+          node --test browser/test/review-model.mjs browser/test/asset-changes.mjs browser/test/sampling.mjs browser/test/fixed-encoding.mjs browser/test/silhouettes.mjs
       - name: Rebuild the three fixed-sampling examples and compare them byte for byte
         run: |
           unzip -q docs/lab/CircleIcons-Tools.zip -d "$RUNNER_TEMP/tools"
@@ -122,6 +122,7 @@ jobs:
           node browser/test/fixed-workspace.mjs "$RUNNER_TEMP/lab/CircleIcons.html" "$RUNNER_TEMP/tools/samples/revised.circleicons" "$RUNNER_TEMP/results"
           node "$RUNNER_TEMP/tools/browser/bin/build.mjs" "$RUNNER_TEMP/tools/samples/edited.circleicons" --check "$RUNNER_TEMP/results/chromium-edited.zip"
           node browser/test/export-jobs.mjs "$RUNNER_TEMP/lab/CircleIcons.html" "$RUNNER_TEMP/tools"
+          node browser/test/similar-view.mjs "$RUNNER_TEMP/lab/CircleIcons.html" "$RUNNER_TEMP/pairs" chromium "$RUNNER_TEMP/tools/samples/revised.circleicons"
           mkdir -p browser/build/generated/teavm/js
           cp inspection-apks/renderer.js browser/build/generated/teavm/js/
           node browser/test/fixed-sources.mjs "$RUNNER_TEMP/lab/CircleIcons.html" "$RUNNER_TEMP/sizes"

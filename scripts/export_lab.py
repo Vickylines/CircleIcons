@@ -46,7 +46,7 @@ def main():
     data = {name: {role: inline(f"{name}-{role}.png") for role in ROLES} for name in SAMPLES}
     html = (ROOT / "lab/preview.html").read_text(encoding="utf-8")
     folder = ROOT / "browser/src/js"
-    for section in ("batch", "project", "ballot", "review", "profile", "versions"):
+    for section in ("batch", "project", "ballot", "review", "profile", "versions", "similar"):
         template = (folder / (section + ".html")).read_text(encoding="utf-8")
         html = html.replace("<!-- " + section.upper() + " -->", template)
     files = {"KERNEL": args.kernel, "LAB_CSS": folder / "lab.css",
@@ -65,6 +65,9 @@ def main():
              "ASSET_PACK": folder / "asset-pack.mjs", "ASSET_CHANGES": folder / "asset-changes.mjs",
              "VERSIONS_JS": folder / "versions.js", "VERSIONS_CSS": folder / "versions.css",
              "ASSET_PLAYER": folder / "asset-player.js", "ASSET_STYLE": folder / "asset-player.css",
+             "PIER": folder / "pier.mjs",
+             "SILHOUETTES": folder / "silhouettes.mjs", "SIMILAR_JS": folder / "similar.js",
+             "SIMILAR_CSS": folder / "similar.css",
              "PROJECT_CSS": folder / "project.css", "PROJECT_JS": folder / "project.js",
              "PROJECT_PACK": folder / "project-pack.js", "PROJECT_FILES": folder / "project-files.mjs",
              "WORKSPACE_FILE": folder / "workspace-file.mjs", "WORKSPACE": folder / "workspace.js",
